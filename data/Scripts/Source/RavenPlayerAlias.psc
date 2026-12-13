@@ -10,6 +10,8 @@ GlobalVariable Property TollGlobal Auto
 {RavenToll: get-ups with help since the last respawn.}
 GlobalVariable Property TollLimitGlobal Auto
 {RavenTollLimit: kept equal to iTollLimit by the plugin.}
+Potion Property ForgottenDeath Auto
+{The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1.}
 
 ObjectReference[] Markers
 Bool[] HasMarker
@@ -20,6 +22,9 @@ Float fCombatRegenTaken = 0.0
 Int iTick = 0
 Int iToll = 0
 MusicType kDownedMusic = None
+Float fSleepStartedAt = 0.0
+Float fTollDecayHoursBanked = 0.0
+Float fLastDecayCheck = 0.0
 
 Event OnInit()
 	Setup()
@@ -70,11 +75,31 @@ Function Setup()
 EndFunction
 
 Event OnSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime)
+	fSleepStartedAt = Utility.GetCurrentGameTime()
 	Markers[0].MoveTo(Game.GetPlayer())
 	HasMarker[0] = True
 	UpdateLabel(0)
 	RavenNative.Log("Saved last bed: " + LabelFor(0), 1)
 	NotifySaved(0)
+EndEvent
+
+Event OnSleepStop(Bool abInterrupted)
+	If fSleepStartedAt > 0.0 && RavenNative.GetInt("iTollDecayMode") == 1
+		EaseTollOverTime((Utility.GetCurrentGameTime() - fSleepStartedAt) * 24.0, "while you slept")
+	EndIf
+	fSleepStartedAt = 0.0
+EndEvent
+
+Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
+	If akBaseObject && akBaseObject == ForgottenDeath && !bDowned
+		Int toll = TollGlobal.GetValueInt()
+		If toll > 0
+			toll -= 1
+			TollGlobal.SetValue(toll)
+		EndIf
+		RavenNative.Log("Drank a Forgotten Death: Raven's Toll is now " + toll, 1)
+		RavenNative.Notify("The Raven's Toll eases", TollText(toll))
+	EndIf
 EndEvent
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
@@ -102,6 +127,8 @@ Event OnUpdate()
 		UpdateLabels()
 		RavenNative.Log("Debug: saved destinations cleared", 1)
 	EndIf
+
+	CheckTimeDecay()
 
 	iTick += 1
 	Int every = (RavenNative.GetFloat("fSafeSpotInterval") / 2.0) as Int
@@ -157,9 +184,12 @@ Event OnEnterBleedout()
 		respawnLabel = LabelFor(dest)
 	EndIf
 	StartDownedMusic()
-	RavenNative.ShowDownedMenu(0, False, respawnLabel, False, "")
-
-	Bool canBeHelped = TollGlobal.GetValueInt() < RavenNative.GetInt("iTollLimit")
+	Bool canBeHelped = RavenNative.GetBool("bTollNoLimit") || TollGlobal.GetValueInt() < RavenNative.GetInt("iTollLimit")
+	Int fdCount = 0
+	If ForgottenDeath
+		fdCount = player.GetItemCount(ForgottenDeath)
+	EndIf
+	RavenNative.ShowDownedMenu(fdCount, fdCount > 0 && canBeHelped, respawnLabel, False, "")
 	Actor[] rescuers = new Actor[3]
 	Bool rescuing = False
 	If canBeHelped && RavenNative.GetBool("bFollowerRescue")
@@ -208,7 +238,16 @@ Event OnEnterBleedout()
 	EndIf
 	StopDownedMusic()
 
-	If choice == 1 || choice == 2
+	If choice == 0
+		If player.GetItemCount(ForgottenDeath) > 0
+			player.RemoveItem(ForgottenDeath, 1, True)
+			RavenNative.Log("Used a Forgotten Death (" + player.GetItemCount(ForgottenDeath) + " left)", 1)
+			GetUpWithHelp(None, "A Forgotten Death brought you back")
+		Else
+			RavenNative.Log("Forgotten Death chosen but none left; respawning", 2)
+			DoRespawn(dest)
+		EndIf
+	ElseIf choice == 1 || choice == 2
 		If choice == 2
 			RavenNative.Log("Timer ran out; respawning", 1)
 		Else
@@ -261,7 +300,8 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	RavenNative.Log("Got up: health " + player.GetActorValue("Health") + " (" + (player.GetActorValuePercentage("Health") * 100.0) as Int + "%), still bleeding out: " + player.IsBleedingOut(), 1)
 	Int toll = TollGlobal.GetValueInt() + 1
 	TollGlobal.SetValue(toll)
-	RavenNative.Notify(asTitle, "Raven's Toll " + toll + " / " + RavenNative.GetInt("iTollLimit"))
+	fTollDecayHoursBanked = 0.0
+	RavenNative.Notify(asTitle, TollText(toll))
 	RavenNative.Log("Raven's Toll is now " + toll, 1)
 	If akHelper
 		Utility.Wait(1.5)
@@ -408,6 +448,7 @@ Function DoRespawn(Int aiDest)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
 	TollGlobal.SetValue(0)
+	fTollDecayHoursBanked = 0.0
 	RavenNative.EndBleedoutCamera()
 	RavenNative.RefreshHands()
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
@@ -445,6 +486,52 @@ Function ExitDowned(Bool abFullRestore)
 	player.SetNoBleedoutRecovery(False)
 	player.SetGhost(False)
 	bDowned = False
+EndFunction
+
+String Function TollText(Int aiToll)
+	If RavenNative.GetBool("bTollNoLimit")
+		Return "Raven's Toll " + aiToll
+	EndIf
+	Return "Raven's Toll " + aiToll + " / " + RavenNative.GetInt("iTollLimit")
+EndFunction
+
+Function CheckTimeDecay()
+{iTollDecayMode 2: the Toll eases by 1 for every fTollDecayHours of game time while it is above 0. Time spent at 0 is not banked.}
+	Float now = Utility.GetCurrentGameTime()
+	Float last = fLastDecayCheck
+	fLastDecayCheck = now
+	If RavenNative.GetInt("iTollDecayMode") != 2 || bDowned || last <= 0.0 || now <= last
+		Return
+	EndIf
+	EaseTollOverTime((now - last) * 24.0, "as time passed")
+EndFunction
+
+Function EaseTollOverTime(Float afHours, String asHow)
+{Banks afHours and takes 1 from the Toll for every fTollDecayHours banked.}
+	Int toll = TollGlobal.GetValueInt()
+	If toll <= 0
+		fTollDecayHoursBanked = 0.0
+		Return
+	EndIf
+	Float every = RavenNative.GetFloat("fTollDecayHours")
+	If every < 0.5
+		every = 0.5
+	EndIf
+	fTollDecayHoursBanked += afHours
+	Int eased = 0
+	While fTollDecayHoursBanked >= every && toll > 0
+		fTollDecayHoursBanked -= every
+		toll -= 1
+		eased += 1
+	EndWhile
+	If toll == 0
+		fTollDecayHoursBanked = 0.0
+	EndIf
+	If eased > 0
+		TollGlobal.SetValue(toll)
+		RavenNative.Log("Raven's Toll eased by " + eased + " " + asHow + "; now " + toll, 1)
+		RavenNative.Notify("The Raven's Toll eases", TollText(toll))
+	EndIf
 EndFunction
 
 Function NotifySaved(Int aiIndex)
