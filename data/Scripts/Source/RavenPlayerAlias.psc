@@ -223,12 +223,11 @@ Event OnEnterBleedout()
 EndEvent
 
 Function GetUpWithHelp(Actor akHelper, String asTitle)
-{Health goes back to fReviveHealth % of the current maximum, at least 25%: below 20% the game keeps its heartbeat.}
+{Health goes back to fReviveHealth % of the current maximum, at least 25%, before bleedout recovery is allowed again, in the same order as DoRespawn (which does not leave the heartbeat playing).}
 	Actor player = Game.GetPlayer()
 	If akHelper
 		akHelper.SetLookAt(player)
 	EndIf
-	ExitDowned(False)
 	Float share = RavenNative.GetFloat("fReviveHealth") / 100.0
 	If share < 0.25
 		share = 0.25
@@ -242,6 +241,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	If most * share > now
 		player.RestoreActorValue("Health", most * share - now)
 	EndIf
+	ExitDowned(False)
 	Int waited = 0
 	While player.IsBleedingOut() && waited < 30
 		Utility.Wait(0.1)
