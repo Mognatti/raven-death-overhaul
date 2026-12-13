@@ -1,6 +1,7 @@
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "Keys.h"
+#include "ForgottenDeath.h"
 #include "Log.h"
 #include "Notify.h"
 #include "Settings.h"
@@ -177,31 +178,64 @@ namespace Raven::ConfigMenu
 		void __stdcall RenderToll()
 		{
 			ImGuiMCP::SeparatorText("Raven's Toll");
+			CheckboxSetting("No limit", "bTollNoLimit",
+				"Followers and Forgotten Deaths can always get you up. The Toll still counts, but reaching the limit changes nothing. Off by default.");
 			IntSliderSetting("Get-ups before a respawn", "iTollLimit", 1, 10,
-				"Each time followers get you up adds 1 to Raven's Toll. At the limit they cannot help anymore and you have to respawn. Respawning resets it.");
+				"Each get-up with help (followers or a Forgotten Death) adds 1 to Raven's Toll. At the limit only respawning is left. Respawning resets it.");
 			Toll::SyncLimit();
 			if (Toll::Available()) {
 				const int  toll = Toll::Current();
 				const int  limit = Toll::Limit();
 				const auto overlay = std::format("{} / {}", toll, limit);
-				Label("Current Toll", "How many times followers got you up since your last respawn. Needs Widget AIO can show it on the HUD.");
+				Label("Current Toll", "Get-ups with help since your last respawn. Needs Widget AIO can show it on the HUD.");
 				ImGuiMCP::ProgressBar(std::clamp(static_cast<float>(toll) / static_cast<float>(limit), 0.0f, 1.0f),
 					ImGuiMCP::ImVec2{ -1.0f, 0.0f }, overlay.c_str());
-				Tip("How many times followers got you up since your last respawn. Needs Widget AIO can show it on the HUD.");
-				if (toll >= limit) {
-					ImGuiMCP::TextDisabled("At the limit: followers cannot get you up until you respawn.");
+				Tip("Get-ups with help since your last respawn. Needs Widget AIO can show it on the HUD.");
+				if (toll >= limit && !Settings::GetBool("bTollNoLimit")) {
+					ImGuiMCP::TextDisabled("At the limit: nothing can get you up until you respawn or the Toll eases.");
 				}
-				ImGuiMCP::SeparatorText("Testing");
-				if (ImGuiMCP::Button("Reset the Toll")) {
-					Toll::Reset();
-					Log::Info("Raven's Toll reset from the menu");
-				}
-				Tip("Sets Raven's Toll back to 0, as a respawn would. Only here while Raven is being tested; it will be removed.");
 			} else {
 				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the Toll cannot be shown.");
 			}
 
+			ImGuiMCP::SeparatorText("Easing the Toll");
+			static const char* const kDecay[] = { "Never", "While sleeping", "As time passes" };
+			ComboSetting("The Toll eases", "iTollDecayMode", kDecay, 3,
+				"How the Toll goes down by itself, 1 at a time. Drinking a Forgotten Death while standing also eases it by 1.");
+			if (Settings::GetInt("iTollDecayMode") != 0) {
+				SliderSetting("Hours for each point", "fTollDecayHours", 1.0f, 48.0f, "%.0f h",
+					"In-game hours (of sleep, or of time passing) that ease the Toll by 1.");
+			}
+
 			SaveButton();
+		}
+
+		void __stdcall RenderForgottenDeath()
+		{
+			ImGuiMCP::SeparatorText("Forgotten Death");
+			ImGuiMCP::TextWrapped("While you are down, a Forgotten Death gets you back up (adds 1 to the Toll). Drunk while standing, it eases the Toll by 1 and does nothing else.");
+			ImGuiMCP::Text("You carry: %d", ForgottenDeath::Carried());
+
+			ImGuiMCP::SeparatorText("Recipe");
+			const auto recipe = ForgottenDeath::Recipe();
+			if (recipe.empty()) {
+				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the recipe cannot be shown.");
+			}
+			for (const auto& item : recipe) {
+				const auto line = std::format("{} x {}  (you have {})", item.needed, item.name, item.carried);
+				if (item.carried >= item.needed) {
+					ImGuiMCP::TextUnformatted(line.c_str());
+				} else {
+					ImGuiMCP::TextDisabled("%s", line.c_str());
+				}
+			}
+			const auto& stations = ForgottenDeath::Stations();
+			if (stations.empty()) {
+				ImGuiMCP::TextDisabled("No crafting station was found for the recipe.");
+			}
+			for (const auto& station : stations) {
+				ImGuiMCP::BulletText("Craft it at: %s", station.c_str());
+			}
 		}
 
 		void __stdcall RenderFollowers()
@@ -305,6 +339,7 @@ namespace Raven::ConfigMenu
 		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
+		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);

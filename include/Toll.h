@@ -8,9 +8,6 @@ namespace Raven::Toll
 	int  Limit();
 	bool Available();
 
-	/// @brief Sets RavenToll to 0 on the game thread.
-	void Reset();
-
 	/// @brief Copies iTollLimit into the RavenTollLimit global (0x804) on the game thread.
 	void SyncLimit();
 }

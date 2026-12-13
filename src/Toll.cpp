@@ -27,15 +27,6 @@ namespace Raven::Toll
 
 	int Limit() { return std::max(1, Settings::GetInt("iTollLimit")); }
 
-	void Reset()
-	{
-		SKSE::GetTaskInterface()->AddTask([] {
-			if (auto* global = TollGlobal()) {
-				global->value = 0.0f;
-			}
-		});
-	}
-
 	void SyncLimit()
 	{
 		const auto limit = static_cast<float>(Limit());

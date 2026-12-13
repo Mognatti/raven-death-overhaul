@@ -8,7 +8,8 @@ namespace Raven::Settings
 		std::map<std::string, double> g_values;
 
 		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell.
-		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iKey*: DirectInput codes.
+		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iTollDecayMode: 0 never, 1 while sleeping, 2 as time passes.
+		/// iKey*: DirectInput codes.
 		const std::vector<std::pair<std::string, double>> kDefaults = {
 			{ "bEnabled", 1 },
 			{ "bTimerEnabled", 1 },
@@ -21,6 +22,9 @@ namespace Raven::Settings
 			{ "bNotifications", 1 },
 			{ "iDownedMusic", 1 },
 			{ "iTollLimit", 3 },
+			{ "bTollNoLimit", 0 },
+			{ "iTollDecayMode", 1 },
+			{ "fTollDecayHours", 8 },
 			{ "bFollowersWin", 1 },
 			{ "fFightOverRadius", 4000 },
 			{ "bFollowerRescue", 1 },
