@@ -4,15 +4,24 @@ Skyrim SE/AE (SKSE) mod that replaces death with a downed state. When your healt
 menu opens (the game keeps running) where you choose how to get back up: spend a Forgotten Death,
 respawn at a safe place, or respawn where you fell and pay the price.
 
-Status: **phase 2** (downed state, downed menu with timer, respawn at last bed / last location /
-last inn / where you fell, followers who win the fight or run to get you up, Raven's Toll,
-settings and debug log in SKSE Menu Framework).
+Status: **phase 3** (downed state, downed menu with timer, respawn at last bed / last location /
+last inn / where you fell, followers who win the fight or run to get you up, Forgotten Death,
+Raven's Toll, settings and debug log in SKSE Menu Framework).
+
+## Forgotten Death and Raven's Toll
+- **Forgotten Death**: while you are down, the downed menu spends one to get you back up. Drunk while
+  standing, it eases the Toll by 1 and does nothing else. Recipe: 1 Charred Skeever Hide, 1 Mudcrab
+  Chitin and 1 Hawk Feathers, at a cooking pot or in Campfire's survival crafting.
+- **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
+  (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
+  of sleep or of game time (your choice in the menu). A no-limit option is off by default.
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins
 - SKSE Menu Framework 3 (settings menu)
 - Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
 - Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn),
+  Campfire (the Forgotten Death recipe also shows in its survival crafting),
   Needs Widget AIO 3 (shows Raven's Toll on the HUD; the icon file ships with Raven)
 
 ## Install
