@@ -1,8 +1,8 @@
 """Builds a Needs Widget AIO glyph SWF from game-icons.net SVGs (white path, viewBox 0 0 512 512):
 shapes only, 64 x 64 canvas, off-white glyph with a soft dark edge. Each part is drawn over the
 previous one, so a part's dark edge separates it from what is behind it.
-Usage: python3 tools/svg2nwswf.py out.swf part.svg[:scale:dx:dy] ...
-scale, dx and dy place the part in the 512 x 512 source space before the whole is fitted to the canvas.
+Usage: python3 tools/svg2nwswf.py out.swf part.svg[:scale:dx:dy][:f] ...
+scale, dx and dy place the part in the 512 x 512 source space before the whole is fitted to the canvas; a trailing f mirrors the part left to right.
 Raven's Toll icon:
   python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/lorc_raven.svg:0.85:30:0 art/sbed_tombstone.svg:0.9:25:320"""
 import re, struct, sys, math
@@ -94,10 +94,12 @@ def shape(sid, rgba, loops):
 
 def read_part(spec):
     path, *rest = spec.split(':')
+    flip = bool(rest) and rest[-1] == 'f'
+    if flip: rest = rest[:-1]
     scale, dx, dy = (float(v) for v in rest) if rest else (1.0, 0.0, 0.0)
     paths = re.findall(r'<path([^>]*)/>', open(path, encoding="utf-8").read())
     d = [re.search(r'\bd="([^"]+)"', p).group(1) for p in paths if 'fill="#fff"' in p][0]
-    return [[(x * scale + dx, y * scale + dy) for x, y in c] for c in contours(d) if len(c) > 2]
+    return [[((512 - x if flip else x) * scale + dx, y * scale + dy) for x, y in c] for c in contours(d) if len(c) > 2]
 
 def orient(cs):
     fixed = []
