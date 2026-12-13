@@ -486,33 +486,59 @@ class Exporter:
         print("verts", len(verts), "tris", len(tris))
         return verts, tris
 
-    def write_nif(self):
-        """Root with inventory marker, BSX flags and collision; the bottle shape; the DBL glass in dbl mode."""
-        nif = NifFile()
-        nif.blocks.append(("BSFadeNode", b""))
-        root = 0
-        inv = nif.add("BSInvMarker", i32(nif.string("INV")) + struct.pack('<HHH', 0, 0, 4712) + f32(1.0))
-        bsx = nif.add("BSXFlags", i32(nif.string("BSX")) + u32(194))
-        shell = None
+    def prepare(self):
+        """Bottle geometry, and in the DBL modes the glass shell and the faces it replaces."""
+        self.shell = None
         cut = set()
         if self.dbl:
             glass = self.glass_faces()
-            shell = GlassShell([self.mesh.polygons[i] for i in glass])
-            cut = self.cut_faces(shell, glass)
-        verts, tris = self.bottle_geometry(cut)
-        coll = Collision(self.mesh).add_to(nif, root)
+            self.shell = GlassShell([self.mesh.polygons[i] for i in glass])
+            cut = self.cut_faces(self.shell, glass)
+        self.verts, self.tris = self.bottle_geometry(cut)
+
+    def add_shapes(self, nif):
+        """The bottle shape, plus the DBL glass in the DBL modes; returns their block indices."""
         t = self.tex
         paths = [t + "fd.dds", t + "fd_n.dds", "", "", "", t + "fd_rmaos.dds" if self.pbr else "", "", "", ""]
         ts = nif.texture_set(paths)
         shader = nif.add("BSLightingShaderProperty", Material.bottle(ts, self.pbr))
         desc = 7 | (4 << 8) | (5 << 16) | (6 << 20) | ((0x1 | 0x2 | 0x8 | 0x10) << 44)
-        kids = [nif.tri_shape("Bottle", verts, tris, shader, desc)]
-        if shell:
-            kids.append(shell.add_to(nif))
-            shell.write_profile(self.out)
+        kids = [nif.tri_shape("Bottle", self.verts, self.tris, shader, desc)]
+        if self.shell:
+            kids.append(self.shell.add_to(nif))
+        return kids
+
+    def write_nif(self):
+        """The world and inventory model: root with inventory marker, BSX flags and collision, and the shapes."""
+        nif = NifFile()
+        nif.blocks.append(("BSFadeNode", b""))
+        root = 0
+        inv = nif.add("BSInvMarker", i32(nif.string("INV")) + struct.pack('<HHH', 0, 0, 4712) + f32(1.0))
+        bsx = nif.add("BSXFlags", i32(nif.string("BSX")) + u32(194))
+        coll = Collision(self.mesh).add_to(nif, root)
+        kids = self.add_shapes(nif)
         nif.blocks[root] = ("BSFadeNode", nif.object_net("ForgottenDeath", (inv, bsx)) + nif.av_object(NifFile.ROOT_FLAGS, coll)
                             + u32(len(kids)) + b"".join(i32(k) for k in kids) + u32(0))
         nif.write(os.path.join(self.out, "meshes", "Raven", "ForgottenDeath.nif"))
+        if self.shell:
+            self.shell.write_profile(self.out)
+
+    ANIM_OBJECT_PATHS = (("AnimObjects", "ForgottenDeath.nif"), ("AnimObjects", "Raven", "ForgottenDeath.nif"))
+    """Where Ultimate Animated Potions NG may look for the hand-held copy: its page says an anim object is named
+    exactly like the item's model and placed in meshes\\animobjects. Both the file name alone and the model's
+    folder are covered."""
+
+    def write_anim_object(self):
+        """The copy held in the hand while drinking, laid out like Ultimate Animated Potions NG's own anim objects:
+        a "Scene Root" node with Prn = AnimObjectR and the same shapes, no collision."""
+        nif = NifFile()
+        nif.blocks.append(("BSFadeNode", b""))
+        prn = nif.add("NiStringExtraData", i32(nif.string("Prn")) + i32(nif.string("AnimObjectR")))
+        kids = self.add_shapes(nif)
+        nif.blocks[0] = ("BSFadeNode", nif.object_net("Scene Root", (prn,)) + nif.av_object(NifFile.ROOT_FLAGS)
+                         + u32(len(kids)) + b"".join(i32(k) for k in kids) + u32(0))
+        for parts in self.ANIM_OBJECT_PATHS:
+            nif.write(os.path.join(self.out, "meshes", *parts))
 
     def load(self, name, size, mode="RGBA"):
         """A bake resized to the texture size."""
@@ -548,5 +574,7 @@ if __name__ == "__main__":
     mode = sys.argv[-1] if sys.argv[-1] in Exporter.MODES else "pbr"
     work, out = [a for a in sys.argv[sys.argv.index("--") + 1:] if a not in Exporter.MODES][:2]
     exporter = Exporter(work, out, mode)
+    exporter.prepare()
     exporter.write_nif()
+    exporter.write_anim_object()
     exporter.write_textures()

@@ -55,6 +55,8 @@ class FormIds:
     """SNDR ITMPotionDownSD."""
     ITM_POTION_USE = 0x000B6435
     """SNDR ITMPotionUse."""
+    VENDOR_ITEM_POTION = 0x0008CDEC
+    """KYWD VendorItemPotion: what vanilla potions carry; Ultimate Animated Potions NG animates potions with it."""
 
 
 class Writer:
@@ -115,6 +117,8 @@ class RavenPlugin(Writer):
     ALIAS_OPTIONAL_RESERVED = 0x0202
     ALIAS_FORCED_PLAYER = 0x14
     QUEST_START_GAME_ENABLED = 0x0011
+    FUNCTION_GET_GLOBAL_VALUE = 74
+    OPERATOR_GREATER = 2 << 5
 
     def header(self):
         """TES4: ESL flag, one master."""
@@ -239,6 +243,15 @@ class RavenPlugin(Writer):
             sub('DNAM', z("Eases the Raven's Toll by 1. While you are down, it lets you get back up.")),
         ])
 
+    def toll_above_zero(self):
+        """CTDA: GetGlobalValue RavenToll > 0, on the subject.
+
+        With the Toll at 0 the effect does not apply, so drinking shows and does nothing and the
+        alias script gives the potion back.
+        """
+        return self.sub('CTDA', struct.pack('<B3xfHHIIIIi', self.OPERATOR_GREATER, 0.0, self.FUNCTION_GET_GLOBAL_VALUE,
+                                            0, FormIds.TOLL, 0, 0, 0, -1))
+
     def forgotten_death(self):
         """The potion: manual value, medicine, vanilla potion sounds. OBND matches the model, in game units."""
         sub, z, u32 = self.sub, self.zstring, self.u32
@@ -246,6 +259,8 @@ class RavenPlugin(Writer):
             sub('EDID', z('RavenForgottenDeath')),
             sub('OBND', struct.pack('<6h', -4, -4, 0, 4, 4, 14)),
             sub('FULL', z('Forgotten Death')),
+            sub('KSIZ', u32(1)),
+            sub('KWDA', u32(FormIds.VENDOR_ITEM_POTION)),
             sub('MODL', z('Raven\\ForgottenDeath.nif')),
             sub('YNAM', u32(FormIds.ITM_POTION_UP)),
             sub('ZNAM', u32(FormIds.ITM_POTION_DOWN)),
@@ -253,6 +268,7 @@ class RavenPlugin(Writer):
             sub('ENIT', struct.pack('<IIIII', 200, 0x00001 | 0x10000, 0, 0, FormIds.ITM_POTION_USE)),
             sub('EFID', u32(FormIds.FD_EFFECT)),
             sub('EFIT', struct.pack('<fII', 0.0, 0, 0)),
+            self.toll_above_zero(),
         ])
 
     def recipe(self, form_id, editor_id):

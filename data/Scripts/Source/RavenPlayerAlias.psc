@@ -96,10 +96,14 @@ EndEvent
 Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 	If akBaseObject && akBaseObject == ForgottenDeath && !bDowned
 		Int toll = TollGlobal.GetValueInt()
-		If toll > 0
-			toll -= 1
-			TollGlobal.SetValue(toll)
+		If toll <= 0
+			Game.GetPlayer().AddItem(ForgottenDeath, 1, True)
+			RavenNative.Log("Drank a Forgotten Death with no Toll: given back", 1)
+			RavenNative.Notify("The Raven takes nothing", "Your Toll is already clear. The Forgotten Death is kept.")
+			Return
 		EndIf
+		toll -= 1
+		TollGlobal.SetValue(toll)
 		RavenNative.Log("Drank a Forgotten Death: Raven's Toll is now " + toll, 1)
 		RavenNative.Notify("The Raven's Toll eases", TollText(toll))
 	EndIf
