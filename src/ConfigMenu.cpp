@@ -100,6 +100,9 @@ namespace Raven::ConfigMenu
 				KeySetting("Respawn", "iKeyRespawn");
 				KeySetting("Respawn here and pay the price", "iKeyPayThePrice");
 			}
+			ImGuiMCP::Spacing();
+			ImGuiMCP::TextDisabled("Hold this key while downed to free the camera and look around (Prisma UI screen only).");
+			KeySetting("Hold to look around", "iKeyLook");
 			SaveButton();
 		}
 

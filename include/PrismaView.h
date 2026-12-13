@@ -12,6 +12,9 @@ namespace Raven::PrismaView
 	void Show(const std::string& a_json);
 	void Hide();
 
+	// Lets go of the cursor so the camera can be moved (true), or takes it back (false).
+	void SetLooking(bool a_looking);
+
 	// Windows virtual-key code for a DirectInput scan code, 0 when there is none.
 	int ToVirtualKey(int a_dik);
 }

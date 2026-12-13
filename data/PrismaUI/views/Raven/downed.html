@@ -193,6 +193,46 @@
 	#root.ready #timer.on {
 		opacity: 0.85;
 	}
+
+	/* Look key held: get out of the way so the fight can be watched */
+	#veil, #band, #options {
+		transition: opacity 0.35s ease;
+	}
+
+	#root.looking #veil {
+		opacity: 0.25;
+	}
+
+	#root.looking #band {
+		animation: none;
+		opacity: 0.25;
+	}
+
+	#root.looking #options {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	#look-hint {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 4.5vh;
+		text-align: center;
+		color: var(--ash);
+		font-family: Georgia, serif;
+		font-size: 1.6vh;
+		opacity: 0;
+		transition: opacity 0.8s ease;
+	}
+
+	#root.ready #look-hint.on {
+		opacity: 0.6;
+	}
+
+	#root.looking #look-hint {
+		opacity: 0;
+	}
 </style>
 </head>
 <body>
@@ -201,6 +241,7 @@
 	<div id="band"><div id="title">You have fallen</div></div>
 	<div id="options"></div>
 	<div id="timer"></div>
+	<div id="look-hint"></div>
 </div>
 
 <script>
@@ -211,6 +252,7 @@
 	const optionsEl = document.getElementById("options");
 	const timerEl = document.getElementById("timer");
 	const titleEl = document.getElementById("title");
+	const lookHintEl = document.getElementById("look-hint");
 
 	let options = [];   // { id, label, sub, key, enabled }
 	let selected = 0;
@@ -349,7 +391,7 @@
 	}
 
 	// Called from the plugin. Argument: JSON string.
-	// { title, options: [{id, label, sub, key, vk, enabled}], timerSeconds (0 = off), revealDelayMs }
+	// { title, options: [{id, label, sub, key, vk, enabled}], timerSeconds (0 = off), revealDelayMs, lookKey }
 	window.ravenShow = function (json) {
 		let data;
 		try {
@@ -361,6 +403,8 @@
 		options = Array.isArray(data.options) ? data.options : [];
 		selected = Math.max(0, options.findIndex(o => o.enabled));
 		titleEl.textContent = data.title || "You have fallen";
+		lookHintEl.textContent = data.lookKey ? "Hold [" + data.lookKey + "] to look around" : "";
+		lookHintEl.classList.toggle("on", !!data.lookKey);
 		chosen = false;
 		open = true;
 		render();
@@ -371,7 +415,7 @@
 		tickTimer = setInterval(tick, 250);
 
 		// Restart the CSS animations
-		root.classList.remove("shown", "ready");
+		root.classList.remove("shown", "ready", "looking");
 		void root.offsetWidth;
 		root.classList.add("shown");
 		clearTimeout(readyTimer);
@@ -382,7 +426,12 @@
 		open = false;
 		clearTimeout(readyTimer);
 		clearInterval(tickTimer);
-		root.classList.remove("shown", "ready");
+		root.classList.remove("shown", "ready", "looking");
+	};
+
+	// "1" while the look key is held, "0" when it is released
+	window.ravenLook = function (flag) {
+		root.classList.toggle("looking", flag === "1");
 	};
 })();
 </script>

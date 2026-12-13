@@ -70,6 +70,19 @@ namespace Raven::PrismaView
 		g_api->Hide(g_view);
 	}
 
+	void SetLooking(bool a_looking)
+	{
+		if (!g_api) {
+			return;
+		}
+		g_api->InteropCall(g_view, "ravenLook", a_looking ? "1" : "0");
+		if (a_looking) {
+			g_api->Unfocus(g_view);
+		} else {
+			g_api->Focus(g_view, false);
+		}
+	}
+
 	int ToVirtualKey(int a_dik)
 	{
 		if (a_dik <= 0 || a_dik > 0xFF) {

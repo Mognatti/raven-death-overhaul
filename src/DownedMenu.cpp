@@ -22,6 +22,53 @@ namespace Raven::DownedMenu
 		Clock::time_point g_deadline{};
 		std::atomic<int>  g_choice{ kNone };
 		MENU_WINDOW       g_window = nullptr;
+		bool              g_looking = false;  // look key held: cursor released so the camera moves
+
+		void SetLooking(bool a_looking)
+		{
+			{
+				std::lock_guard lock(g_lock);
+				if (a_looking == g_looking || (a_looking && !g_visible)) {
+					return;
+				}
+				g_looking = a_looking;
+			}
+			PrismaView::SetLooking(a_looking);
+			Log::Debug(a_looking ? "Looking around" : "Back to the downed screen");
+		}
+
+		class LookKeySink final : public RE::BSTEventSink<RE::InputEvent*>
+		{
+		public:
+			static LookKeySink* GetSingleton()
+			{
+				static LookKeySink singleton;
+				return &singleton;
+			}
+
+			RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
+			{
+				const int lookKey = Settings::GetInt("iKeyLook");
+				if (!a_events || lookKey <= 0 || !PrismaView::Available()) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				for (auto* event = *a_events; event; event = event->next) {
+					if (event->GetDevice() != RE::INPUT_DEVICE::kKeyboard) {
+						continue;
+					}
+					auto* button = event->AsButtonEvent();
+					if (!button || static_cast<int>(button->GetIDCode()) != lookKey) {
+						continue;
+					}
+					if (button->IsDown()) {
+						SetLooking(true);
+					} else if (button->IsUp()) {
+						SetLooking(false);
+					}
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
 
 		void Choose(int a_choice, const char* a_why)
 		{
@@ -87,8 +134,10 @@ namespace Raven::DownedMenu
 				options += OptionJson("pay", "Respawn here and pay the price", g_payLabel, "iKeyPayThePrice", true);
 			}
 			options += "]";
+			const int         lookDik = Settings::GetInt("iKeyLook");
+			const std::string lookKey = lookDik > 0 ? Keys::Name(lookDik) : "";
 			const int timer = g_timerEnabled ? static_cast<int>(std::max(1.0f, Settings::GetFloat("fTimerSeconds"))) : 0;
-			return "{\"title\":\"You have fallen\",\"options\":" + options + ",\"timerSeconds\":" + std::to_string(timer) + ",\"revealDelayMs\":1500}";
+			return "{\"title\":\"You have fallen\",\"options\":" + options + ",\"timerSeconds\":" + std::to_string(timer) + ",\"revealDelayMs\":1500,\"lookKey\":\"" + JsonEscape(lookKey) + "\"}";
 		}
 
 		void __cdecl OnPrismaChoice(const char* a_choice)
@@ -220,6 +269,9 @@ namespace Raven::DownedMenu
 			return;
 		}
 		PrismaView::Init(OnPrismaChoice);
+		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
+			input->AddEventSink(LookKeySink::GetSingleton());
+		}
 		g_window = SKSEMenuFramework::AddWindow(Render, false);
 		SKSEMenuFramework::AddInputEvent(OnInput);
 		Log::Info("Downed menu registered");
@@ -239,6 +291,7 @@ namespace Raven::DownedMenu
 			g_deadline = Clock::now() + std::chrono::milliseconds(static_cast<long long>(seconds * 1000.0f));
 			g_choice = kNone;
 			g_visible = true;
+			g_looking = false;
 			if (PrismaView::Available()) {
 				PrismaView::Show(ScreenJson());
 			}
@@ -254,6 +307,7 @@ namespace Raven::DownedMenu
 		{
 			std::lock_guard lock(g_lock);
 			g_visible = false;
+			g_looking = false;
 		}
 		PrismaView::Hide();
 		if (g_window) {

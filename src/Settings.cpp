@@ -20,6 +20,7 @@ namespace Raven::Settings
 			{ "iKeyForgottenDeath", 0x02 },  // DirectInput codes: 1
 			{ "iKeyRespawn", 0x03 },         // 2
 			{ "iKeyPayThePrice", 0x04 },     // 3
+			{ "iKeyLook", 0x2E },            // C: hold to look around while downed
 			{ "bDebugLog", 1 },
 			{ "iLogLevel", 1 },  // 0 debug, 1 info, 2 warning, 3 error
 		};
