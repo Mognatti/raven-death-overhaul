@@ -1,10 +1,10 @@
-"""Builds a Needs Widget AIO glyph SWF from game-icons.net SVGs (white path, viewBox 0 0 512 512):
+"""Builds a Needs Widget AIO glyph SWF from SVGs with a fill="#fff" path in a 0 0 512 512 viewBox:
 shapes only, 64 x 64 canvas, off-white glyph with a soft dark edge. Each part is drawn over the
 previous one, so a part's dark edge separates it from what is behind it.
 Usage: python3 tools/svg2nwswf.py out.swf part.svg[:scale:dx:dy][:f] ...
 scale, dx and dy place the part in the 512 x 512 source space before the whole is fitted to the canvas; a trailing f mirrors the part left to right.
 Raven's Toll icon:
-  python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/lorc_raven.svg:0.85:30:0 art/sbed_tombstone.svg:0.9:25:320"""
+  python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/raven_skull.svg:1:0:0:f"""
 import re, struct, sys, math
 
 CANVAS, TWIPS, FIT = 64, 20, 54
