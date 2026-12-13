@@ -15,6 +15,10 @@ Function HideDownedMenu() global native
 ; -1 = nothing yet, 0 = Use Forgotten Death, 1 = Respawn, 2 = timer ran out, 3 = Respawn here and pay the price
 Int Function PollDownedChoice() global native
 
+; Shows a notification (Prisma UI toast, or the vanilla corner message without Prisma UI).
+; asTitle is the big line, asText the small line under it. Either can be empty.
+Function Notify(String asTitle, String asText = "") global native
+
 ; Saved respawn destinations shown in the SKSE menu (0 bed, 1 last location, 2 inn, 3 where you fell)
 Function SetDestinationLabel(Int aiIndex, String asLabel) global native
 

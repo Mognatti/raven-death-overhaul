@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raven - Notifications</title>
+<style>
+	@font-face {
+		font-family: "RavenTitle";
+		src: url("fonts/Cinzel.ttf") format("truetype");
+	}
+
+	html, body {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		background: transparent;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	#stack {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 14vh;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.2vh;
+	}
+
+	.toast {
+		min-width: 50vh;
+		padding: 1.3vh 12vh;
+		text-align: center;
+		background: linear-gradient(to right,
+			rgba(0, 0, 0, 0) 0%,
+			rgba(0, 0, 0, 0.72) 22%,
+			rgba(0, 0, 0, 0.72) 78%,
+			rgba(0, 0, 0, 0) 100%);
+		opacity: 0;
+		transform: translateY(-0.8vh);
+		transition: opacity 0.5s ease, transform 0.5s ease;
+	}
+
+	.toast.in {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	.toast.out {
+		opacity: 0;
+		transition: opacity 0.9s ease;
+	}
+
+	.toast .title {
+		font-family: "RavenTitle", Georgia, serif;
+		font-size: 2.7vh;
+		letter-spacing: 0.08em;
+		color: #e8e1d3;
+		text-shadow: 0 0 0.4vh rgba(0, 0, 0, 0.9);
+	}
+
+	.toast .text {
+		font-family: Georgia, serif;
+		font-size: 1.8vh;
+		color: #9a9389;
+		margin-top: 0.4vh;
+	}
+
+	.toast .rule {
+		height: 1px;
+		margin: 0.6vh auto 0;
+		width: 60%;
+		background: linear-gradient(to right, rgba(158, 27, 27, 0), rgba(158, 27, 27, 0.85), rgba(158, 27, 27, 0));
+	}
+</style>
+</head>
+<body>
+<div id="stack"></div>
+
+<script>
+(function () {
+	"use strict";
+
+	const MAX_TOASTS = 3;
+	const stack = document.getElementById("stack");
+
+	function remove(el) {
+		if (!el.parentNode || el.classList.contains("out")) {
+			return;
+		}
+		el.classList.add("out");
+		setTimeout(() => el.remove(), 900);
+	}
+
+	// Called from the plugin. Argument: JSON string { title, text, seconds }
+	window.ravenNotify = function (json) {
+		let data;
+		try {
+			data = JSON.parse(json);
+		} catch (err) {
+			console.error("ravenNotify: bad JSON " + err);
+			return;
+		}
+
+		const el = document.createElement("div");
+		el.className = "toast";
+
+		if (data.title) {
+			const title = document.createElement("div");
+			title.className = "title";
+			title.textContent = data.title;
+			el.appendChild(title);
+		}
+		const rule = document.createElement("div");
+		rule.className = "rule";
+		el.appendChild(rule);
+		if (data.text) {
+			const text = document.createElement("div");
+			text.className = "text";
+			text.textContent = data.text;
+			el.appendChild(text);
+		}
+
+		stack.appendChild(el);
+		while (stack.children.length > MAX_TOASTS) {
+			stack.firstElementChild.remove();
+		}
+		requestAnimationFrame(() => el.classList.add("in"));
+		setTimeout(() => remove(el), Math.max(1, data.seconds || 5) * 1000);
+	};
+})();
+</script>
+</body>
+</html>

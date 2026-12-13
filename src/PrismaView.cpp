@@ -9,6 +9,7 @@ namespace Raven::PrismaView
 	{
 		PRISMA_UI_API::IVPrismaUI1* g_api = nullptr;
 		::PrismaView                g_view = 0;
+		::PrismaView                g_notifyView = 0;
 		ChooseCallback              g_onChoose = nullptr;
 
 		void OnDomReady(::PrismaView a_view)
@@ -41,6 +42,13 @@ namespace Raven::PrismaView
 		}
 		g_api->Hide(g_view);
 		g_api->RegisterJSListener(g_view, "ravenChoose", OnChoose);
+
+		// Toasts live in their own view that never takes focus, so they show without blocking input.
+		g_notifyView = g_api->CreateView("Raven/notify.html");
+		if (!g_api->IsValid(g_notifyView)) {
+			Log::Error("Prisma UI could not create the notification view");
+			g_notifyView = 0;
+		}
 		Log::Info("Downed screen uses Prisma UI");
 		return true;
 	}
@@ -81,6 +89,14 @@ namespace Raven::PrismaView
 		} else {
 			g_api->Focus(g_view, false);
 		}
+	}
+
+	void Notify(const std::string& a_json)
+	{
+		if (!g_api || !g_notifyView) {
+			return;
+		}
+		g_api->InteropCall(g_notifyView, "ravenNotify", a_json.c_str());
 	}
 
 	int ToVirtualKey(int a_dik)

@@ -141,6 +141,7 @@ Event OnEnterBleedout()
 		DoRespawn(dest)
 	ElseIf choice == 99
 		ExitDowned(False)
+		RavenNative.Notify("You got back up", "")
 	Else
 		RavenNative.Log("Choice " + choice + " is not available yet in this version; respawning", 2)
 		DoRespawn(dest)
@@ -200,6 +201,7 @@ Function DoRespawn(Int aiDest)
 		fadeHold.PopTo(fadeBack)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
+	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
 EndFunction
 
 Function ClearInjuries(Actor akPlayer)

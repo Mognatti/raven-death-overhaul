@@ -15,6 +15,9 @@ namespace Raven::PrismaView
 	// Lets go of the cursor so the camera can be moved (true), or takes it back (false).
 	void SetLooking(bool a_looking);
 
+	// Shows a toast on the notification view (Raven/notify.html). Argument: JSON string.
+	void Notify(const std::string& a_json);
+
 	// Windows virtual-key code for a DirectInput scan code, 0 when there is none.
 	int ToVirtualKey(int a_dik);
 }

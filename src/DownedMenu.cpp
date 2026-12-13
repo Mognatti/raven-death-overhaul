@@ -1,4 +1,5 @@
 #include "DownedMenu.h"
+#include "Json.h"
 #include "Keys.h"
 #include "Log.h"
 #include "PrismaView.h"
@@ -86,39 +87,13 @@ namespace Raven::DownedMenu
 			return "  [" + Keys::Name(Settings::GetInt(a_key)) + "]";
 		}
 
-		std::string JsonEscape(const std::string& a_text)
-		{
-			std::string out;
-			out.reserve(a_text.size() + 8);
-			for (const char c : a_text) {
-				switch (c) {
-				case '"':
-					out += "\\\"";
-					break;
-				case '\\':
-					out += "\\\\";
-					break;
-				case '\n':
-					out += "\\n";
-					break;
-				default:
-					if (static_cast<unsigned char>(c) < 0x20) {
-						out += ' ';
-					} else {
-						out += c;
-					}
-				}
-			}
-			return out;
-		}
-
 		std::string OptionJson(const char* a_id, const std::string& a_label, const std::string& a_sub, const char* a_keySetting, bool a_enabled)
 		{
 			const bool hotkeys = Settings::GetBool("bHotkeysEnabled");
 			const int  dik = hotkeys ? Settings::GetInt(a_keySetting) : 0;
 			const std::string keyName = dik > 0 ? Keys::Name(dik) : "";
-			return std::string("{\"id\":\"") + a_id + "\",\"label\":\"" + JsonEscape(a_label) + "\",\"sub\":\"" + JsonEscape(a_sub) +
-			       "\",\"key\":\"" + JsonEscape(keyName) + "\",\"vk\":" + std::to_string(PrismaView::ToVirtualKey(dik)) +
+			return std::string("{\"id\":\"") + a_id + "\",\"label\":\"" + Json::Escape(a_label) + "\",\"sub\":\"" + Json::Escape(a_sub) +
+			       "\",\"key\":\"" + Json::Escape(keyName) + "\",\"vk\":" + std::to_string(PrismaView::ToVirtualKey(dik)) +
 			       ",\"enabled\":" + (a_enabled ? "true" : "false") + "}";
 		}
 
@@ -137,7 +112,7 @@ namespace Raven::DownedMenu
 			const int         lookDik = Settings::GetInt("iKeyLook");
 			const std::string lookKey = lookDik > 0 ? Keys::Name(lookDik) : "";
 			const int timer = g_timerEnabled ? static_cast<int>(std::max(1.0f, Settings::GetFloat("fTimerSeconds"))) : 0;
-			return "{\"title\":\"You have fallen\",\"options\":" + options + ",\"timerSeconds\":" + std::to_string(timer) + ",\"revealDelayMs\":1500,\"lookKey\":\"" + JsonEscape(lookKey) + "\"}";
+			return "{\"title\":\"You have fallen\",\"options\":" + options + ",\"timerSeconds\":" + std::to_string(timer) + ",\"revealDelayMs\":1500,\"lookKey\":\"" + Json::Escape(lookKey) + "\"}";
 		}
 
 		void __cdecl OnPrismaChoice(const char* a_choice)

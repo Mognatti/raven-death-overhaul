@@ -2,6 +2,7 @@
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "Log.h"
+#include "Notify.h"
 #include "Settings.h"
 
 namespace Raven::Papyrus
@@ -32,6 +33,11 @@ namespace Raven::Papyrus
 			ConfigMenu::SetDestinationLabel(a_index, a_label.c_str());
 		}
 
+		void PapyrusNotify(RE::StaticFunctionTag*, RE::BSFixedString a_title, RE::BSFixedString a_text)
+		{
+			Notify::Send(a_title.c_str(), a_text.c_str());
+		}
+
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
 	}
 
@@ -45,6 +51,7 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("HideDownedMenu"sv, kClass, HideDownedMenu, true);
 		a_vm->RegisterFunction("PollDownedChoice"sv, kClass, PollDownedChoice, true);
 		a_vm->RegisterFunction("SetDestinationLabel"sv, kClass, SetDestinationLabel, true);
+		a_vm->RegisterFunction("Notify"sv, kClass, PapyrusNotify, true);
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
 		Log::Info("Papyrus functions registered");
 		return true;

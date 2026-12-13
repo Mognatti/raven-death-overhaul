@@ -2,6 +2,7 @@
 #include "DownedMenu.h"
 #include "Keys.h"
 #include "Log.h"
+#include "Notify.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
 
@@ -103,6 +104,12 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::Spacing();
 			ImGuiMCP::TextDisabled("Hold this key while downed to free the camera and look around (Prisma UI screen only).");
 			KeySetting("Hold to look around", "iKeyLook");
+
+			ImGuiMCP::SeparatorText("Notifications");
+			CheckboxSetting("Show notifications", "bNotifications");
+			if (Settings::GetBool("bNotifications")) {
+				SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s");
+			}
 			SaveButton();
 		}
 
@@ -155,6 +162,10 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Clear saved places")) {
 				g_debugRequest = 2;
+			}
+			ImGuiMCP::SameLine();
+			if (ImGuiMCP::Button("Test notification")) {
+				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
 			ImGuiMCP::Text("Downed menu open: %s", DownedMenu::IsVisible() ? "yes" : "no");
 
