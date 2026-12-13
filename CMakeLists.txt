@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(Raven VERSION 0.1.0 LANGUAGES CXX)
+# CI passes -DRAVEN_VERSION from the Conventional Commits since the last tag; local builds use the default.
+if (NOT DEFINED RAVEN_VERSION)
+	set(RAVEN_VERSION 0.1.0)
+endif()
+project(Raven VERSION ${RAVEN_VERSION} LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
