@@ -1,5 +1,6 @@
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
+#include "ForgottenDeath.h"
 #include "Log.h"
 #include "Papyrus.h"
 #include "Settings.h"
@@ -12,6 +13,7 @@ namespace
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {
 			Raven::ConfigMenu::Register();
 			Raven::DownedMenu::Register();
+			Raven::ForgottenDeath::SetUpRecipes();
 			Raven::Log::Info("Data loaded");
 		} else if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) {
 			Raven::Toll::SyncLimit();
