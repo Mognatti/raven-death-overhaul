@@ -24,7 +24,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 	SKSE::Init(a_skse, { .log = false });
 	Raven::Settings::Load();
 	Raven::Log::Init();
-	Raven::Log::Info("Raven - A Death Overhaul " + SKSE::GetPluginVersion().string() + " loading");
+	Raven::Log::Info("Raven - A Death Overhaul " RAVEN_VERSION_STRING " loading");
 
 	SKSE::GetPapyrusInterface()->Register(Raven::Papyrus::Register);
 	SKSE::GetMessagingInterface()->RegisterListener(OnMessage);

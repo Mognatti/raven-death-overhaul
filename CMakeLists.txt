@@ -28,6 +28,8 @@ add_commonlibsse_plugin(
 )
 
 target_include_directories(Raven PRIVATE include)
+# CommonLib's version parser leaves the plugin version at 0.0.0.0, so the log gets the version this way.
+target_compile_definitions(Raven PRIVATE RAVEN_VERSION_STRING="${RAVEN_VERSION}")
 target_precompile_headers(Raven PRIVATE include/PCH.h)
 target_compile_definitions(Raven PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 if (MSVC)
