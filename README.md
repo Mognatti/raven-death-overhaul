@@ -40,6 +40,8 @@ bleedout overhauls). Use only one of them.
   `RavenTollLimit` globals in `Raven.esp`); its raven picture is in `data/Interface/NeedsWidget/icons/`
 - `art/`, `tools/svg2nwswf.py`: source art and the script that turns it into the Needs Widget icon
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
+- `tools/model/`: builds the Forgotten Death model in Blender (`build_model.py`) and writes its NIF and DDS
+  textures (`export_nif.py`) to `data/meshes/Raven/` and `data/textures/Raven/ForgottenDeath/`
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure

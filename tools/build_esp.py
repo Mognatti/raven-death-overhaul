@@ -112,8 +112,9 @@ mgef = rec('MGEF', FD_EFFECT, [
 ])
 alch = rec('ALCH', FORGOTTEN_DEATH, [
     sub('EDID', z('RavenForgottenDeath')),
-    sub('OBND', bytes(12)),
+    sub('OBND', struct.pack('<6h', -4, -4, 0, 4, 4, 14)),   # bounds of the model, in game units
     sub('FULL', z('Forgotten Death')),
+    sub('MODL', z('Raven\\ForgottenDeath.nif')),
     sub('DATA', struct.pack('<f', 0.5)),
     sub('ENIT', struct.pack('<IIIII', 200, 0x00001 | 0x10000, 0, 0, 0)),   # manual value, medicine
     sub('EFID', struct.pack('<I', FD_EFFECT)),
