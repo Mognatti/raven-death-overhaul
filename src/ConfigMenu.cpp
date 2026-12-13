@@ -145,6 +145,8 @@ namespace Raven::ConfigMenu
 			}
 			KeySetting("Hold to look around", "iKeyLook",
 				"Hold while downed to free the camera and watch the fight. Release to get the screen back. Needs Prisma UI.");
+			SliderSetting("Look sensitivity", "fLookSensitivity", 0.2f, 3.0f, "%.1fx", "How fast the mouse turns the camera while the look key is held.");
+			CheckboxSetting("Invert vertical look", "bLookInvertY", "Flip up and down while looking around.");
 
 			ImGuiMCP::SeparatorText("Notifications");
 			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");

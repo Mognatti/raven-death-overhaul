@@ -23,6 +23,8 @@ namespace Raven::Settings
 			{ "iKeyRespawn", 0x03 },         // 2
 			{ "iKeyPayThePrice", 0x04 },     // 3
 			{ "iKeyLook", 0x2E },            // C: hold to look around while downed
+			{ "fLookSensitivity", 1 },
+			{ "bLookInvertY", 0 },
 			{ "bDebugLog", 1 },
 			{ "iLogLevel", 1 },  // 0 debug, 1 info, 2 warning, 3 error
 		};

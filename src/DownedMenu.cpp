@@ -38,6 +38,30 @@ namespace Raven::DownedMenu
 			Log::Debug(a_looking ? "Looking around" : "Back to the downed screen");
 		}
 
+		bool IsLooking()
+		{
+			std::lock_guard lock(g_lock);
+			return g_looking;
+		}
+
+		// The player's bleedout camera is a scripted orbit that ignores look input, so while the look key
+		// is held the mouse turns its yaw and pitch here.
+		void SteerBleedoutCamera(std::int32_t a_dx, std::int32_t a_dy)
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
+				return;
+			}
+			auto* state = static_cast<RE::BleedoutCameraState*>(camera->currentState.get());
+			if (!state) {
+				return;
+			}
+			const float k = 0.0025f * std::max(0.1f, Settings::GetFloat("fLookSensitivity"));
+			state->yaw += static_cast<float>(a_dx) * k;
+			const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
+			state->pitch = std::clamp(state->pitch + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
+		}
+
 		class LookKeySink final : public RE::BSTEventSink<RE::InputEvent*>
 		{
 		public:
@@ -54,6 +78,10 @@ namespace Raven::DownedMenu
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				for (auto* event = *a_events; event; event = event->next) {
+					if (auto* move = event->AsMouseMoveEvent(); move && IsLooking()) {
+						SteerBleedoutCamera(move->mouseInputX, move->mouseInputY);
+						continue;
+					}
 					if (event->GetDevice() != RE::INPUT_DEVICE::kKeyboard) {
 						continue;
 					}
