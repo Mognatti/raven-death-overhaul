@@ -14,7 +14,11 @@ last inn / where you fell, settings and debug log in SKSE Menu Framework).
 
 ## Install
 Download the `Raven` artifact from the latest successful Actions run, install it in MO2 like any
-mod and enable `Raven.esp`. Turn Shadow of Skyrim off in its MCM before using Raven.
+mod and enable `Raven.esp`.
+
+## Compatibility
+Not compatible with other mods that replace death or defeat (death alternatives, defeat or
+bleedout overhauls). Use only one of them.
 
 ## Layout
 - `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
