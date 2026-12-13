@@ -1,10 +1,15 @@
-"""Writes the baked low-poly bottle (fd_pbr_low.blend) as a Community Shaders True PBR NIF, and its maps as BC7 DDS.
-Run with bpy: python pbr_export.py -- <work dir> <data out dir>"""
+"""Writes the baked low-poly bottle (fd_pbr_low.blend) as a NIF, and its maps as BC7 DDS.
+Run with bpy: python pbr_export.py -- <work dir> <data out dir> [pbr|vanilla]
+pbr: Community Shaders True PBR, 4K base color / normal / RMAOS under textures\\pbr.
+vanilla: the default shader, 2K diffuse and a normal map with the specular mask in its alpha."""
 import bpy,bmesh,math,struct,os,sys,numpy as np
 from mathutils import Vector
 from PIL import Image
 import etcpak
-WORK,OUT=sys.argv[-2],sys.argv[-1]
+MODE=sys.argv[-1] if sys.argv[-1] in ("pbr","vanilla") else "pbr"
+args=[a for a in sys.argv[sys.argv.index("--")+1:] if a not in ("pbr","vanilla")]
+WORK,OUT=args[0],args[1]
+PBR=MODE=="pbr"
 bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK,"fd_pbr_low.blend"))
 ob=bpy.data.objects["FD"];me=ob.data
 me.calc_tangents(uvmap="UV")
@@ -20,7 +25,7 @@ for p in me.polygons:
         ids.append(idx[key])
     T.append(ids)
 print("verts",len(V),"tris",len(T))
-TEX="textures\\pbr\\Raven\\ForgottenDeath\\"
+TEX="textures\\pbr\\Raven\\ForgottenDeath\\" if PBR else "textures\\Raven\\ForgottenDeath\\"
 strings=[];blocks=[]
 def sidx(s):
     if s not in strings: strings.append(s)
@@ -59,12 +64,15 @@ rb=(I(cvs)+U(4)+b"\0"*4+bytes([1,0,0,0])+U(0,0,0x80000000)+bytes([1,0])+struct.p
     +F(mass,0.099609375,0.0498046875,1.0,1.0,0.5,0.0,0.4,104.4,31.57)+F(0.05)+bytes([3,1,2,4])+bytes([0,0,3,0])+b"\0"*12+U(0)+struct.pack('<H',0))
 assert len(rb)==250
 body=add("bhkRigidBody",rb);coll=add("bhkCollisionObject",I(root)+struct.pack('<H',129)+I(body))
-paths=[TEX+"fd.dds",TEX+"fd_n.dds","","","",TEX+"fd_rmaos.dds","","",""]
+paths=[TEX+"fd.dds",TEX+"fd_n.dds","","","",TEX+"fd_rmaos.dds","","",""] if PBR else [TEX+"fd.dds",TEX+"fd_n.dds","","","","","","",""]
 ts=add("BSShaderTextureSet",U(len(paths))+b"".join(U(len(p))+p.encode() for p in paths))
 # True PBR: Shader Flags 2 bit 23 (kMenuScreen); Glossiness = specular level, Specular Strength = roughness scale,
 # Lighting Effect 1 / 2 = subsurface opacity / displacement scale (Community Shaders TruePBR.cpp)
 PBR_F2=0x800000
-sh=add("BSLightingShaderProperty",U(0)+I(-1)+U(0)+I(-1)+U(0x82000301,0x8001|PBR_F2)+F(0,0)+F(1,1)+I(ts)+F(0,0,0)+F(1.0)+U(3)+F(1.0,0.0,0.04)+F(1,1,1)+F(1.0,0.0,0.0))
+if PBR:
+    sh=add("BSLightingShaderProperty",U(0)+I(-1)+U(0)+I(-1)+U(0x82000301,0x8001|PBR_F2)+F(0,0)+F(1,1)+I(ts)+F(0,0,0)+F(1.0)+U(3)+F(1.0,0.0,0.04)+F(1,1,1)+F(1.0,0.0,0.0))
+else:
+    sh=add("BSLightingShaderProperty",U(0)+I(-1)+U(0)+I(-1)+U(0x82000301,0x8001)+F(0,0)+F(1,1)+I(ts)+F(0,0,0)+F(1.0)+U(3)+F(1.0,0.0,60.0)+F(1,1,1)+F(1.5,0.3,2.0))
 def nb(x): return max(0,min(255,int(round((x+1)/2*255))))
 vd=b""
 for p,n,uv,t,b in V:
@@ -97,10 +105,17 @@ def dds_bc7(path,img,srgb,normal=False):
     head=b"DDS "+U(124,0x1|0x2|0x4|0x1000|0x20000|0x80000,h,w,len(mips[0]),0,len(mips))+U(*([0]*11))+U(32,0x4)+b"DX10"+U(0,0,0,0,0)+U(0x1000|0x8|0x400000,0,0,0,0)
     head+=U(99 if srgb else 98,3,0,1,0)
     os.makedirs(os.path.dirname(path),exist_ok=True);open(path,"wb").write(head+b"".join(mips));print("dds",path,os.path.getsize(path))
-TD=os.path.join(OUT,"textures","pbr","Raven","ForgottenDeath")
-dds_bc7(os.path.join(TD,"fd.dds"),Image.open(os.path.join(WORK,"bake_color.png")),True)
-nrm=np.asarray(Image.open(os.path.join(WORK,"bake_normal.png")).convert("RGBA")).copy();nrm[...,1]=255-nrm[...,1]  # OpenGL -> DirectX
-dds_bc7(os.path.join(TD,"fd_n.dds"),Image.fromarray(nrm),False,normal=True)
-r=np.asarray(Image.open(os.path.join(WORK,"bake_rough.png")).convert("L"));m=np.asarray(Image.open(os.path.join(WORK,"bake_metal.png")).convert("L"))
-rm=np.stack([r,m,np.full_like(r,255),np.full_like(r,255)],2)  # roughness, metallic, AO (none), specular (x specular level)
-dds_bc7(os.path.join(TD,"fd_rmaos.dds"),Image.fromarray(rm),False)
+TD=os.path.join(OUT,"textures","pbr","Raven","ForgottenDeath") if PBR else os.path.join(OUT,"textures","Raven","ForgottenDeath")
+SIZE=4096 if PBR else 2048
+ld=lambda n,m="RGBA":Image.open(os.path.join(WORK,n)).convert(m).resize((SIZE,SIZE),Image.LANCZOS)
+nrm=np.asarray(ld("bake_normal.png")).copy();nrm[...,1]=255-nrm[...,1]  # OpenGL -> DirectX
+r=np.asarray(ld("bake_rough.png","L"));m=np.asarray(ld("bake_metal.png","L"))
+if PBR:
+    dds_bc7(os.path.join(TD,"fd.dds"),ld("bake_color.png"),True)
+    dds_bc7(os.path.join(TD,"fd_n.dds"),Image.fromarray(nrm),False,normal=True)
+    rm=np.stack([r,m,np.full_like(r,255),np.full_like(r,255)],2)  # roughness, metallic, AO (none), specular (x specular level)
+    dds_bc7(os.path.join(TD,"fd_rmaos.dds"),Image.fromarray(rm),False)
+else:
+    dds_bc7(os.path.join(TD,"fd.dds"),ld("bake_color.png"),False)
+    nrm[...,3]=np.clip((1-r/255.0)**1.5*255,0,255).astype(np.uint8)  # specular mask: smooth parts shine
+    dds_bc7(os.path.join(TD,"fd_n.dds"),Image.fromarray(nrm),False,normal=True)

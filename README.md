@@ -40,11 +40,11 @@ bleedout overhauls). Use only one of them.
   `RavenTollLimit` globals in `Raven.esp`); its raven picture is in `data/Interface/NeedsWidget/icons/`
 - `art/`, `tools/svg2nwswf.py`: source art and the script that turns it into the Needs Widget icon
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
-- `tools/model/`: builds the Forgotten Death model in Blender (`build_model.py`) and writes its NIF and DDS
-  textures (`export_nif.py`) to `data/meshes/Raven/` and `data/textures/Raven/ForgottenDeath/`
-- `optional/Forgotten Death 4K PBR/`: optional higher-detail Forgotten Death (12k triangles, 4K True PBR textures,
-  needs Community Shaders). Install it below Raven in MO2 so its mesh wins. Built by `tools/model/pbr_build.py` and
-  `pbr_export.py` from an AI-generated model (see AI disclosure). Shipped as its own Actions artifact.
+- `tools/model/`: turns the Forgotten Death source model into game files. `pbr_build.py` keeps one bottle,
+  voxel-remeshes and decimates it to 12k triangles and bakes its maps; `pbr_export.py` writes the NIF and BC7
+  textures, either for the default shader (`vanilla`, 2K, in `data/`) or for Community Shaders True PBR (`pbr`, 4K)
+- `optional/Forgotten Death 4K PBR/`: the optional 4K True PBR version (needs Community Shaders). Install it below
+  Raven in MO2 so its mesh wins. Shipped as its own Actions artifact.
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure
@@ -52,8 +52,8 @@ Raven's code (the SKSE plugin, Papyrus scripts, the ESP builder and the build pi
 with the help of an LLM, Claude (Anthropic), under the direction of the author, who designs the
 features, reviews the changes and tests them in game.
 
-The Forgotten Death model in the main download is built by a Blender script written the same way. The optional
-4K PBR model is derived from a model generated with an AI 3D-modeling tool.
+The Forgotten Death model (default and optional 4K PBR) is derived from a model generated with an AI
+3D-modeling tool and converted to game files by scripts written with Claude.
 
 ## License
 GPL-3.0. See `LICENSE.md`.
