@@ -292,7 +292,7 @@ Function PlayForgottenDeathEffects(Actor akTarget)
 EndFunction
 
 Function GetUpWithHelp(Actor akHelper, String asTitle)
-{Health goes back to fReviveHealth % of the current maximum, at least 25%, before bleedout recovery is allowed again, in the same order as DoRespawn (which does not leave the heartbeat playing).}
+{Health is set to fReviveHealth % of the current maximum, at least 25%, also when it was higher (a debug fall keeps full health), before bleedout recovery is allowed again, in the same order as DoRespawn (which does not leave the heartbeat playing).}
 	Actor player = Game.GetPlayer()
 	If akHelper
 		akHelper.SetLookAt(player)
@@ -307,8 +307,11 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	If pct > 0.01 && now > 0.0
 		most = now / pct
 	EndIf
-	If most * share > now
-		player.RestoreActorValue("Health", most * share - now)
+	Float target = most * share
+	If target > now
+		player.RestoreActorValue("Health", target - now)
+	ElseIf now > target
+		player.DamageActorValue("Health", now - target)
 	EndIf
 	ExitDowned(False)
 	Int waited = 0
