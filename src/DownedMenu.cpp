@@ -441,6 +441,14 @@ namespace Raven::DownedMenu
 			return;
 		}
 		const bool playing = StopBleedoutSound();
+		if (Settings::GetBool("bClearSoundsOnGetUp")) {
+			SKSE::GetTaskInterface()->AddTask([] {
+				if (auto* audio = RE::BSAudioManager::GetSingleton()) {
+					audio->StopAllSounds();
+					Log::Info("Got up: stopped all playing sounds (bClearSoundsOnGetUp)");
+				}
+			});
+		}
 		const int  state = CurrentCameraStateIndex();
 		auto*      player = RE::PlayerCharacter::GetSingleton();
 		const bool stuck = state == RE::CameraStates::kBleedout && player && !player->AsActorState()->IsBleedingOut();

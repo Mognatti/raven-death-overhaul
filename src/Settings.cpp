@@ -35,6 +35,7 @@ namespace Raven::Settings
 			{ "iKeyLook", 0x2E },
 			{ "fLookSensitivity", 1 },
 			{ "bLookInvertY", 0 },
+			{ "bClearSoundsOnGetUp", 1 },
 			{ "bDebugLog", 1 },
 			{ "iLogLevel", 1 },
 		};
