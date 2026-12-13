@@ -1,12 +1,13 @@
 """Writes the baked low-poly bottle (fd_pbr_low.blend) as a NIF, and its maps as BC7 DDS.
 
-Run with bpy: python pbr_export.py -- <work dir> <data out dir> [pbr|vanilla|dbl]
+Run with bpy: python pbr_export.py -- <work dir> <data out dir> [pbr|vanilla|dbl|dbl-pbr]
 
 pbr: Community Shaders True PBR, 4K base color / normal / RMAOS under textures\\pbr.
 vanilla: the default shader, 2K diffuse and a normal map with the specular mask in its alpha.
 dbl: patch for Dynamic Bottle Liquids SE. The baked glass is cut out and replaced by a lathed glass
 shell named after a DBL profile, which DBL fills with moving liquid; the rest keeps the vanilla
 textures. Writes the NIF, the glass textures and the profile layer (profiles.d), not the vanilla textures.
+dbl-pbr: the same patch over the 4K True PBR version: the bottle keeps the True PBR material and textures.
 """
 import json
 import math
@@ -330,8 +331,12 @@ class GlassShell:
                 tris.append((c, ring[k + 1], ring[k]) if bottom else (c, ring[k], ring[k + 1]))
         return verts, tris
 
-    def add_to(self, nif, tex):
+    TEXTURES = "textures\\Raven\\ForgottenDeath\\"
+    """The glass textures, the same for both patches: the glass never uses True PBR."""
+
+    def add_to(self, nif):
         """Texture set, glass material, alpha blending and the shape."""
+        tex = self.TEXTURES
         ts = nif.texture_set([tex + "fd_glass.dds", tex + "fd_glass_n.dds", "", "", "textures\\cubemaps\\ShinyGlass_e.dds",
                               tex + "fd_glass_m.dds", "", "", ""])
         shader = nif.add("BSLightingShaderProperty", Material.glass(ts))
@@ -407,12 +412,12 @@ class Dds:
 class Exporter:
     """Reads the low-poly bottle and writes one mode's files."""
 
-    MODES = ("pbr", "vanilla", "dbl")
+    MODES = ("pbr", "vanilla", "dbl", "dbl-pbr")
 
     def __init__(self, work, out, mode):
         self.work, self.out, self.mode = work, out, mode
-        self.pbr = mode == "pbr"
-        self.dbl = mode == "dbl"
+        self.pbr = mode in ("pbr", "dbl-pbr")
+        self.dbl = mode in ("dbl", "dbl-pbr")
         self.tex = "textures\\pbr\\Raven\\ForgottenDeath\\" if self.pbr else "textures\\Raven\\ForgottenDeath\\"
         self.tex_dir = os.path.join(out, "textures", *(["pbr"] if self.pbr else []), "Raven", "ForgottenDeath")
         bpy.ops.wm.open_mainfile(filepath=os.path.join(work, "fd_pbr_low.blend"))
@@ -503,7 +508,7 @@ class Exporter:
         desc = 7 | (4 << 8) | (5 << 16) | (6 << 20) | ((0x1 | 0x2 | 0x8 | 0x10) << 44)
         kids = [nif.tri_shape("Bottle", verts, tris, shader, desc)]
         if shell:
-            kids.append(shell.add_to(nif, t))
+            kids.append(shell.add_to(nif))
             shell.write_profile(self.out)
         nif.blocks[root] = ("BSFadeNode", nif.object_net("ForgottenDeath", (inv, bsx)) + nif.av_object(NifFile.ROOT_FLAGS, coll)
                             + u32(len(kids)) + b"".join(i32(k) for k in kids) + u32(0))
@@ -517,6 +522,7 @@ class Exporter:
         """The bottle maps (pbr, vanilla) or the small glass maps (dbl)."""
         td = self.tex_dir
         if self.dbl:
+            td = os.path.join(self.out, "textures", "Raven", "ForgottenDeath")
             solid = lambda c: Image.new("RGBA", (64, 64), c)
             Dds.write(os.path.join(td, "fd_glass.dds"), solid((150, 190, 165, 70)), False)
             Dds.write(os.path.join(td, "fd_glass_n.dds"), solid((128, 128, 255, 230)), False, normal=True)

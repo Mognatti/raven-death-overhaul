@@ -43,13 +43,14 @@ bleedout overhauls). Use only one of them.
 - `tools/model/`: turns the Forgotten Death source model into game files. `pbr_build.py` keeps one bottle,
   voxel-remeshes and decimates it to 12k triangles and bakes its maps; `pbr_export.py` writes the NIF and BC7
   textures, either for the default shader (`vanilla`, 2K, in `data/`), for Community Shaders True PBR (`pbr`, 4K)
-  or for Dynamic Bottle Liquids SE (`dbl`)
+  or for Dynamic Bottle Liquids SE (`dbl` over the default, `dbl-pbr` over the 4K PBR version)
 - `optional/Forgotten Death 4K PBR/`: the optional 4K True PBR version (needs Community Shaders). Install it below
   Raven in MO2 so its mesh wins. Shipped as its own Actions artifact.
 - `optional/Forgotten Death - Dynamic Bottle Liquids patch/`: for [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666).
   The baked glass is replaced by a glass shell that DBL fills with moving liquid, and a DBL profile layer goes in
-  `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`. Install it below Raven (and below the 4K PBR version, whose mesh
-  it replaces; the patch uses the default textures). Shipped as its own Actions artifact.
+  `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`. Install it below Raven. Shipped as its own Actions artifact.
+- `optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch/`: the same patch for the 4K PBR version (`dbl-pbr`):
+  install it below the 4K PBR version, in place of the patch above.
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure

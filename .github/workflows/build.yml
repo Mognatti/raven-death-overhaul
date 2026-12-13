@@ -143,6 +143,12 @@ jobs:
           name: Raven - Forgotten Death Dynamic Bottle Liquids patch
           path: optional/Forgotten Death - Dynamic Bottle Liquids patch/
 
+      - name: Upload optional Dynamic Bottle Liquids patch for the 4K PBR version
+        uses: actions/upload-artifact@v7
+        with:
+          name: Raven - Forgotten Death 4K PBR Dynamic Bottle Liquids patch
+          path: optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch/
+
       - name: Tag the version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.version.outputs.release == 'true'
         shell: bash
