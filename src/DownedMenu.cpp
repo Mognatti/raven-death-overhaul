@@ -46,12 +46,11 @@ namespace Raven::DownedMenu
 			return g_looking;
 		}
 
-		// The player's bleedout camera is a scripted orbit that ignores look input, so while the look key
-		// is held the mouse turns its yaw and pitch here.
 		// Diagnostics for the look key (logged at debug level when it is released)
-		int   g_lookMouseEvents = 0;
-		int   g_lookSteered = 0;
-		float g_lookYawStart = 0.0f;
+		int  g_lookMouseEvents = 0;
+		int  g_lookSteered = 0;
+		bool g_freeRotationTaken = false;  // we turned on free rotation and must turn it off when the screen closes
+		bool g_freeRotationWas = false;
 
 		int CurrentCameraStateIndex()
 		{
@@ -67,47 +66,73 @@ namespace Raven::DownedMenu
 			return -2;
 		}
 
-		RE::BleedoutCameraState* BleedoutState()
+		// The bleedout camera is a third-person camera state. Its own yaw/pitch members are not what it
+		// draws from (tested: changing them did nothing on screen). Like SmoothCam does, turn the camera
+		// through the third-person free rotation instead.
+		RE::ThirdPersonState* BleedoutThirdPerson()
 		{
 			auto* camera = RE::PlayerCamera::GetSingleton();
 			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
 				return nullptr;
 			}
-			return static_cast<RE::BleedoutCameraState*>(camera->currentState.get());
+			return static_cast<RE::ThirdPersonState*>(camera->currentState.get());
 		}
 
 		void SteerBleedoutCamera(std::int32_t a_dx, std::int32_t a_dy)
 		{
 			++g_lookMouseEvents;
-			auto* camera = RE::PlayerCamera::GetSingleton();
-			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
-				return;
-			}
-			++g_lookSteered;
-			auto* state = static_cast<RE::BleedoutCameraState*>(camera->currentState.get());
+			auto* state = BleedoutThirdPerson();
 			if (!state) {
 				return;
 			}
+			++g_lookSteered;
+			if (!g_freeRotationTaken) {
+				g_freeRotationWas = state->freeRotationEnabled;
+				g_freeRotationTaken = true;
+			}
+			state->freeRotationEnabled = true;
 			const float k = 0.0025f * std::max(0.1f, Settings::GetFloat("fLookSensitivity"));
-			state->yaw += static_cast<float>(a_dx) * k;
 			const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
-			state->pitch = std::clamp(state->pitch + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
+			state->freeRotation.x += static_cast<float>(a_dx) * k;
+			state->freeRotation.y = std::clamp(state->freeRotation.y + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
+			state->UpdateRotation();
+		}
+
+		// Gives the camera back to the game when the downed screen closes.
+		void ReleaseBleedoutCamera()
+		{
+			if (!g_freeRotationTaken) {
+				return;
+			}
+			g_freeRotationTaken = false;
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			auto* state = camera ? static_cast<RE::ThirdPersonState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get()) : nullptr;
+			if (state) {
+				state->freeRotationEnabled = g_freeRotationWas;
+				state->freeRotation = { 0.0f, 0.0f };
+			}
+		}
+
+		std::string CameraFields()
+		{
+			auto* state = BleedoutThirdPerson();
+			if (!state) {
+				return "not the bleedout camera";
+			}
+			return "freeRotation " + std::to_string(state->freeRotation.x) + "/" + std::to_string(state->freeRotation.y) +
+			       " enabled " + (state->freeRotationEnabled ? "yes" : "no") + ", yaw " + std::to_string(state->currentYaw) + "/" +
+			       std::to_string(state->targetYaw);
 		}
 
 		void LogLook(bool a_looking)
 		{
-			auto* bleedout = BleedoutState();
-			const float yaw = bleedout ? bleedout->yaw : 0.0f;
 			if (a_looking) {
 				g_lookMouseEvents = 0;
 				g_lookSteered = 0;
-				g_lookYawStart = yaw;
-				Log::Debug("Looking around (camera state " + std::to_string(CurrentCameraStateIndex()) + ", bleedout state " +
-						   (bleedout ? "yes" : "no") + ")");
+				Log::Debug("Looking around (camera state " + std::to_string(CurrentCameraStateIndex()) + ", " + CameraFields() + ")");
 			} else {
 				Log::Debug("Back to the downed screen (mouse events " + std::to_string(g_lookMouseEvents) + ", steered " +
-						   std::to_string(g_lookSteered) + ", yaw " + std::to_string(g_lookYawStart) + " -> " + std::to_string(yaw) +
-						   ", camera state " + std::to_string(CurrentCameraStateIndex()) + ")");
+						   std::to_string(g_lookSteered) + ", " + CameraFields() + ")");
 			}
 		}
 
@@ -362,6 +387,7 @@ namespace Raven::DownedMenu
 			g_looking = false;
 		}
 		PrismaView::Hide();
+		SKSE::GetTaskInterface()->AddTask([] { ReleaseBleedoutCamera(); });
 		if (g_window) {
 			g_window->IsOpen = false;
 		}
