@@ -65,8 +65,8 @@ namespace Raven::ForgottenDeath
 	void SetUpRecipes()
 	{
 		g_stations.clear();
-		Attach(kRecipeCookpot, "CraftingCookpot", "cooking pot");
-		Attach(kRecipeCampfire, "_Camp_CraftingSurvival", "Campfire survival crafting");
+		g_stations.emplace_back("cooking pot");
+		Attach(kRecipeCampfire, "_Camp_CraftingSurvival", "Campfire Create Item menu");
 	}
 
 	int Carried() { return Count(Item()); }

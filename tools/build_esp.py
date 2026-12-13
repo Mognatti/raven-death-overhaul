@@ -29,10 +29,12 @@ class FormIds:
     """Forgotten Death's effect: shows the description and the use effects, the alias script does the work."""
     FORGOTTEN_DEATH = 0x01000807
     RECIPE_COOKPOT = 0x01000808
-    """The plugin sets its station to CraftingCookpot."""
+    """On CraftingCookpot from the start, so mods that list cooking recipes at data load (Hearthcooking) see it."""
     RECIPE_CAMPFIRE = 0x01000809
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
+    CRAFTING_COOKPOT = 0x000A5CB3
+    """CraftingCookpot, the vanilla cooking pot's keyword."""
     CHARRED_SKEEVER_HIDE = 0x00052695
     MUDCRAB_CHITIN = 0x0006BC00
     HAWK_FEATHERS = 0x000E7ED0
@@ -271,12 +273,12 @@ class RavenPlugin(Writer):
             self.toll_above_zero(),
         ])
 
-    def recipe(self, form_id, editor_id):
-        """A Forgotten Death recipe, on the placeholder station keyword."""
+    def recipe(self, form_id, editor_id, bench=FormIds.NO_BENCH):
+        """A Forgotten Death recipe made at the station with keyword bench (the placeholder by default)."""
         sub, u32 = self.sub, self.u32
         subs = [sub('EDID', self.zstring(editor_id)), sub('COCT', u32(len(self.RECIPE_ITEMS)))]
         subs += [sub('CNTO', struct.pack('<II', item, count)) for item, count in self.RECIPE_ITEMS]
-        subs += [sub('CNAM', u32(FormIds.FORGOTTEN_DEATH)), sub('BNAM', u32(FormIds.NO_BENCH)),
+        subs += [sub('CNAM', u32(FormIds.FORGOTTEN_DEATH)), sub('BNAM', u32(bench)),
                  sub('NAM1', struct.pack('<H', 1))]
         return self.record('COBJ', form_id, subs)
 
@@ -288,7 +290,7 @@ class RavenPlugin(Writer):
                                self.global_short(FormIds.TOLL_LIMIT, 'RavenTollLimit', 3)])
         body += group('MGEF', [self.forgotten_death_effect()])
         body += group('ALCH', [self.forgotten_death()])
-        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot'),
+        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
         body += group('QUST', [self.quest(), self.rescue_quest()])
         body += group('PACK', [self.rescue_package()])
