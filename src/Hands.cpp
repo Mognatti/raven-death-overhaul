@@ -20,8 +20,8 @@ namespace Raven::Hands
 		}
 		player->InterruptCast(false);
 		Log::Info("Getting up: attack state was " + std::to_string(attack) + (attack != 0 ? ", cleared" : ""));
-		const std::array<std::pair<bool, RE::DefaultObjectID>, 2> hands{ { { false, RE::DefaultObjectID::kRightHandEquip },
-			{ true, RE::DefaultObjectID::kLeftHandEquip } } };
+		const std::array<std::pair<bool, RE::BGSDefaultObjectManager::DefaultObject>, 2> hands{ { { false, RE::BGSDefaultObjectManager::DefaultObject::kRightHandEquip },
+			{ true, RE::BGSDefaultObjectManager::DefaultObject::kLeftHandEquip } } };
 		std::string done;
 		for (const auto& [left, slotID] : hands) {
 			auto* weapon = player->GetEquippedObject(left) ? player->GetEquippedObject(left)->As<RE::TESObjectWEAP>() : nullptr;
