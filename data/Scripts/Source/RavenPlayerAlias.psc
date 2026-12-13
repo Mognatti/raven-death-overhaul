@@ -8,6 +8,7 @@ Static Property XMarker Auto
 ObjectReference[] Markers
 Bool[] HasMarker
 Bool bDowned = False
+Bool bSettingUp = False
 Float fHealRateTaken = 0.0
 Float fCombatRegenTaken = 0.0
 Int iTick = 0
@@ -17,14 +18,23 @@ Event OnInit()
 EndEvent
 
 Event OnPlayerLoadGame()
+	bSettingUp = False  ; never carried over from a save
 	Setup()
 EndEvent
 
 Function Setup()
 	Actor player = Game.GetPlayer()
+	If bSettingUp
+		Return  ; OnInit and OnPlayerLoadGame can arrive together on the first load
+	EndIf
+	bSettingUp = True
 	If Markers.Length != 4
-		Markers = new ObjectReference[4]
-		HasMarker = new Bool[4]
+		ObjectReference[] newMarkers = new ObjectReference[4]
+		Markers = newMarkers
+	EndIf
+	If HasMarker.Length != 4
+		Bool[] newFlags = new Bool[4]
+		HasMarker = newFlags
 	EndIf
 	Int i = 0
 	While i < 4
@@ -40,6 +50,7 @@ Function Setup()
 	RegisterForSleep()
 	RegisterForSingleUpdate(2.0)
 	UpdateLabels()
+	bSettingUp = False
 	RavenNative.Log("Setup done", 1)
 EndFunction
 
@@ -179,12 +190,16 @@ Function DoRespawn(Int aiDest)
 
 	player.StopCombat()
 	player.StopCombatAlarm()
-	ObjectReference target = Markers[3]
-	If aiDest >= 0
-		target = Markers[aiDest]
-	EndIf
-	player.MoveTo(target)
+	; Health first: the engine refuses to move a player who is still at 0 health ("dead").
 	ExitDowned(True)
+	Int waited = 0
+	While player.IsBleedingOut() && waited < 15
+		Utility.Wait(0.2)
+		waited += 1
+	EndWhile
+	If aiDest >= 0 && aiDest < 3
+		player.MoveTo(Markers[aiDest])
+	EndIf
 
 	If RavenNative.GetBool("bRestoreNeeds")
 		SurvivalModeImprovedApi.RestoreHungerLevel(100000.0)
