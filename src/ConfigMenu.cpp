@@ -172,7 +172,7 @@ namespace Raven::ConfigMenu
 			Tip(a_tip);
 		}
 
-		void __stdcall RenderFollowers()
+		void __stdcall RenderToll()
 		{
 			ImGuiMCP::SeparatorText("Raven's Toll");
 			IntSliderSetting("Get-ups before a respawn", "iTollLimit", 1, 10,
@@ -189,15 +189,21 @@ namespace Raven::ConfigMenu
 				if (toll >= limit) {
 					ImGuiMCP::TextDisabled("At the limit: followers cannot get you up until you respawn.");
 				}
+				ImGuiMCP::SeparatorText("Testing");
 				if (ImGuiMCP::Button("Reset the Toll")) {
 					Toll::Reset();
 					Log::Info("Raven's Toll reset from the menu");
 				}
-				Tip("Sets Raven's Toll back to 0, as a respawn would.");
+				Tip("Sets Raven's Toll back to 0, as a respawn would. Only here while Raven is being tested; it will be removed.");
 			} else {
 				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the Toll cannot be shown.");
 			}
 
+			SaveButton();
+		}
+
+		void __stdcall RenderFollowers()
+		{
 			ImGuiMCP::SeparatorText("Companions win the fight");
 			CheckboxSetting("Get up when your companions win", "bFollowersWin",
 				"If a follower is still standing and no enemy nearby is fighting, you get back up. Adds 1 to Raven's Toll.");
@@ -294,6 +300,7 @@ namespace Raven::ConfigMenu
 		}
 		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
+		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
