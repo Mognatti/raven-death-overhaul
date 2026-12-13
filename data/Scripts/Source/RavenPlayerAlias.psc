@@ -274,8 +274,8 @@ Event OnEnterBleedout()
 	EndIf
 EndEvent
 
-; The potion's own effects only play when it is drunk, so the downed menu plays them here.
 Function PlayForgottenDeathEffects(Actor akTarget)
+{The potion's own effects only play when it is drunk, so the downed menu plays them here.}
 	If ForgottenDeathSound
 		ForgottenDeathSound.Play(akTarget)
 	EndIf
