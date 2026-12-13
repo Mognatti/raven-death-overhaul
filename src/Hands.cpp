@@ -11,6 +11,13 @@ namespace Raven::Hands
 		if (!player || !equip || !defaults) {
 			return;
 		}
+		auto*      state = player->AsActorState();
+		const auto attack = static_cast<int>(state->GetAttackState());
+		if (attack != 0) {
+			state->actorState1.meleeAttackState = RE::ATTACK_STATE_ENUM::kNone;
+		}
+		player->InterruptCast(false);
+		Log::Info("Getting up: attack state was " + std::to_string(attack) + (attack != 0 ? ", cleared" : ""));
 		const std::array<std::pair<bool, RE::DefaultObjectID>, 2> hands{ { { false, RE::DefaultObjectID::kRightHandEquip },
 			{ true, RE::DefaultObjectID::kLeftHandEquip } } };
 		std::string done;
