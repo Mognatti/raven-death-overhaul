@@ -247,6 +247,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 		Utility.Wait(0.1)
 		waited += 1
 	EndWhile
+	RavenNative.EndBleedoutCamera()
 	RavenNative.Log("Got up: health " + player.GetActorValue("Health") + " (" + (player.GetActorValuePercentage("Health") * 100.0) as Int + "%), still bleeding out: " + player.IsBleedingOut(), 1)
 	Int toll = TollGlobal.GetValueInt() + 1
 	TollGlobal.SetValue(toll)
@@ -294,6 +295,12 @@ Actor Function CheckRescuers(Actor[] akRescuers, Actor akPlayer, Int aiTick)
 			EndIf
 			If aiTick % 8 == 0
 				a.EvaluatePackage()
+				Package current = a.GetCurrentPackage()
+				Int packageID = 0
+				If current
+					packageID = current.GetFormID()
+				EndIf
+				RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " is " + a.GetDistance(akPlayer) as Int + " away, package " + packageID + ", in alias " + (a == (RescueQuest.GetAlias(i) as ReferenceAlias).GetActorReference()), 0)
 			EndIf
 		EndIf
 		i += 1
@@ -391,6 +398,7 @@ Function DoRespawn(Int aiDest)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
 	TollGlobal.SetValue(0)
+	RavenNative.EndBleedoutCamera()
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
 EndFunction
 

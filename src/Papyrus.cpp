@@ -47,6 +47,7 @@ namespace Raven::Papyrus
 		bool IsFightOver(RE::StaticFunctionTag*, float a_radius) { return Followers::IsFightOver(a_radius); }
 
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
+		void EndBleedoutCamera(RE::StaticFunctionTag*) { DownedMenu::EndBleedoutCamera(); }
 	}
 
 	bool Register(RE::BSScript::IVirtualMachine* a_vm)
@@ -63,6 +64,7 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("FindRescuers"sv, kClass, FindRescuers);
 		a_vm->RegisterFunction("IsFightOver"sv, kClass, IsFightOver);
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
+		a_vm->RegisterFunction("EndBleedoutCamera"sv, kClass, EndBleedoutCamera);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

@@ -16,4 +16,7 @@ namespace Raven::DownedMenu
 	void Hide();
 	int  Poll();
 	bool IsVisible();
+	/// @brief After getting up: stops the bleedout camera's looping sound (the heartbeat) and leaves that
+	/// camera if the game kept it. Game thread.
+	void EndBleedoutCamera();
 }

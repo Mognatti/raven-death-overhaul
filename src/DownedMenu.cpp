@@ -411,6 +411,27 @@ namespace Raven::DownedMenu
 		Log::Debug("Downed menu hidden");
 	}
 
+	void EndBleedoutCamera()
+	{
+		auto* camera = RE::PlayerCamera::GetSingleton();
+		if (!camera) {
+			return;
+		}
+		auto* bleedout = static_cast<RE::BleedoutCameraState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get());
+		const bool playing = bleedout && bleedout->activeSound.IsPlaying();
+		if (playing) {
+			bleedout->activeSound.FadeOutAndRelease(500);
+		}
+		const int  state = CurrentCameraStateIndex();
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		const bool stuck = state == RE::CameraStates::kBleedout && player && !player->AsActorState()->IsBleedingOut();
+		if (stuck) {
+			camera->SetState(camera->GetRuntimeData().cameraStates[RE::CameraStates::kThirdPerson].get());
+		}
+		Log::Info("Got up: camera state " + std::to_string(state) + (stuck ? " (left the bleedout camera)" : "") +
+				  ", bleedout sound " + (playing ? "was playing, stopped" : "not playing"));
+	}
+
 	int Poll()
 	{
 		bool expired = false;

@@ -29,3 +29,6 @@ Actor[] Function FindRescuers(Float afMaxDistance, Int aiMaxCount) global native
 
 Bool Function IsFightOver(Float afRadius) global native
 {True when a teammate is standing and no hostile within afRadius is in combat.}
+
+Function EndBleedoutCamera() global native
+{After getting up: stops the bleedout camera's heartbeat and leaves that camera if the game kept it.}
