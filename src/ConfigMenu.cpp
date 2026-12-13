@@ -227,7 +227,7 @@ namespace Raven::ConfigMenu
 			Log::Error("SKSE Menu Framework not found: settings menu unavailable");
 			return;
 		}
-		SKSEMenuFramework::SetSection("Raven");
+		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
