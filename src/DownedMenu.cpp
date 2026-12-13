@@ -414,6 +414,8 @@ namespace Raven::DownedMenu
 		Log::Info("Downed menu shown (respawn: " + g_respawnLabel + ")");
 	}
 
+	static void ReleaseIdleCamera();
+
 	void Hide()
 	{
 		{
