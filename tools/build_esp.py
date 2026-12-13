@@ -67,7 +67,7 @@ for i in range(3):
 # Travel package (template Travel 0x16FAA): run to within 96 units of the player, ignoring combat.
 psubs = [
     sub('EDID', z('RavenRescueRunToPlayer')),
-    sub('PKDT', bytes.fromhex('000090081200020000000000')),   # flags (ignore combat...), type package template, run
+    sub('PKDT', bytes.fromhex('002090081200020000000000')),   # flags: preferred speed, ignore combat, weapon drawn, no combat alert; template; run
     sub('PSDT', bytes.fromhex('ffff00ffff00000000000000')),   # any time
     sub('QNAM', struct.pack('<I', RESCUE_QUEST)),
     sub('PKCU', struct.pack('<III', 3, 0x00016FAA, 3)),
