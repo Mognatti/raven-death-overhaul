@@ -31,6 +31,12 @@ class FormIds:
     RECIPE_COOKPOT = 0x01000808
     """On CraftingCookpot from the start, so mods that list cooking recipes at data load (Hearthcooking) see it."""
     RECIPE_CAMPFIRE = 0x01000809
+    SHAKEN_STAMINA = 0x0100080A
+    """Shaken's shown effect: lower maximum Stamina."""
+    SHAKEN_STAMINA_RATE = 0x0100080B
+    """Shaken's hidden second effect: slower Stamina regeneration."""
+    SHAKEN = 0x0100080C
+    """RavenShaken: the ability the alias script adds after a fall and takes away when it runs out."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     CRAFTING_COOKPOT = 0x000A5CB3
@@ -110,7 +116,7 @@ class RavenPlugin(Writer):
         ('RescueQuest', FormIds.RESCUE_QUEST), ('TollGlobal', FormIds.TOLL),
         ('TollLimitGlobal', FormIds.TOLL_LIMIT), ('ForgottenDeath', FormIds.FORGOTTEN_DEATH),
         ('ForgottenDeathShader', FormIds.FD_SHADER), ('ForgottenDeathArt', FormIds.FD_ART),
-        ('ForgottenDeathSound', FormIds.FD_MENU_SOUND),
+        ('ForgottenDeathSound', FormIds.FD_MENU_SOUND), ('ShakenSpell', FormIds.SHAKEN),
     ]
     """Object properties of RavenPlayerAlias, filled from these Form IDs."""
 
@@ -126,7 +132,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 10, 0x80A)),
+            sub('HEDR', struct.pack('<fII', 1.71, 13, 0x80D)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -245,6 +251,56 @@ class RavenPlugin(Writer):
             sub('DNAM', z("Eases the Raven's Toll by 1. While you are down, it lets you get back up.")),
         ])
 
+    SHAKEN_STAMINA_LOSS = 25.0
+    SHAKEN_RATE_LOSS = 20.0
+
+    AV_STAMINA = 26
+    AV_STAMINA_RATE_MULT = 157
+
+    def shaken_effect(self, form_id, editor_id, actor_value, hidden, description):
+        """A constant, detrimental peak value modifier on the player, laid out like the game's own
+        AbDamageStaminaRateVisible (0x1729D): flags recover, detrimental, no area, painless."""
+        data = bytearray(152)
+        layout = [
+            ('flags', '<I', 0x00, 0x2 | 0x4 | 0x800 | 0x200000 | (0x8000 if hidden else 0)),
+            ('magic skill', '<i', 0x0C, -1),
+            ('resistance', '<i', 0x10, -1),
+            ('archetype: peak value modifier', '<I', 0x40, 34),
+            ('actor value', '<i', 0x44, actor_value),
+            ('casting: constant effect', '<I', 0x50, 0),
+            ('delivery: self', '<I', 0x54, 0),
+            ('second actor value', '<i', 0x58, -1),
+            ('dual cast scale', '<f', 0x70, 1.0),
+        ]
+        for _field, fmt, offset, value in layout:
+            struct.pack_into(fmt, data, offset, value)
+        sub, z = self.sub, self.zstring
+        return self.record('MGEF', form_id, [
+            sub('EDID', z(editor_id)), sub('FULL', z('Shaken')), sub('DATA', bytes(data)), sub('DNAM', z(description)),
+        ])
+
+    def shaken_effects(self):
+        """Shaken's two effects: -25 maximum Stamina (shown) and -20% Stamina regeneration (hidden, told in the
+        first one's description)."""
+        return [
+            self.shaken_effect(FormIds.SHAKEN_STAMINA, 'RavenShakenStamina', self.AV_STAMINA, False,
+                               'Death let you go, but not unmarked: <mag> less Stamina, and it recovers '
+                               f'{self.SHAKEN_RATE_LOSS:.0f}% slower.'),
+            self.shaken_effect(FormIds.SHAKEN_STAMINA_RATE, 'RavenShakenStaminaRate', self.AV_STAMINA_RATE_MULT, True,
+                               '<mag>% slower Stamina regeneration.'),
+        ]
+
+    def shaken(self):
+        """RavenShaken: an ability holding both effects."""
+        sub, z = self.sub, self.zstring
+        spit = struct.pack('<IIIfIIffI', 0, 0x1, 4, 0.0, 0, 0, 0.0, 0.0, 0)
+        effects = []
+        for effect, magnitude in ((FormIds.SHAKEN_STAMINA, self.SHAKEN_STAMINA_LOSS),
+                                  (FormIds.SHAKEN_STAMINA_RATE, self.SHAKEN_RATE_LOSS)):
+            effects += [sub('EFID', self.u32(effect)), sub('EFIT', struct.pack('<fII', magnitude, 0, 0))]
+        return self.record('SPEL', FormIds.SHAKEN, [sub('EDID', z('RavenShaken')), sub('FULL', z('Shaken')),
+                                                    sub('SPIT', spit)] + effects)
+
     def toll_above_zero(self):
         """CTDA: GetGlobalValue RavenToll > 0, on the subject.
 
@@ -288,7 +344,8 @@ class RavenPlugin(Writer):
         body = group('KYWD', [self.record('KYWD', FormIds.NO_BENCH, [self.sub('EDID', self.zstring('RavenNoBench'))])])
         body += group('GLOB', [self.global_short(FormIds.TOLL, 'RavenToll', 0),
                                self.global_short(FormIds.TOLL_LIMIT, 'RavenTollLimit', 3)])
-        body += group('MGEF', [self.forgotten_death_effect()])
+        body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects())
+        body += group('SPEL', [self.shaken()])
         body += group('ALCH', [self.forgotten_death()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])

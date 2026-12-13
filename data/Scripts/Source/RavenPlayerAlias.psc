@@ -15,6 +15,8 @@ EffectShader Property ForgottenDeathShader Auto
 VisualEffect Property ForgottenDeathArt Auto
 Sound Property ForgottenDeathSound Auto
 {The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1.}
+Spell Property ShakenSpell Auto
+{RavenShaken: the ability added for fShakenHours of game time after every fall (bShaken).}
 
 ObjectReference[] Markers
 Bool[] HasMarker
@@ -28,6 +30,7 @@ MusicType kDownedMusic = None
 Float fSleepStartedAt = 0.0
 Float fTollDecayHoursBanked = 0.0
 Float fLastDecayCheck = 0.0
+Float fShakenUntil = 0.0
 
 Event OnInit()
 	Setup()
@@ -136,6 +139,7 @@ Event OnUpdate()
 	EndIf
 
 	CheckTimeDecay()
+	CheckShaken()
 
 	iTick += 1
 	Int every = (RavenNative.GetFloat("fSafeSpotInterval") / 2.0) as Int
@@ -327,6 +331,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	fTollDecayHoursBanked = 0.0
 	RavenNative.Notify(asTitle, TollText(toll))
 	RavenNative.Log("Raven's Toll is now " + toll, 1)
+	ApplyShaken()
 	If akHelper
 		Utility.Wait(1.5)
 		akHelper.ClearLookAt()
@@ -476,6 +481,34 @@ Function DoRespawn(Int aiDest)
 	RavenNative.EndBleedoutCamera()
 	RavenNative.RefreshHands()
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
+	ApplyShaken()
+EndFunction
+
+Function ApplyShaken()
+{Adds Shaken for fShakenHours of game time. A new fall while shaken starts the time again; it never stacks.}
+	If !ShakenSpell || !RavenNative.GetBool("bShaken")
+		Return
+	EndIf
+	Actor player = Game.GetPlayer()
+	Float hours = RavenNative.GetFloat("fShakenHours")
+	fShakenUntil = Utility.GetCurrentGameTime() + hours / 24.0
+	If !player.HasSpell(ShakenSpell)
+		player.AddSpell(ShakenSpell, False)
+	EndIf
+	RavenNative.Log("Shaken for " + hours + " h", 1)
+EndFunction
+
+Function CheckShaken()
+{Takes Shaken away once its time is up, or right away when bShaken is turned off.}
+	If !ShakenSpell
+		Return
+	EndIf
+	Actor player = Game.GetPlayer()
+	If player.HasSpell(ShakenSpell) && (Utility.GetCurrentGameTime() >= fShakenUntil || !RavenNative.GetBool("bShaken"))
+		player.RemoveSpell(ShakenSpell)
+		fShakenUntil = 0.0
+		RavenNative.Log("Shaken wore off", 1)
+	EndIf
 EndFunction
 
 Function ClearInjuries(Actor akPlayer)

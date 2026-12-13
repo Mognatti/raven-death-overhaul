@@ -31,6 +31,8 @@ namespace Raven::Settings
 			{ "iRescueMax", 3 },
 			{ "fRescueDistance", 6000 },
 			{ "fReviveHealth", 40 },
+			{ "bShaken", 1 },
+			{ "fShakenHours", 24 },
 			{ "fNotificationSeconds", 5 },
 			{ "bHotkeysEnabled", 1 },
 			{ "iKeyForgottenDeath", 0x02 },

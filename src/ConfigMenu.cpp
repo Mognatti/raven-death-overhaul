@@ -155,6 +155,13 @@ namespace Raven::ConfigMenu
 			CheckboxSetting("Clear lingering sounds when you get up", "bClearSoundsOnGetUp",
 				"Stops every sound still playing at the moment you get up, such as a heartbeat that keeps looping. Ambient sounds and music come back on their own.");
 
+			ImGuiMCP::SeparatorText("After a fall");
+			CheckboxSetting("Shaken", "bShaken",
+				"Every time you get back up (Forgotten Death, followers or respawn): 25 less Stamina and 20% slower Stamina regeneration for a while. A new fall starts the time again; it never stacks.");
+			if (Settings::GetBool("bShaken")) {
+				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
+			}
+
 			ImGuiMCP::SeparatorText("Notifications");
 			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");
 			if (Settings::GetBool("bNotifications")) {
