@@ -27,7 +27,10 @@ Raven's Toll, settings and debug log in SKSE Menu Framework).
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
 FOMOD asks for the Forgotten Death model (default 2K, or 4K True PBR for Community Shaders or a shader mod with its
-True PBR, such as Bottled Shaders V2) and whether to add the Dynamic Bottle Liquids SE patch. Then enable `Raven.esp`.
+True PBR, such as Bottled Shaders V2) and which patches to add: Dynamic Bottle Liquids SE and Ultimate Animated
+Potions NG. A patch is ticked by itself when the installer can see its mod; in MO2 that needs "allow dependencies on
+any file" on in Settings > Plugins > Fomod Installer, since by default MO2 only checks plugins and neither mod has one.
+Then enable `Raven.esp`.
 
 ## Compatibility
 Not compatible with other mods that replace death or defeat (death alternatives, defeat or
@@ -49,7 +52,8 @@ bleedout overhauls). Use only one of them.
 - `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as `pbr`
   (4K True PBR), `dbl` and `dbl-pbr` (the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)
   patch over each model: the baked glass becomes a glass shell that DBL fills with moving liquid, set up by a profile
-  layer in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`)
+  layer in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`). The `meshes/AnimObjects/` of each one move to their
+  own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure

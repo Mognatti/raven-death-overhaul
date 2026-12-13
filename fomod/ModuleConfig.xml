@@ -39,12 +39,41 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page.</description>
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. Selected by itself when the installer can see the mod.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
 							<typeDescriptor>
-								<type name="Optional" />
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SKSE\Plugins\DynamicBottleLiquidsSE.dll" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Ultimate Animated Potions NG">
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. Without that mod these files do nothing, so leaving it on does no harm. Selected by itself when the installer can see the mod.</description>
+							<conditionFlags>
+								<flag name="uap">on</flag>
+							</conditionFlags>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SKSE\Plugins\UAPNG.dll" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
 							</typeDescriptor>
 						</plugin>
 					</plugins>
@@ -70,6 +99,44 @@
 				</dependencies>
 				<files>
 					<folder source="dbl-pbr" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="model" value="default" />
+				</dependencies>
+				<files>
+					<folder source="uap" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="model" value="pbr" />
+				</dependencies>
+				<files>
+					<folder source="uap-pbr" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="dbl" value="on" />
+					<flagDependency flag="model" value="default" />
+				</dependencies>
+				<files>
+					<folder source="uap-dbl" destination="" priority="4" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="dbl" value="on" />
+					<flagDependency flag="model" value="pbr" />
+				</dependencies>
+				<files>
+					<folder source="uap-dbl-pbr" destination="" priority="4" />
 				</files>
 			</pattern>
 		</patterns>
