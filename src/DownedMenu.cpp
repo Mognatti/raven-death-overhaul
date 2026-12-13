@@ -123,7 +123,7 @@ namespace Raven::DownedMenu
 				++g_lookSteered;
 				third->freeRotationEnabled = true;
 				const float k = 0.0025f * std::max(0.1f, Settings::GetFloat("fLookSensitivity"));
-				const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
+				const float sign = Settings::GetBool("bLookInvertY") ? 1.0f : -1.0f;
 				third->freeRotation.x += static_cast<float>(a_dx) * k;
 				third->freeRotation.y = std::clamp(third->freeRotation.y + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
 			});
