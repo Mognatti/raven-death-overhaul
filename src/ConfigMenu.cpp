@@ -16,7 +16,25 @@ namespace Raven::ConfigMenu
 		std::string      g_status;
 		std::string      g_capturing;  // setting key waiting for a key press, empty when idle
 
-		void KeySetting(const char* a_label, const char* a_key)
+		// Hover help for the last widget. Kept short; the long explanations live here instead of under the widgets.
+		void Tip(const char* a_tip)
+		{
+			if (a_tip && *a_tip && ImGuiMCP::BeginItemTooltip()) {
+				ImGuiMCP::PushTextWrapPos(ImGuiMCP::GetFontSize() * 28.0f);
+				ImGuiMCP::TextUnformatted(a_tip);
+				ImGuiMCP::PopTextWrapPos();
+				ImGuiMCP::EndTooltip();
+			}
+		}
+
+		// Label on its own line, then the widget across the full width, so long labels are never cut off.
+		void Label(const char* a_label, const char* a_tip)
+		{
+			ImGuiMCP::TextUnformatted(a_label);
+			Tip(a_tip);
+		}
+
+		void KeySetting(const char* a_label, const char* a_key, const char* a_tip)
 		{
 			ImGuiMCP::PushID(a_key);
 			const int  code = Settings::GetInt(a_key);
@@ -25,6 +43,7 @@ namespace Raven::ConfigMenu
 			if (ImGuiMCP::Button(button.c_str(), ImGuiMCP::ImVec2{ 220.0f, 0.0f })) {
 				g_capturing = a_key;
 			}
+			Tip(a_tip);
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Clear")) {
 				Settings::Set(a_key, 0);
@@ -32,8 +51,10 @@ namespace Raven::ConfigMenu
 					g_capturing.clear();
 				}
 			}
+			Tip("Unbind this key.");
 			ImGuiMCP::SameLine();
-			ImGuiMCP::Text("%s", a_label);
+			ImGuiMCP::TextUnformatted(a_label);
+			Tip(a_tip);
 			ImGuiMCP::PopID();
 		}
 
@@ -55,20 +76,37 @@ namespace Raven::ConfigMenu
 			return true;
 		}
 
-		void CheckboxSetting(const char* a_label, const char* a_key)
+		void CheckboxSetting(const char* a_label, const char* a_key, const char* a_tip)
 		{
 			bool v = Settings::GetBool(a_key);
 			if (ImGuiMCP::Checkbox(a_label, &v)) {
 				Settings::Set(a_key, v ? 1.0 : 0.0);
 			}
+			Tip(a_tip);
 		}
 
-		void SliderSetting(const char* a_label, const char* a_key, float a_min, float a_max, const char* a_fmt)
+		void SliderSetting(const char* a_label, const char* a_key, float a_min, float a_max, const char* a_fmt, const char* a_tip)
 		{
+			Label(a_label, a_tip);
 			float v = Settings::GetFloat(a_key);
-			if (ImGuiMCP::SliderFloat(a_label, &v, a_min, a_max, a_fmt)) {
+			const std::string id = std::string("##") + a_key;
+			ImGuiMCP::SetNextItemWidth(-1.0f);
+			if (ImGuiMCP::SliderFloat(id.c_str(), &v, a_min, a_max, a_fmt)) {
 				Settings::Set(a_key, v);
 			}
+			Tip(a_tip);
+		}
+
+		void ComboSetting(const char* a_label, const char* a_key, const char* const* a_items, int a_count, const char* a_tip)
+		{
+			Label(a_label, a_tip);
+			int v = std::clamp(Settings::GetInt(a_key), 0, a_count - 1);
+			const std::string id = std::string("##") + a_key;
+			ImGuiMCP::SetNextItemWidth(-1.0f);
+			if (ImGuiMCP::Combo(id.c_str(), &v, a_items, a_count)) {
+				Settings::Set(a_key, v);
+			}
+			Tip(a_tip);
 		}
 
 		void SaveButton()
@@ -78,6 +116,7 @@ namespace Raven::ConfigMenu
 				g_status = Settings::Save() ? "Saved." : "Could not write Data/SKSE/Plugins/Raven.ini";
 				Log::Info("Settings saved from the menu");
 			}
+			Tip("Changes apply right away. Saving writes them to Data/SKSE/Plugins/Raven.ini so they stay after a restart.");
 			if (!g_status.empty()) {
 				ImGuiMCP::SameLine();
 				ImGuiMCP::TextDisabled("%s", g_status.c_str());
@@ -87,28 +126,30 @@ namespace Raven::ConfigMenu
 		void __stdcall RenderGeneral()
 		{
 			ImGuiMCP::SeparatorText("General");
-			CheckboxSetting("Enable Raven", "bEnabled");
-			ImGuiMCP::SeparatorText("Downed menu");
-			CheckboxSetting("Use a timer", "bTimerEnabled");
+			CheckboxSetting("Enable Raven", "bEnabled", "Turn the whole mod on or off. When off, death works as usual.");
+
+			ImGuiMCP::SeparatorText("Downed screen");
+			CheckboxSetting("Use a timer", "bTimerEnabled", "When the time runs out you respawn on your own. Off: the screen waits for your choice.");
 			if (Settings::GetBool("bTimerEnabled")) {
-				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s");
+				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s", "How long the downed screen waits before respawning you.");
 			}
-			ImGuiMCP::SeparatorText("Downed menu keys");
-			ImGuiMCP::TextDisabled("The buttons on screen always work. Keys are an extra shortcut.");
-			CheckboxSetting("Use keys in the downed menu", "bHotkeysEnabled");
+
+			ImGuiMCP::SeparatorText("Keys");
+			CheckboxSetting("Use keys on the downed screen", "bHotkeysEnabled",
+				"Extra shortcuts for the options. The mouse, arrows/W-S with Enter/E and the gamepad always work.");
 			if (Settings::GetBool("bHotkeysEnabled")) {
-				KeySetting("Use Forgotten Death", "iKeyForgottenDeath");
-				KeySetting("Respawn", "iKeyRespawn");
-				KeySetting("Respawn here and pay the price", "iKeyPayThePrice");
+				constexpr auto kKeyTip = "Click, then press the key you want. Esc cancels.";
+				KeySetting("Use Forgotten Death", "iKeyForgottenDeath", kKeyTip);
+				KeySetting("Respawn", "iKeyRespawn", kKeyTip);
+				KeySetting("Respawn here and pay the price", "iKeyPayThePrice", kKeyTip);
 			}
-			ImGuiMCP::Spacing();
-			ImGuiMCP::TextDisabled("Hold this key while downed to free the camera and look around (Prisma UI screen only).");
-			KeySetting("Hold to look around", "iKeyLook");
+			KeySetting("Hold to look around", "iKeyLook",
+				"Hold while downed to free the camera and watch the fight. Release to get the screen back. Needs Prisma UI.");
 
 			ImGuiMCP::SeparatorText("Notifications");
-			CheckboxSetting("Show notifications", "bNotifications");
+			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");
 			if (Settings::GetBool("bNotifications")) {
-				SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s");
+				SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "How long each notification stays on screen.");
 			}
 			SaveButton();
 		}
@@ -117,17 +158,16 @@ namespace Raven::ConfigMenu
 		{
 			static const char* const kItems[] = { "Last bed", "Last location", "Last inn", "Where you fell" };
 			ImGuiMCP::SeparatorText("Destination");
-			CheckboxSetting("Allow respawning where you fell", "bAllowRespawnWhereFell");
-			int dest = std::clamp(Settings::GetInt("iRespawnDestination"), 0, 3);
-			if (ImGuiMCP::Combo("Respawn at", &dest, kItems, 4)) {
-				Settings::Set("iRespawnDestination", dest);
-			}
-			ImGuiMCP::TextDisabled("If the chosen place is not known yet: last bed, then last inn, then last location.");
-			SliderSetting("Save last location every", "fSafeSpotInterval", 2.0f, 60.0f, "%.0f s");
+			CheckboxSetting("Allow respawning where you fell", "bAllowRespawnWhereFell",
+				"Lets \"Where you fell\" be picked below. Off: it is only used when no other place is known.");
+			ComboSetting("Respawn at", "iRespawnDestination", kItems, 4,
+				"Where Respawn takes you. If that place is not known yet: last bed, then last inn, then last location.");
+			SliderSetting("Save last location every", "fSafeSpotInterval", 2.0f, 60.0f, "%.0f s",
+				"How often your position is saved as \"Last location\" while you are out of combat.");
 
 			ImGuiMCP::SeparatorText("On respawn");
-			CheckboxSetting("Reset hunger, cold and fatigue (Survival Mode Improved)", "bRestoreNeeds");
-			CheckboxSetting("Remove Blade and Blunt injuries", "bClearInjuries");
+			CheckboxSetting("Reset hunger, cold and fatigue", "bRestoreNeeds", "Needs Survival Mode Improved. Does nothing without it.");
+			CheckboxSetting("Remove Blade and Blunt injuries", "bClearInjuries", "Needs Blade and Blunt. Does nothing without it.");
 
 			ImGuiMCP::SeparatorText("Saved places");
 			{
@@ -136,7 +176,7 @@ namespace Raven::ConfigMenu
 					if (g_labels[i].empty()) {
 						ImGuiMCP::TextDisabled("%s: not known yet", kItems[i]);
 					} else {
-						ImGuiMCP::Text("%s", g_labels[i].c_str());
+						ImGuiMCP::TextUnformatted(g_labels[i].c_str());
 					}
 				}
 			}
@@ -147,26 +187,25 @@ namespace Raven::ConfigMenu
 		{
 			static const char* const kLevels[] = { "Debug", "Info", "Warning", "Error" };
 			ImGuiMCP::SeparatorText("Logs");
-			CheckboxSetting("Write debug logs", "bDebugLog");
-			int level = std::clamp(Settings::GetInt("iLogLevel"), 0, 3);
-			if (ImGuiMCP::Combo("Minimum level", &level, kLevels, 4)) {
-				Settings::Set("iLogLevel", level);
-			}
-			ImGuiMCP::TextDisabled("File: Documents/My Games/Skyrim Special Edition/SKSE/Raven.log");
+			CheckboxSetting("Write debug logs", "bDebugLog", "File: Documents/My Games/Skyrim Special Edition/SKSE/Raven.log. Errors are always written.");
+			ComboSetting("Minimum level", "iLogLevel", kLevels, 4, "Lines below this level are left out of the log.");
 
 			ImGuiMCP::SeparatorText("Tools");
 			if (ImGuiMCP::Button("Simulate a fall")) {
 				g_debugRequest = 1;
 				Log::Info("Debug: fall requested from the menu (runs within 2 s after closing the menu)");
 			}
+			Tip("Drops you to the downed state about 2 s after you close this menu.");
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Clear saved places")) {
 				g_debugRequest = 2;
 			}
+			Tip("Forgets the last bed, last location, last inn and where you fell.");
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Test notification")) {
 				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
+			Tip("Shows a sample notification.");
 			ImGuiMCP::Text("Downed menu open: %s", DownedMenu::IsVisible() ? "yes" : "no");
 
 			ImGuiMCP::SeparatorText("Recent log lines");
