@@ -234,6 +234,11 @@
 	#root.looking #look-hint {
 		opacity: 0;
 	}
+	.num {
+		font-family: "RavenTitle", Georgia, serif;
+		font-size: 0.92em;
+		letter-spacing: 0.02em;
+	}
 </style>
 </head>
 <body>
@@ -246,6 +251,23 @@
 </div>
 
 <script>
+	// Georgia only has old-style figures (a 2 sits lower and smaller than a 3), so digits are set in
+	// Cinzel, whose figures are all the same height.
+	function setText(el, str) {
+		el.textContent = "";
+		for (const part of String(str).split(/(\d+)/)) {
+			if (!part) continue;
+			if (/^\d+$/.test(part)) {
+				const num = document.createElement("span");
+				num.className = "num";
+				num.textContent = part;
+				el.appendChild(num);
+			} else {
+				el.appendChild(document.createTextNode(part));
+			}
+		}
+	}
+
 (function () {
 	"use strict";
 
@@ -301,7 +323,7 @@
 			if (opt.sub) {
 				const sub = document.createElement("div");
 				sub.className = "sub";
-				sub.textContent = opt.sub;
+				setText(sub, opt.sub);
 				el.appendChild(sub);
 			}
 
@@ -341,7 +363,7 @@
 			return;
 		}
 		const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-		timerEl.textContent = "Respawn in " + left;
+		setText(timerEl, "Respawn in " + left);
 		timerEl.classList.add("on");
 	}
 

@@ -76,12 +76,34 @@
 		width: 60%;
 		background: linear-gradient(to right, rgba(158, 27, 27, 0), rgba(158, 27, 27, 0.85), rgba(158, 27, 27, 0));
 	}
+	.num {
+		font-family: "RavenTitle", Georgia, serif;
+		font-size: 0.92em;
+		letter-spacing: 0.02em;
+	}
 </style>
 </head>
 <body>
 <div id="stack"></div>
 
 <script>
+	// Georgia only has old-style figures (a 2 sits lower and smaller than a 3), so digits are set in
+	// Cinzel, whose figures are all the same height.
+	function setText(el, str) {
+		el.textContent = "";
+		for (const part of String(str).split(/(\d+)/)) {
+			if (!part) continue;
+			if (/^\d+$/.test(part)) {
+				const num = document.createElement("span");
+				num.className = "num";
+				num.textContent = part;
+				el.appendChild(num);
+			} else {
+				el.appendChild(document.createTextNode(part));
+			}
+		}
+	}
+
 (function () {
 	"use strict";
 
@@ -121,7 +143,7 @@
 		if (data.text) {
 			const text = document.createElement("div");
 			text.className = "text";
-			text.textContent = data.text;
+			setText(text, data.text);
 			el.appendChild(text);
 		}
 
