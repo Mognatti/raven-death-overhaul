@@ -6,8 +6,9 @@
 <style>
 	@font-face {
 		font-family: "RavenTitle";
-		src: url("fonts/Cinzel.ttf") format("truetype");
+		src: url("fonts/Cinzel-Regular.ttf") format("truetype");
 	}
+	/* Static instance on purpose: Prisma UI's renderer (Ultralight) does not support variable fonts. */
 
 	:root {
 		--crimson: #9e1b1b;
