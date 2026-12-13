@@ -131,6 +131,12 @@ jobs:
           name: Raven - A Death Overhaul
           path: build/package/
 
+      - name: Upload optional 4K PBR model
+        uses: actions/upload-artifact@v7
+        with:
+          name: Raven - Forgotten Death 4K PBR (optional)
+          path: optional/Forgotten Death 4K PBR/
+
       - name: Tag the version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.version.outputs.release == 'true'
         shell: bash

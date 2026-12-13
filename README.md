@@ -42,12 +42,18 @@ bleedout overhauls). Use only one of them.
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - `tools/model/`: builds the Forgotten Death model in Blender (`build_model.py`) and writes its NIF and DDS
   textures (`export_nif.py`) to `data/meshes/Raven/` and `data/textures/Raven/ForgottenDeath/`
+- `optional/Forgotten Death 4K PBR/`: optional higher-detail Forgotten Death (12k triangles, 4K True PBR textures,
+  needs Community Shaders). Install it below Raven in MO2 so its mesh wins. Built by `tools/model/pbr_build.py` and
+  `pbr_export.py` from an AI-generated model (see AI disclosure). Shipped as its own Actions artifact.
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure
 Raven's code (the SKSE plugin, Papyrus scripts, the ESP builder and the build pipeline) is written
 with the help of an LLM, Claude (Anthropic), under the direction of the author, who designs the
 features, reviews the changes and tests them in game.
+
+The Forgotten Death model in the main download is built by a Blender script written the same way. The optional
+4K PBR model is derived from a model generated with an AI 3D-modeling tool.
 
 ## License
 GPL-3.0. See `LICENSE.md`.
