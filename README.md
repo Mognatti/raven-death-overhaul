@@ -1,0 +1,26 @@
+# Raven - A Death Overhaul
+
+Skyrim SE/AE (SKSE) mod that replaces death with a downed state. When your health hits zero a
+menu opens (the game keeps running) where you choose how to get back up: spend a Forgotten Death,
+respawn at a safe place, or respawn where you fell and pay the price.
+
+Status: **phase 1** (downed state, downed menu with timer, respawn at last bed / last location /
+last inn / where you fell, settings and debug log in SKSE Menu Framework).
+
+## Requirements
+- SKSE64, Address Library for SKSE Plugins
+- SKSE Menu Framework 3
+- Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn)
+
+## Install
+Download the `Raven` artifact from the latest successful Actions run, install it in MO2 like any
+mod and enable `Raven.esp`. Turn Shadow of Skyrim off in its MCM before using Raven.
+
+## Layout
+- `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
+- `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
+- `tools/build_esp.py`: rebuilds `data/Raven.esp`
+- Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
+
+## License
+GPL-3.0. See `LICENSE.md`.

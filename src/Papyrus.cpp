@@ -1,0 +1,52 @@
+#include "Papyrus.h"
+#include "ConfigMenu.h"
+#include "DownedMenu.h"
+#include "Log.h"
+#include "Settings.h"
+
+namespace Raven::Papyrus
+{
+	namespace
+	{
+		constexpr auto kClass = "RavenNative"sv;
+
+		void PapyrusLog(RE::StaticFunctionTag*, RE::BSFixedString a_message, std::int32_t a_level)
+		{
+			Log::Write(a_level, std::string("[Papyrus] ") + a_message.c_str());
+		}
+
+		bool GetBool(RE::StaticFunctionTag*, RE::BSFixedString a_key) { return Settings::GetBool(a_key.c_str()); }
+		float GetFloat(RE::StaticFunctionTag*, RE::BSFixedString a_key) { return Settings::GetFloat(a_key.c_str()); }
+		std::int32_t GetInt(RE::StaticFunctionTag*, RE::BSFixedString a_key) { return Settings::GetInt(a_key.c_str()); }
+
+		void ShowDownedMenu(RE::StaticFunctionTag*, std::int32_t a_fd, bool a_canFD, RE::BSFixedString a_respawn, bool a_showPay, RE::BSFixedString a_pay)
+		{
+			DownedMenu::Show(a_fd, a_canFD, a_respawn.c_str(), a_showPay, a_pay.c_str());
+		}
+
+		void HideDownedMenu(RE::StaticFunctionTag*) { DownedMenu::Hide(); }
+		std::int32_t PollDownedChoice(RE::StaticFunctionTag*) { return DownedMenu::Poll(); }
+
+		void SetDestinationLabel(RE::StaticFunctionTag*, std::int32_t a_index, RE::BSFixedString a_label)
+		{
+			ConfigMenu::SetDestinationLabel(a_index, a_label.c_str());
+		}
+
+		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
+	}
+
+	bool Register(RE::BSScript::IVirtualMachine* a_vm)
+	{
+		a_vm->RegisterFunction("Log"sv, kClass, PapyrusLog, true);
+		a_vm->RegisterFunction("GetBool"sv, kClass, GetBool, true);
+		a_vm->RegisterFunction("GetFloat"sv, kClass, GetFloat, true);
+		a_vm->RegisterFunction("GetInt"sv, kClass, GetInt, true);
+		a_vm->RegisterFunction("ShowDownedMenu"sv, kClass, ShowDownedMenu, true);
+		a_vm->RegisterFunction("HideDownedMenu"sv, kClass, HideDownedMenu, true);
+		a_vm->RegisterFunction("PollDownedChoice"sv, kClass, PollDownedChoice, true);
+		a_vm->RegisterFunction("SetDestinationLabel"sv, kClass, SetDestinationLabel, true);
+		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
+		Log::Info("Papyrus functions registered");
+		return true;
+	}
+}

@@ -1,0 +1,17 @@
+Raven - A Death Overhaul
+Copyright (C) 2026 Mognatti
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details: https://www.gnu.org/licenses/gpl-3.0.html
+
+Raven links against CommonLibSSE-NG (https://github.com/alandtse/CommonLibVR, ng branch), which is
+GPL-3.0 with a modding exception, so Raven is released under GPL-3.0 as well.
+
+Third-party code included in this repository:
+- include/SKSEMenuFramework.h, from https://github.com/QTR-Modding/SKSE-Menu-Framework-3-Example
+  (MIT License, Copyright (c) 2024 Thiago Kaique).
