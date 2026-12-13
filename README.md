@@ -36,8 +36,7 @@ bleedout overhauls). Use only one of them.
 ## AI disclosure
 Raven's code (the SKSE plugin, Papyrus scripts, the ESP builder and the build pipeline) is written
 with the help of an LLM, Claude (Anthropic), under the direction of the author, who designs the
-features, reviews the changes and tests them in game. Commits made this way carry a
-`Co-Authored-By: Claude` line.
+features, reviews the changes and tests them in game.
 
 ## License
 GPL-3.0. See `LICENSE.md`.
