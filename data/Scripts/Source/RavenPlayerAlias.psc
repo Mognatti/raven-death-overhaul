@@ -301,7 +301,7 @@ Actor Function CheckRescuers(Actor[] akRescuers, Actor akPlayer, Int aiTick)
 				If current
 					packageID = current.GetFormID()
 				EndIf
-				RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " is " + a.GetDistance(akPlayer) as Int + " away, package " + packageID + ", in alias " + (a == (RescueQuest.GetAlias(i) as ReferenceAlias).GetActorReference()), 0)
+				RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " is " + a.GetDistance(akPlayer) as Int + " away, package " + packageID + ", running " + a.IsRunning() + ", in combat " + a.IsInCombat() + ", in alias " + (a == (RescueQuest.GetAlias(i) as ReferenceAlias).GetActorReference()), 0)
 			EndIf
 		EndIf
 		i += 1
