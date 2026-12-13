@@ -7,17 +7,19 @@ namespace Raven::Settings
 		std::mutex                    g_lock;
 		std::map<std::string, double> g_values;
 
+		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell.
+		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iKey*: DirectInput codes.
 		const std::vector<std::pair<std::string, double>> kDefaults = {
 			{ "bEnabled", 1 },
 			{ "bTimerEnabled", 1 },
 			{ "fTimerSeconds", 60 },
-			{ "iRespawnDestination", 0 },  // 0 last bed, 1 last location, 2 last inn, 3 where you fell
+			{ "iRespawnDestination", 0 },
 			{ "bAllowRespawnWhereFell", 0 },
 			{ "bRestoreNeeds", 1 },
 			{ "bClearInjuries", 1 },
 			{ "fSafeSpotInterval", 10 },
 			{ "bNotifications", 1 },
-			{ "iDownedMusic", 1 },          // 0 none, 1 MUSSpecialDeath, 2 MUSDread
+			{ "iDownedMusic", 1 },
 			{ "iTollLimit", 3 },
 			{ "bFollowersWin", 1 },
 			{ "fFightOverRadius", 4000 },
@@ -27,14 +29,14 @@ namespace Raven::Settings
 			{ "fReviveHealth", 40 },
 			{ "fNotificationSeconds", 5 },
 			{ "bHotkeysEnabled", 1 },
-			{ "iKeyForgottenDeath", 0x02 },  // DirectInput codes: 1
-			{ "iKeyRespawn", 0x03 },         // 2
-			{ "iKeyPayThePrice", 0x04 },     // 3
-			{ "iKeyLook", 0x2E },            // C: hold to look around while downed
+			{ "iKeyForgottenDeath", 0x02 },
+			{ "iKeyRespawn", 0x03 },
+			{ "iKeyPayThePrice", 0x04 },
+			{ "iKeyLook", 0x2E },
 			{ "fLookSensitivity", 1 },
 			{ "bLookInvertY", 0 },
 			{ "bDebugLog", 1 },
-			{ "iLogLevel", 1 },  // 0 debug, 1 info, 2 warning, 3 error
+			{ "iLogLevel", 1 },
 		};
 
 		std::filesystem::path Path() { return std::filesystem::path("Data/SKSE/Plugins/Raven.ini"); }

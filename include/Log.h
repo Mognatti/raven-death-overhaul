@@ -2,8 +2,8 @@
 
 namespace Raven::Log
 {
-	// 0 debug, 1 info, 2 warning, 3 error
 	void Init();
+	/// @param a_level 0 debug, 1 info, 2 warning, 3 error.
 	void Write(int a_level, const std::string& a_message);
 	std::vector<std::string> Recent();
 

@@ -43,7 +43,6 @@ namespace Raven::PrismaView
 		g_api->Hide(g_view);
 		g_api->RegisterJSListener(g_view, "ravenChoose", OnChoose);
 
-		// Toasts live in their own view that never takes focus, so they show without blocking input.
 		g_notifyView = g_api->CreateView("Raven/notify.html");
 		if (!g_api->IsValid(g_notifyView)) {
 			Log::Error("Prisma UI could not create the notification view");
@@ -106,7 +105,7 @@ namespace Raven::PrismaView
 		}
 		UINT scan = static_cast<UINT>(a_dik & 0x7F);
 		if (a_dik & 0x80) {
-			scan |= 0xE000;  // extended keys (arrows, right ctrl, numpad enter...)
+			scan |= 0xE000;
 		}
 		return static_cast<int>(::MapVirtualKeyW(scan, MAPVK_VSC_TO_VK_EX));
 	}

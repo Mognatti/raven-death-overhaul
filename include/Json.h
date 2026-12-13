@@ -2,7 +2,7 @@
 
 namespace Raven::Json
 {
-	// Escapes text for a JSON string value (without the quotes).
+	/// @brief Escapes text for a JSON string value, without the quotes.
 	inline std::string Escape(const std::string& a_text)
 	{
 		std::string out;

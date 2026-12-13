@@ -23,7 +23,7 @@ namespace Raven::DownedMenu
 		Clock::time_point g_deadline{};
 		std::atomic<int>  g_choice{ kNone };
 		MENU_WINDOW       g_window = nullptr;
-		bool              g_looking = false;  // look key held: cursor released so the camera moves
+		bool              g_looking = false;  ///< Look key held.
 
 		void LogLook(bool a_looking);
 
@@ -46,7 +46,6 @@ namespace Raven::DownedMenu
 			return g_looking;
 		}
 
-		// Diagnostics for the look key (logged at debug level when it is released)
 		int  g_lookMouseEvents = 0;
 		int  g_lookSteered = 0;
 
@@ -64,11 +63,7 @@ namespace Raven::DownedMenu
 			return -2;
 		}
 
-		// Two tries showed the bleedout camera ignores both its own yaw/pitch and the third-person free
-		// rotation: it follows the downed animation. So while the look key is held the camera is switched
-		// to the normal third-person state, turned through its free rotation (what the game uses for free
-		// look), and switched back to the bleedout camera on release.
-		bool g_switched = false;  // we put the camera in third person; only touched on the game thread
+		bool g_switched = false;  ///< Camera moved to third person by the look key. Game thread only.
 		bool g_thirdFreeWas = false;
 
 		RE::ThirdPersonState* ThirdPerson()
@@ -77,6 +72,8 @@ namespace Raven::DownedMenu
 			return camera ? static_cast<RE::ThirdPersonState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kThirdPerson].get()) : nullptr;
 		}
 
+		/// @brief Switches from the bleedout camera to third person for free look.
+		/// The bleedout camera follows the downed animation and ignores yaw and free rotation.
 		void StartLookCamera()
 		{
 			auto* camera = RE::PlayerCamera::GetSingleton();
@@ -219,7 +216,7 @@ namespace Raven::DownedMenu
 			       ",\"enabled\":" + (a_enabled ? "true" : "false") + "}";
 		}
 
-		// Builds the ravenShow argument from the current state. Call with g_lock held.
+		/// @brief JSON for ravenShow. Call with g_lock held.
 		std::string ScreenJson()
 		{
 			std::string options = "[";
@@ -329,7 +326,7 @@ namespace Raven::DownedMenu
 				return false;
 			}
 			if (!Settings::GetBool("bHotkeysEnabled") || PrismaView::Available()) {
-				return false;  // the Prisma UI page handles its own keys
+				return false;
 			}
 			std::unique_lock lock(g_lock);
 			if (!g_visible) {
@@ -416,7 +413,6 @@ namespace Raven::DownedMenu
 
 	int Poll()
 	{
-		// The timer is checked here too, because the Prisma UI page does not report it back.
 		bool expired = false;
 		{
 			std::lock_guard lock(g_lock);

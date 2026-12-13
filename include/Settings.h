@@ -2,7 +2,7 @@
 
 namespace Raven::Settings
 {
-	// All settings are numbers (bools are 0/1). Keys follow the Papyrus names (bEnabled, fTimerSeconds...).
+	/// @brief Settings are numbers (bools 0/1), keyed by their Papyrus names (bEnabled, fTimerSeconds...).
 	void   Load();
 	bool   Save();
 	double Get(const std::string& a_key);

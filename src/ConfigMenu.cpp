@@ -15,9 +15,9 @@ namespace Raven::ConfigMenu
 		std::string      g_labels[4];
 		std::atomic<int> g_debugRequest{ 0 };
 		std::string      g_status;
-		std::string      g_capturing;  // setting key waiting for a key press, empty when idle
+		std::string      g_capturing;  ///< Setting waiting for a key press; empty when idle.
 
-		// Hover help for the last widget. Kept short; the long explanations live here instead of under the widgets.
+		/// @brief Hover tooltip for the last widget.
 		void Tip(const char* a_tip)
 		{
 			if (a_tip && *a_tip && ImGuiMCP::BeginItemTooltip()) {
@@ -28,7 +28,7 @@ namespace Raven::ConfigMenu
 			}
 		}
 
-		// Label on its own line, then the widget across the full width, so long labels are never cut off.
+		/// @brief Label on its own line, so the widget below can use the full width.
 		void Label(const char* a_label, const char* a_tip)
 		{
 			ImGuiMCP::TextUnformatted(a_label);

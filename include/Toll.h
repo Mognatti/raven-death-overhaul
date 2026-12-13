@@ -2,16 +2,15 @@
 
 namespace Raven::Toll
 {
-	// Raven's Toll lives in two globals in Raven.esp so other mods (Needs Widget AIO) can read it:
-	// RavenToll (0x803), the get-ups with help since the last respawn, and RavenTollLimit (0x804),
-	// a copy of iTollLimit.
+	/// @brief Get-ups with help since the last respawn (global RavenToll, 0x803 in Raven.esp).
 	int  Current();
+	/// @brief The iTollLimit setting.
 	int  Limit();
 	bool Available();
 
-	// Sets RavenToll back to 0. Runs on the game thread.
+	/// @brief Sets RavenToll to 0 on the game thread.
 	void Reset();
 
-	// Copies iTollLimit into RavenTollLimit when they differ. Runs on the game thread.
+	/// @brief Copies iTollLimit into the RavenTollLimit global (0x804) on the game thread.
 	void SyncLimit();
 }

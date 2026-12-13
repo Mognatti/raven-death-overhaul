@@ -2,11 +2,10 @@
 
 namespace Raven::Followers
 {
-	// Nearest player teammates that can run over and help: alive, not bleeding out, enabled,
-	// NPCs (not creatures), not summons. Sorted by distance, at most a_maxCount.
+	/// @brief Nearest teammates able to help: NPCs that are standing and not summoned.
+	/// @return Up to a_maxCount actors within a_maxDistance, nearest first.
 	std::vector<RE::Actor*> FindRescuers(float a_maxDistance, int a_maxCount);
 
-	// True when at least one teammate is still standing within a_radius and no hostile actor
-	// in that radius is in combat. Used for "your companions won the fight".
+	/// @brief True when a teammate is standing and no hostile within a_radius is in combat.
 	bool IsFightOver(float a_radius);
 }
