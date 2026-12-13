@@ -22,12 +22,35 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Read vcpkg baseline
+      - name: Read vcpkg baseline and CommonLib commit
         id: baseline
         shell: pwsh
         run: |
           $json = Get-Content vcpkg.json | ConvertFrom-Json
           echo "commit=$($json.'builtin-baseline')" >> $env:GITHUB_OUTPUT
+          echo "commonlib=$(git -C extern/CommonLibVR rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          echo "image=$env:ImageOS-$env:ImageVersion" >> $env:GITHUB_OUTPUT
+
+      # CommonLib is most of the build time and only changes when the submodule moves, so its
+      # objects are kept between runs. The key carries the runner image (compiler version) and
+      # the CommonLib commit; restore-keys still reuse it when only our CMake files changed.
+      - name: Cache build folder
+        id: buildcache
+        uses: actions/cache@v6
+        with:
+          path: build
+          key: build-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-${{ hashFiles('CMakeLists.txt', 'vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: build-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-
+
+      # A fresh checkout gives every file a new timestamp, which would make Ninja rebuild CommonLib
+      # anyway. Its sources are byte-identical to the cached build (same commit in the key), so date
+      # them back. Raven's own sources keep the new timestamp and are always rebuilt.
+      - name: Keep cached CommonLib objects up to date
+        shell: pwsh
+        run: |
+          if (-not (Test-Path build/CMakeCache.txt)) { echo "No cached build: full build."; exit 0 }
+          $old = Get-Date '2000-01-01'
+          Get-ChildItem extern -Recurse -File | ForEach-Object { $_.LastWriteTime = $old }
 
       - name: Setup MSVC
         uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
@@ -61,7 +84,11 @@ jobs:
             -DVCPKG_HOST_TRIPLET=x64-windows-static-md
 
       - name: Build
-        run: cmake --build build --config RelWithDebInfo
+        shell: pwsh
+        run: |
+          # The cached folder may hold an old package (files since removed): start it clean.
+          Remove-Item -Recurse -Force build/package -ErrorAction SilentlyContinue
+          cmake --build build --config RelWithDebInfo
 
       - name: Upload mod folder
         uses: actions/upload-artifact@v7
