@@ -1,6 +1,10 @@
-"""Turn one filled SVG path (game-icons.net style, viewBox 0 0 512 512) into a Needs Widget AIO
-glyph SWF: shapes only, 64 x 64 canvas, off-white glyph with a soft dark edge.
-Usage: python3 tools/svg2nwswf.py art/lorc_raven.svg data/Interface/NeedsWidget/icons/raven_toll.swf"""
+"""Builds a Needs Widget AIO glyph SWF from game-icons.net SVGs (white path, viewBox 0 0 512 512):
+shapes only, 64 x 64 canvas, off-white glyph with a soft dark edge. Each part is drawn over the
+previous one, so a part's dark edge separates it from what is behind it.
+Usage: python3 tools/svg2nwswf.py out.swf part.svg[:scale:dx:dy] ...
+scale, dx and dy place the part in the 512 x 512 source space before the whole is fitted to the canvas.
+Raven's Toll icon:
+  python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/lorc_raven.svg:0.85:30:0 art/sbed_tombstone.svg:0.9:25:320"""
 import re, struct, sys, math
 
 CANVAS, TWIPS, FIT = 64, 20, 54
@@ -88,29 +92,39 @@ def shape(sid, rgba, loops):
     b.put(0, 6)   # end
     return tag(32, body + b.flush()), (min(xs), max(xs), min(ys), max(ys))
 
-def main(src, dst):
-    paths = re.findall(r'<path([^>]*)/>', open(src, encoding="utf-8").read())
+def read_part(spec):
+    path, *rest = spec.split(':')
+    scale, dx, dy = (float(v) for v in rest) if rest else (1.0, 0.0, 0.0)
+    paths = re.findall(r'<path([^>]*)/>', open(path, encoding="utf-8").read())
     d = [re.search(r'\bd="([^"]+)"', p).group(1) for p in paths if 'fill="#fff"' in p][0]
-    cs = [c for c in contours(d) if len(c) > 2]
-    xs = [p[0] for c in cs for p in c]; ys = [p[1] for c in cs for p in c]
-    s = FIT / max(max(xs)-min(xs), max(ys)-min(ys)); cx = (max(xs)+min(xs))/2; cy = (max(ys)+min(ys))/2
-    cs = [[((x-cx)*s+CANVAS/2, (y-cy)*s+CANVAS/2) for x, y in c] for c in cs]
+    return [[(x * scale + dx, y * scale + dy) for x, y in c] for c in contours(d) if len(c) > 2]
+
+def orient(cs):
     fixed = []
     for c in cs:
         depth = sum(inside(c[0], o) for o in cs if o is not c)
-        want_cw = depth % 2 == 0
-        if (area(c) > 0) != want_cw: c = c[::-1]
+        if (area(c) > 0) != (depth % 2 == 0): c = c[::-1]
         fixed.append(c)
+    return fixed
+
+def main(dst, specs):
+    parts = [read_part(spec) for spec in specs]
+    pts = [p for cs in parts for c in cs for p in c]
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+    s = FIT / max(max(xs)-min(xs), max(ys)-min(ys)); cx = (max(xs)+min(xs))/2; cy = (max(ys)+min(ys))/2
+    parts = [orient([[((x-cx)*s+CANVAS/2, (y-cy)*s+CANVAS/2) for x, y in c] for c in cs]) for cs in parts]
     def twips(loops, dx=0.0, dy=0.0): return [[(round((x+dx)*TWIPS), round((y+dy)*TWIPS)) for x, y in l] for l in loops]
-    layers = [((0, 0, 0, 28), (math.cos(a)*1.1, math.sin(a)*1.1)) for a in [k*math.pi/4 for k in range(8)]]
-    layers.append(((236, 233, 226, 255), (0, 0)))
+    halo = [((0, 0, 0, 28), (math.cos(a)*1.1, math.sin(a)*1.1)) for a in [k*math.pi/4 for k in range(8)]]
+    layers = []
+    for loops in parts:
+        layers += [(rgba, off, loops) for rgba, off in halo] + [((236, 233, 226, 255), (0, 0), loops)]
     tags = b""; place = b""
-    for k, (rgba, (dx, dy)) in enumerate(layers):
-        t, _ = shape(k + 1, rgba, twips(fixed, dx, dy)); tags += t
+    for k, (rgba, (dx, dy), loops) in enumerate(layers):
+        t, _ = shape(k + 1, rgba, twips(loops, dx, dy)); tags += t
         place += tag(26, bytes([0x02]) + struct.pack("<HH", k + 1, k + 1))
     body = rect(0, CANVAS*TWIPS, 0, CANVAS*TWIPS) + struct.pack("<HH", 30 << 8, 1)
     body += tag(69, struct.pack("<I", 0)) + tags + place + tag(1, b"") + tag(0, b"")
     open(dst, "wb").write(b"FWS" + bytes([8]) + struct.pack("<I", 8 + len(body)) + body)
-    print(dst, 8 + len(body), "bytes,", len(fixed), "contours")
+    print(dst, 8 + len(body), "bytes,", len(layers), "layers")
 
-main(sys.argv[1], sys.argv[2])
+main(sys.argv[1], sys.argv[2:])
