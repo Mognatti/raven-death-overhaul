@@ -18,7 +18,6 @@ Bool bSettingUp = False
 Float fHealRateTaken = 0.0
 Float fCombatRegenTaken = 0.0
 Int iTick = 0
-String sLastLocationNotified = ""
 Int iToll = 0
 MusicType kDownedMusic = None
 
@@ -112,10 +111,14 @@ Event OnUpdate()
 	If iTick >= every
 		iTick = 0
 		If !bDowned && !player.IsInCombat() && !player.IsBleedingOut() && !player.IsDead() && !player.IsOnMount() && player.Is3DLoaded()
+			String before = ""
+			If HasMarker[1]
+				before = LabelFor(1)
+			EndIf
 			Markers[1].MoveTo(player)
 			HasMarker[1] = True
 			UpdateLabel(1)
-			If LabelFor(1) != sLastLocationNotified
+			If LabelFor(1) != before
 				NotifySaved(1)
 			EndIf
 		EndIf
@@ -445,12 +448,8 @@ Function ExitDowned(Bool abFullRestore)
 EndFunction
 
 Function NotifySaved(Int aiIndex)
-{Shows that a respawn destination was saved. The last location is saved every few seconds, so it is announced only when its place changes.}
-	String label = LabelFor(aiIndex)
-	If aiIndex == 1
-		sLastLocationNotified = label
-	EndIf
-	RavenNative.Notify("Respawn point saved", label)
+{Shows that a respawn destination was saved. The last location is saved every few seconds, so it is announced only when its place differs from the one already saved.}
+	RavenNative.Notify("Respawn point saved", LabelFor(aiIndex))
 EndFunction
 
 String Function LabelFor(Int aiIndex)
