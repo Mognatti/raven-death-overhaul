@@ -5,6 +5,7 @@
 #include "Notify.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
+#include "Toll.h"
 
 namespace Raven::ConfigMenu
 {
@@ -176,6 +177,26 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::SeparatorText("Raven's Toll");
 			IntSliderSetting("Get-ups before a respawn", "iTollLimit", 1, 10,
 				"Each time followers get you up adds 1 to Raven's Toll. At the limit they cannot help anymore and you have to respawn. Respawning resets it.");
+			Toll::SyncLimit();
+			if (Toll::Available()) {
+				const int  toll = Toll::Current();
+				const int  limit = Toll::Limit();
+				const auto overlay = std::format("{} / {}", toll, limit);
+				Label("Current Toll", "How many times followers got you up since your last respawn. Needs Widget AIO can show it on the HUD.");
+				ImGuiMCP::ProgressBar(std::clamp(static_cast<float>(toll) / static_cast<float>(limit), 0.0f, 1.0f),
+					ImGuiMCP::ImVec2{ -1.0f, 0.0f }, overlay.c_str());
+				Tip("How many times followers got you up since your last respawn. Needs Widget AIO can show it on the HUD.");
+				if (toll >= limit) {
+					ImGuiMCP::TextDisabled("At the limit: followers cannot get you up until you respawn.");
+				}
+				if (ImGuiMCP::Button("Reset the Toll")) {
+					Toll::Reset();
+					Log::Info("Raven's Toll reset from the menu");
+				}
+				Tip("Sets Raven's Toll back to 0, as a respawn would.");
+			} else {
+				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the Toll cannot be shown.");
+			}
 
 			ImGuiMCP::SeparatorText("Companions win the fight");
 			CheckboxSetting("Get up when your companions win", "bFollowersWin",

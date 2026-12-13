@@ -4,6 +4,8 @@ Scriptname RavenPlayerAlias extends ReferenceAlias
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
 Quest Property RescueQuest Auto  ; RavenRescueQuest: 3 aliases with a run-to-the-player package
+GlobalVariable Property TollGlobal Auto       ; RavenToll: get-ups with help since the last respawn
+GlobalVariable Property TollLimitGlobal Auto  ; RavenTollLimit: kept equal to iTollLimit by the plugin
 
 ; 0 = last bed, 1 = last location, 2 = last inn, 3 = where you fell
 ObjectReference[] Markers
@@ -13,7 +15,7 @@ Bool bSettingUp = False
 Float fHealRateTaken = 0.0
 Float fCombatRegenTaken = 0.0
 Int iTick = 0
-Int iToll = 0  ; Raven's Toll: get-ups since the last respawn (decay comes with phase 3)
+Int iToll = 0  ; before 0.3: the Toll lived here; moved into TollGlobal on load
 MusicType kDownedMusic = None
 
 Event OnInit()
@@ -49,6 +51,13 @@ Function Setup()
 	If bDowned && !player.IsBleedingOut()
 		RavenNative.Log("Loaded a save with a stale downed state; cleaning up", 2)
 		ExitDowned(False)
+	EndIf
+	If iToll > 0 && TollGlobal
+		TollGlobal.SetValue(iToll)
+		iToll = 0
+	EndIf
+	If TollLimitGlobal
+		TollLimitGlobal.SetValue(RavenNative.GetInt("iTollLimit"))
 	EndIf
 	RegisterForSleep()
 	RegisterForSingleUpdate(2.0)
@@ -137,13 +146,13 @@ Event OnEnterBleedout()
 	RavenNative.ShowDownedMenu(0, False, respawnLabel, False, "")
 
 	; Followers can only get you up while the Toll is below its limit.
-	Bool canBeHelped = iToll < RavenNative.GetInt("iTollLimit")
+	Bool canBeHelped = TollGlobal.GetValueInt() < RavenNative.GetInt("iTollLimit")
 	Actor[] rescuers = new Actor[3]
 	Bool rescuing = False
 	If canBeHelped && RavenNative.GetBool("bFollowerRescue")
 		rescuing = StartRescue(rescuers)
 	ElseIf !canBeHelped
-		RavenNative.Log("Raven's Toll at its limit (" + iToll + "): followers cannot help", 1)
+		RavenNative.Log("Raven's Toll at its limit (" + TollGlobal.GetValueInt() + "): followers cannot help", 1)
 	EndIf
 	Bool checkWin = canBeHelped && RavenNative.GetBool("bFollowersWin")
 	Float winRadius = RavenNative.GetFloat("fFightOverRadius")
@@ -219,9 +228,10 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	If target > now
 		player.RestoreActorValue("Health", target - now)
 	EndIf
-	iToll += 1
-	RavenNative.Notify(asTitle, "Raven's Toll " + iToll + " / " + RavenNative.GetInt("iTollLimit"))
-	RavenNative.Log("Raven's Toll is now " + iToll, 1)
+	Int toll = TollGlobal.GetValueInt() + 1
+	TollGlobal.SetValue(toll)
+	RavenNative.Notify(asTitle, "Raven's Toll " + toll + " / " + RavenNative.GetInt("iTollLimit"))
+	RavenNative.Log("Raven's Toll is now " + toll, 1)
 	If akHelper
 		Utility.Wait(1.5)
 		akHelper.ClearLookAt()
@@ -360,7 +370,7 @@ Function DoRespawn(Int aiDest)
 		fadeHold.PopTo(fadeBack)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
-	iToll = 0
+	TollGlobal.SetValue(0)
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
 EndFunction
 

@@ -3,6 +3,7 @@
 #include "Log.h"
 #include "Papyrus.h"
 #include "Settings.h"
+#include "Toll.h"
 
 namespace
 {
@@ -12,6 +13,8 @@ namespace
 			Raven::ConfigMenu::Register();
 			Raven::DownedMenu::Register();
 			Raven::Log::Info("Data loaded");
+		} else if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) {
+			Raven::Toll::SyncLimit();
 		}
 	}
 }

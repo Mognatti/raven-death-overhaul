@@ -15,9 +15,12 @@ def obj(formid, alias=-1): return struct.pack('<Hhi', 0, alias, formid)  # VMAD 
 QUEST = 0x01000800  # own records use master index 1 (one master)
 RESCUE_QUEST = 0x01000801
 RESCUE_PACK = 0x01000802
+TOLL = 0x01000803        # Raven's Toll: get-ups with help since the last respawn
+TOLL_LIMIT = 0x01000804  # iTollLimit, copied in by the plugin (Needs Widget reads both)
 
-# Alias script with two object properties
-props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B), ('RescueQuest', RESCUE_QUEST)]
+# Alias script and its object properties
+props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B), ('RescueQuest', RESCUE_QUEST),
+         ('TollGlobal', TOLL), ('TollLimitGlobal', TOLL_LIMIT)]
 alias_script = wstr('RavenPlayerAlias') + b'\x00' + struct.pack('<H', len(props))
 for name, fid in props:
     alias_script += wstr(name) + b'\x01\x01' + obj(fid)
@@ -79,10 +82,14 @@ psubs = [
     sub('POCA', b''), sub('INAM', struct.pack('<I', 0)), sub('PDTO', bytes(8)),
 ]
 
-body = grup('QUST', [rec('QUST', QUEST, qsubs), rec('QUST', RESCUE_QUEST, rsubs)])
+def glob(fid, edid, value):
+    return rec('GLOB', fid, [sub('EDID', z(edid)), sub('FNAM', b's'), sub('FLTV', struct.pack('<f', value))])
+
+body = grup('GLOB', [glob(TOLL, 'RavenToll', 0), glob(TOLL_LIMIT, 'RavenTollLimit', 3)])
+body += grup('QUST', [rec('QUST', QUEST, qsubs), rec('QUST', RESCUE_QUEST, rsubs)])
 body += grup('PACK', [rec('PACK', RESCUE_PACK, psubs)])
 tes4 = rec('TES4', 0, [
-    sub('HEDR', struct.pack('<fII', 1.71, 3, 0x803)),
+    sub('HEDR', struct.pack('<fII', 1.71, 5, 0x805)),
     sub('CNAM', z('Mognatti')),
     sub('SNAM', z('Raven - A Death Overhaul')),
     sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),

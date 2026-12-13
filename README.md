@@ -4,14 +4,16 @@ Skyrim SE/AE (SKSE) mod that replaces death with a downed state. When your healt
 menu opens (the game keeps running) where you choose how to get back up: spend a Forgotten Death,
 respawn at a safe place, or respawn where you fell and pay the price.
 
-Status: **phase 1** (downed state, downed menu with timer, respawn at last bed / last location /
-last inn / where you fell, settings and debug log in SKSE Menu Framework).
+Status: **phase 2** (downed state, downed menu with timer, respawn at last bed / last location /
+last inn / where you fell, followers who win the fight or run to get you up, Raven's Toll,
+settings and debug log in SKSE Menu Framework).
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins
 - SKSE Menu Framework 3 (settings menu)
 - Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
-- Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn)
+- Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn),
+  Needs Widget AIO 3 (shows Raven's Toll on the HUD; the icon file ships with Raven)
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run, install it in MO2 like any
@@ -25,6 +27,8 @@ bleedout overhauls). Use only one of them.
 - `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
 - `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
 - `data/PrismaUI/views/Raven/`: the downed screen (HTML, CSS and JS) shown through Prisma UI
+- `data/SKSE/Plugins/NeedsWidget/Icons/`: Raven's Toll icon for Needs Widget AIO (reads the `RavenToll` and
+  `RavenTollLimit` globals in `Raven.esp`)
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
