@@ -66,5 +66,5 @@ jobs:
       - name: Upload mod folder
         uses: actions/upload-artifact@v7
         with:
-          name: Raven
+          name: Raven - A Death Overhaul
           path: build/package/

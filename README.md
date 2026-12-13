@@ -13,7 +13,7 @@ last inn / where you fell, settings and debug log in SKSE Menu Framework).
 - Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn)
 
 ## Install
-Download the `Raven` artifact from the latest successful Actions run, install it in MO2 like any
+Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run, install it in MO2 like any
 mod and enable `Raven.esp`.
 
 ## Compatibility
