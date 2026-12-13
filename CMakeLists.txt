@@ -22,6 +22,7 @@ file(GLOB_RECURSE RAVEN_HEADERS CONFIGURE_DEPENDS include/*.h)
 add_commonlibsse_plugin(
 	Raven
 	NAME "Raven"
+	VERSION ${RAVEN_VERSION}
 	AUTHOR "Mognatti"
 	SOURCES ${RAVEN_HEADERS} ${RAVEN_SOURCES}
 )
