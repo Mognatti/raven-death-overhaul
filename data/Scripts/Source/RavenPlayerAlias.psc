@@ -124,6 +124,9 @@ Event OnEnterBleedout()
 	EndIf
 	bDowned = True
 	Actor player = Game.GetPlayer()
+	; Read before the ghost flag can drop combat. A fall outside a fight (fall damage, the debug
+	; button) is not a fight your companions can win.
+	Bool sawFight = player.IsInCombat()
 
 	Markers[3].MoveTo(player)
 	HasMarker[3] = True
@@ -177,13 +180,14 @@ Event OnEnterBleedout()
 				EndIf
 			EndIf
 			If choice < 0 && checkWin
-				If RavenNative.IsFightOver(winRadius)
+				If !RavenNative.IsFightOver(winRadius)
+					sawFight = True  ; enemies showed up after the fall
+					fightOverFor = 0.0
+				ElseIf sawFight
 					fightOverFor += 0.4
 					If fightOverFor >= 2.0
 						choice = 5
 					EndIf
-				Else
-					fightOverFor = 0.0
 				EndIf
 			EndIf
 		EndIf
