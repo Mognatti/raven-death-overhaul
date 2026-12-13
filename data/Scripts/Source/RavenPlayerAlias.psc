@@ -1,13 +1,16 @@
 Scriptname RavenPlayerAlias extends ReferenceAlias
-{Raven - A Death Overhaul. Downed state and respawn. Lives on the essential PlayerRef alias of RavenQuest.}
+{Raven - A Death Overhaul. Downed state and respawn. Lives on the essential PlayerRef alias of RavenQuest.
+Destination indexes (Markers, HasMarker): 0 last bed, 1 last location, 2 last inn, 3 where you fell.}
 
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
-Quest Property RescueQuest Auto  ; RavenRescueQuest: 3 aliases with a run-to-the-player package
-GlobalVariable Property TollGlobal Auto       ; RavenToll: get-ups with help since the last respawn
-GlobalVariable Property TollLimitGlobal Auto  ; RavenTollLimit: kept equal to iTollLimit by the plugin
+Quest Property RescueQuest Auto
+{RavenRescueQuest: 3 aliases with a run-to-the-player package.}
+GlobalVariable Property TollGlobal Auto
+{RavenToll: get-ups with help since the last respawn.}
+GlobalVariable Property TollLimitGlobal Auto
+{RavenTollLimit: kept equal to iTollLimit by the plugin.}
 
-; 0 = last bed, 1 = last location, 2 = last inn, 3 = where you fell
 ObjectReference[] Markers
 Bool[] HasMarker
 Bool bDowned = False
@@ -15,7 +18,7 @@ Bool bSettingUp = False
 Float fHealRateTaken = 0.0
 Float fCombatRegenTaken = 0.0
 Int iTick = 0
-Int iToll = 0  ; before 0.3: the Toll lived here; moved into TollGlobal on load
+Int iToll = 0
 MusicType kDownedMusic = None
 
 Event OnInit()
@@ -23,14 +26,14 @@ Event OnInit()
 EndEvent
 
 Event OnPlayerLoadGame()
-	bSettingUp = False  ; never carried over from a save
+	bSettingUp = False
 	Setup()
 EndEvent
 
 Function Setup()
 	Actor player = Game.GetPlayer()
 	If bSettingUp
-		Return  ; OnInit and OnPlayerLoadGame can arrive together on the first load
+		Return
 	EndIf
 	bSettingUp = True
 	If Markers.Length != 4
@@ -115,6 +118,7 @@ Event OnUpdate()
 EndEvent
 
 Event OnEnterBleedout()
+{Companions can win only if you were in combat when you fell or enemies show up while you are down.}
 	If bDowned
 		Return
 	EndIf
@@ -124,8 +128,6 @@ Event OnEnterBleedout()
 	EndIf
 	bDowned = True
 	Actor player = Game.GetPlayer()
-	; Read before the ghost flag can drop combat. A fall outside a fight (fall damage, the debug
-	; button) is not a fight your companions can win.
 	Bool sawFight = player.IsInCombat()
 
 	Markers[3].MoveTo(player)
@@ -148,7 +150,6 @@ Event OnEnterBleedout()
 	StartDownedMusic()
 	RavenNative.ShowDownedMenu(0, False, respawnLabel, False, "")
 
-	; Followers can only get you up while the Toll is below its limit.
 	Bool canBeHelped = TollGlobal.GetValueInt() < RavenNative.GetInt("iTollLimit")
 	Actor[] rescuers = new Actor[3]
 	Bool rescuing = False
@@ -181,7 +182,7 @@ Event OnEnterBleedout()
 			EndIf
 			If choice < 0 && checkWin
 				If !RavenNative.IsFightOver(winRadius)
-					sawFight = True  ; enemies showed up after the fall
+					sawFight = True
 					fightOverFor = 0.0
 				ElseIf sawFight
 					fightOverFor += 0.4
@@ -222,13 +223,12 @@ Event OnEnterBleedout()
 EndEvent
 
 Function GetUpWithHelp(Actor akHelper, String asTitle)
+{Health goes back to fReviveHealth % of the current maximum, at least 25%: below 20% the game keeps its heartbeat.}
 	Actor player = Game.GetPlayer()
 	If akHelper
 		akHelper.SetLookAt(player)
 	EndIf
 	ExitDowned(False)
-	; Health back to fReviveHealth % of the current maximum (buffs and debuffs included), never
-	; less than 25%: under 20% the game keeps its low-health heartbeat going.
 	Float share = RavenNative.GetFloat("fReviveHealth") / 100.0
 	If share < 0.25
 		share = 0.25
@@ -258,8 +258,8 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	EndIf
 EndFunction
 
-; Sends the nearest followers running to the player. Returns True if at least one was sent.
 Bool Function StartRescue(Actor[] akOut)
+{Sends the nearest followers running to the player. True if at least one was sent.}
 	Actor[] found = RavenNative.FindRescuers(RavenNative.GetFloat("fRescueDistance"), RavenNative.GetInt("iRescueMax"))
 	If !RescueQuest || found.Length == 0
 		RavenNative.Log("Rescue: no follower close enough", 1)
@@ -279,8 +279,8 @@ Bool Function StartRescue(Actor[] akOut)
 	Return True
 EndFunction
 
-; The first rescuer within reach of the player, or None. Keeps the others on their way.
 Actor Function CheckRescuers(Actor[] akRescuers, Actor akPlayer, Int aiTick)
+{The first rescuer within reach of the player, or None.}
 	Float reach = 200.0
 	Int i = 0
 	While i < akRescuers.Length
@@ -312,8 +312,8 @@ Function ClearRescue(Actor[] akRescuers)
 	EndWhile
 EndFunction
 
-; Downed music, vanilla: 1 = MUSSpecialDeath (the death sting), 2 = MUSDread.
 Function StartDownedMusic()
+{iDownedMusic: 1 MUSSpecialDeath, 2 MUSDread.}
 	Int choice = RavenNative.GetInt("iDownedMusic")
 	kDownedMusic = None
 	If choice == 1
@@ -352,6 +352,7 @@ Int Function PickDestination()
 EndFunction
 
 Function DoRespawn(Int aiDest)
+{Restores health before moving: the engine will not move a player at 0 health.}
 	Actor player = Game.GetPlayer()
 	ImageSpaceModifier fadeIn = Game.GetFormFromFile(0x000F756D, "Skyrim.esm") as ImageSpaceModifier
 	ImageSpaceModifier fadeHold = Game.GetFormFromFile(0x000F756E, "Skyrim.esm") as ImageSpaceModifier
@@ -364,7 +365,6 @@ Function DoRespawn(Int aiDest)
 
 	player.StopCombat()
 	player.StopCombatAlarm()
-	; Health first: the engine refuses to move a player who is still at 0 health ("dead").
 	ExitDowned(True)
 	Int waited = 0
 	While player.IsBleedingOut() && waited < 15
