@@ -17,10 +17,18 @@ RESCUE_QUEST = 0x01000801
 RESCUE_PACK = 0x01000802
 TOLL = 0x01000803        # Raven's Toll: get-ups with help since the last respawn
 TOLL_LIMIT = 0x01000804  # iTollLimit, copied in by the plugin (Needs Widget reads both)
+NO_BENCH = 0x01000805    # keyword no station uses: a recipe keeps it until the plugin finds its station
+FD_EFFECT = 0x01000806   # Forgotten Death's effect: shows the description, the work is done by the alias script
+FORGOTTEN_DEATH = 0x01000807
+RECIPE_COOKPOT = 0x01000808   # the plugin sets its station to CraftingCookpot
+RECIPE_CAMPFIRE = 0x01000809  # the plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed
+CHARRED_SKEEVER_HIDE = 0x00052695  # Skyrim.esm ingredients, Form IDs from UESP
+MUDCRAB_CHITIN = 0x0006BC00
+HAWK_FEATHERS = 0x000E7ED0
 
 # Alias script and its object properties
 props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B), ('RescueQuest', RESCUE_QUEST),
-         ('TollGlobal', TOLL), ('TollLimitGlobal', TOLL_LIMIT)]
+         ('TollGlobal', TOLL), ('TollLimitGlobal', TOLL_LIMIT), ('ForgottenDeath', FORGOTTEN_DEATH)]
 alias_script = wstr('RavenPlayerAlias') + b'\x00' + struct.pack('<H', len(props))
 for name, fid in props:
     alias_script += wstr(name) + b'\x01\x01' + obj(fid)
@@ -85,11 +93,51 @@ psubs = [
 def glob(fid, edid, value):
     return rec('GLOB', fid, [sub('EDID', z(edid)), sub('FNAM', b's'), sub('FLTV', struct.pack('<f', value))])
 
-body = grup('GLOB', [glob(TOLL, 'RavenToll', 0), glob(TOLL_LIMIT, 'RavenTollLimit', 3)])
+# Script effect with nothing attached: Self, fire and forget, no magnitude, area or duration.
+mgef_data = bytearray(152)
+struct.pack_into('<I', mgef_data, 0x00, 0x200 | 0x400 | 0x800)  # no duration, magnitude, area
+struct.pack_into('<i', mgef_data, 0x0C, -1)                      # skill: none
+struct.pack_into('<i', mgef_data, 0x10, -1)                      # resistance: none
+struct.pack_into('<I', mgef_data, 0x40, 1)                       # effect type: script
+struct.pack_into('<i', mgef_data, 0x44, -1)                      # primary actor value: none
+struct.pack_into('<I', mgef_data, 0x50, 1)                       # fire and forget
+struct.pack_into('<I', mgef_data, 0x54, 0)                       # self
+struct.pack_into('<i', mgef_data, 0x58, -1)                      # second actor value: none
+struct.pack_into('<f', mgef_data, 0x70, 1.0)                     # dual cast scale
+mgef = rec('MGEF', FD_EFFECT, [
+    sub('EDID', z('RavenForgottenDeathEffect')),
+    sub('FULL', z('Forgotten Death')),
+    sub('DATA', bytes(mgef_data)),
+    sub('DNAM', z("Eases the Raven's Toll by 1. While you are down, it lets you get back up.")),
+])
+alch = rec('ALCH', FORGOTTEN_DEATH, [
+    sub('EDID', z('RavenForgottenDeath')),
+    sub('OBND', bytes(12)),
+    sub('FULL', z('Forgotten Death')),
+    sub('DATA', struct.pack('<f', 0.5)),
+    sub('ENIT', struct.pack('<IIIII', 200, 0x00001 | 0x10000, 0, 0, 0)),   # manual value, medicine
+    sub('EFID', struct.pack('<I', FD_EFFECT)),
+    sub('EFIT', struct.pack('<fII', 0.0, 0, 0)),
+])
+
+def recipe(fid, edid):
+    items = [(CHARRED_SKEEVER_HIDE, 1), (MUDCRAB_CHITIN, 1), (HAWK_FEATHERS, 1)]
+    subs = [sub('EDID', z(edid)), sub('COCT', struct.pack('<I', len(items)))]
+    subs += [sub('CNTO', struct.pack('<II', item, count)) for item, count in items]
+    subs += [sub('CNAM', struct.pack('<I', FORGOTTEN_DEATH)), sub('BNAM', struct.pack('<I', NO_BENCH)),
+             sub('NAM1', struct.pack('<H', 1))]
+    return rec('COBJ', fid, subs)
+
+body = grup('KYWD', [rec('KYWD', NO_BENCH, [sub('EDID', z('RavenNoBench'))])])
+body += grup('GLOB', [glob(TOLL, 'RavenToll', 0), glob(TOLL_LIMIT, 'RavenTollLimit', 3)])
+body += grup('MGEF', [mgef])
+body += grup('ALCH', [alch])
+body += grup('COBJ', [recipe(RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot'),
+                      recipe(RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
 body += grup('QUST', [rec('QUST', QUEST, qsubs), rec('QUST', RESCUE_QUEST, rsubs)])
 body += grup('PACK', [rec('PACK', RESCUE_PACK, psubs)])
 tes4 = rec('TES4', 0, [
-    sub('HEDR', struct.pack('<fII', 1.71, 5, 0x805)),
+    sub('HEDR', struct.pack('<fII', 1.71, 10, 0x80A)),
     sub('CNAM', z('Mognatti')),
     sub('SNAM', z('Raven - A Death Overhaul')),
     sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
