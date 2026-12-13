@@ -116,7 +116,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows-static-md `
             -DVCPKG_HOST_TRIPLET=x64-windows-static-md `
-            -DRAVEN_VERSION=${{ steps.version.outputs.version }}
+            "-DRAVEN_VERSION=${{ steps.version.outputs.version }}"
 
       - name: Build
         shell: pwsh
