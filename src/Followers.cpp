@@ -30,7 +30,7 @@ namespace Raven::Followers
 		}
 		const auto origin = player->GetPosition();
 		ForEachNearbyActor([&](RE::Actor* a_actor) {
-			if (!a_actor->IsPlayerTeammate() || a_actor->IsInBleedout() || a_actor->IsCommandedActor() ||
+			if (!a_actor->IsPlayerTeammate() || a_actor->AsActorState()->IsBleedingOut() || a_actor->IsCommandedActor() ||
 				!a_actor->HasKeywordByEditorID("ActorTypeNPC")) {
 				return;
 			}
@@ -64,7 +64,7 @@ namespace Raven::Followers
 				return;
 			}
 			if (a_actor->IsPlayerTeammate()) {
-				followerStanding = followerStanding || !a_actor->IsInBleedout();
+				followerStanding = followerStanding || !a_actor->AsActorState()->IsBleedingOut();
 			} else if (a_actor->IsInCombat() && a_actor->IsHostileToActor(player)) {
 				enemyFighting = true;
 			}
