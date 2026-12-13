@@ -1,6 +1,7 @@
 #include "DownedMenu.h"
 #include "Keys.h"
 #include "Log.h"
+#include "PrismaView.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
 
@@ -38,10 +39,82 @@ namespace Raven::DownedMenu
 			return "  [" + Keys::Name(Settings::GetInt(a_key)) + "]";
 		}
 
+		std::string JsonEscape(const std::string& a_text)
+		{
+			std::string out;
+			out.reserve(a_text.size() + 8);
+			for (const char c : a_text) {
+				switch (c) {
+				case '"':
+					out += "\\\"";
+					break;
+				case '\\':
+					out += "\\\\";
+					break;
+				case '\n':
+					out += "\\n";
+					break;
+				default:
+					if (static_cast<unsigned char>(c) < 0x20) {
+						out += ' ';
+					} else {
+						out += c;
+					}
+				}
+			}
+			return out;
+		}
+
+		std::string OptionJson(const char* a_id, const std::string& a_label, const std::string& a_sub, const char* a_keySetting, bool a_enabled)
+		{
+			const bool hotkeys = Settings::GetBool("bHotkeysEnabled");
+			const int  dik = hotkeys ? Settings::GetInt(a_keySetting) : 0;
+			const std::string keyName = dik > 0 ? Keys::Name(dik) : "";
+			return std::string("{\"id\":\"") + a_id + "\",\"label\":\"" + JsonEscape(a_label) + "\",\"sub\":\"" + JsonEscape(a_sub) +
+			       "\",\"key\":\"" + JsonEscape(keyName) + "\",\"vk\":" + std::to_string(PrismaView::ToVirtualKey(dik)) +
+			       ",\"enabled\":" + (a_enabled ? "true" : "false") + "}";
+		}
+
+		// Builds the ravenShow argument from the current state. Call with g_lock held.
+		std::string ScreenJson()
+		{
+			std::string options = "[";
+			options += OptionJson("fd", "Use Forgotten Death", std::to_string(g_forgottenDeaths) + " left", "iKeyForgottenDeath", g_canUseFD);
+			options += ",";
+			options += OptionJson("respawn", "Respawn", g_respawnLabel, "iKeyRespawn", true);
+			if (g_showPay) {
+				options += ",";
+				options += OptionJson("pay", "Respawn here and pay the price", g_payLabel, "iKeyPayThePrice", true);
+			}
+			options += "]";
+			const int timer = g_timerEnabled ? static_cast<int>(std::max(1.0f, Settings::GetFloat("fTimerSeconds"))) : 0;
+			return "{\"title\":\"You have fallen\",\"options\":" + options + ",\"timerSeconds\":" + std::to_string(timer) + ",\"revealDelayMs\":1500}";
+		}
+
+		void __cdecl OnPrismaChoice(const char* a_choice)
+		{
+			const std::string_view choice(a_choice);
+			bool canFD = false;
+			{
+				std::lock_guard lock(g_lock);
+				if (!g_visible) {
+					return;
+				}
+				canFD = g_canUseFD;
+			}
+			if (choice == "fd" && canFD) {
+				Choose(kForgottenDeath, "Use Forgotten Death (screen)");
+			} else if (choice == "respawn") {
+				Choose(kRespawn, "Respawn (screen)");
+			} else if (choice == "pay") {
+				Choose(kPayThePrice, "Pay the price (screen)");
+			}
+		}
+
 		void __stdcall Render()
 		{
 			std::unique_lock lock(g_lock);
-			if (!g_visible) {
+			if (!g_visible || PrismaView::Available()) {
 				return;
 			}
 
@@ -109,8 +182,8 @@ namespace Raven::DownedMenu
 			if (!button || !button->IsDown()) {
 				return false;
 			}
-			if (!Settings::GetBool("bHotkeysEnabled")) {
-				return false;
+			if (!Settings::GetBool("bHotkeysEnabled") || PrismaView::Available()) {
+				return false;  // the Prisma UI page handles its own keys
 			}
 			std::unique_lock lock(g_lock);
 			if (!g_visible) {
@@ -140,9 +213,13 @@ namespace Raven::DownedMenu
 	void Register()
 	{
 		if (!SKSEMenuFramework::IsInstalled()) {
-			Log::Error("SKSE Menu Framework not found: the downed menu cannot be shown");
+			if (PrismaView::Init(OnPrismaChoice)) {
+				return;
+			}
+			Log::Error("Neither Prisma UI nor SKSE Menu Framework found: the downed menu cannot be shown");
 			return;
 		}
+		PrismaView::Init(OnPrismaChoice);
 		g_window = SKSEMenuFramework::AddWindow(Render, false);
 		SKSEMenuFramework::AddInputEvent(OnInput);
 		Log::Info("Downed menu registered");
@@ -162,8 +239,11 @@ namespace Raven::DownedMenu
 			g_deadline = Clock::now() + std::chrono::milliseconds(static_cast<long long>(seconds * 1000.0f));
 			g_choice = kNone;
 			g_visible = true;
+			if (PrismaView::Available()) {
+				PrismaView::Show(ScreenJson());
+			}
 		}
-		if (g_window) {
+		if (g_window && !PrismaView::Available()) {
 			g_window->IsOpen = true;
 		}
 		Log::Info("Downed menu shown (respawn: " + g_respawnLabel + ")");
@@ -175,6 +255,7 @@ namespace Raven::DownedMenu
 			std::lock_guard lock(g_lock);
 			g_visible = false;
 		}
+		PrismaView::Hide();
 		if (g_window) {
 			g_window->IsOpen = false;
 		}
@@ -183,6 +264,15 @@ namespace Raven::DownedMenu
 
 	int Poll()
 	{
+		// The timer is checked here too, because the Prisma UI page does not report it back.
+		bool expired = false;
+		{
+			std::lock_guard lock(g_lock);
+			expired = g_visible && g_timerEnabled && Clock::now() >= g_deadline;
+		}
+		if (expired) {
+			Choose(kTimerExpired, "timer ran out");
+		}
 		return g_choice.load();
 	}
 

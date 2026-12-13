@@ -9,7 +9,8 @@ last inn / where you fell, settings and debug log in SKSE Menu Framework).
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins
-- SKSE Menu Framework 3
+- SKSE Menu Framework 3 (settings menu)
+- Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
 - Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn)
 
 ## Install
@@ -23,6 +24,7 @@ bleedout overhauls). Use only one of them.
 ## Layout
 - `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
 - `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
+- `data/PrismaUI/views/Raven/`: the downed screen (HTML, CSS and JS) shown through Prisma UI
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 

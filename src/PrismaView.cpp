@@ -1,0 +1,84 @@
+#include "PrismaView.h"
+#include "Log.h"
+
+#include "PrismaUI_API.h"
+
+namespace Raven::PrismaView
+{
+	namespace
+	{
+		PRISMA_UI_API::IVPrismaUI1* g_api = nullptr;
+		::PrismaView                g_view = 0;
+		ChooseCallback              g_onChoose = nullptr;
+
+		void OnDomReady(::PrismaView a_view)
+		{
+			Log::Debug("Downed screen page loaded");
+			g_api->Hide(a_view);
+		}
+
+		void OnChoose(const char* a_argument)
+		{
+			if (g_onChoose && a_argument) {
+				g_onChoose(a_argument);
+			}
+		}
+	}
+
+	bool Init(ChooseCallback a_onChoose)
+	{
+		g_onChoose = a_onChoose;
+		g_api = static_cast<PRISMA_UI_API::IVPrismaUI1*>(PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1));
+		if (!g_api) {
+			Log::Info("Prisma UI not found: using the simple downed window");
+			return false;
+		}
+		g_view = g_api->CreateView("Raven/downed.html", OnDomReady);
+		if (!g_api->IsValid(g_view)) {
+			Log::Error("Prisma UI could not create the downed screen view");
+			g_api = nullptr;
+			return false;
+		}
+		g_api->Hide(g_view);
+		g_api->RegisterJSListener(g_view, "ravenChoose", OnChoose);
+		Log::Info("Downed screen uses Prisma UI");
+		return true;
+	}
+
+	bool Available()
+	{
+		return g_api != nullptr;
+	}
+
+	void Show(const std::string& a_json)
+	{
+		if (!g_api) {
+			return;
+		}
+		g_api->Show(g_view);
+		g_api->InteropCall(g_view, "ravenShow", a_json.c_str());
+		g_api->Focus(g_view, false);
+	}
+
+	void Hide()
+	{
+		if (!g_api) {
+			return;
+		}
+		g_api->InteropCall(g_view, "ravenHide", "");
+		g_api->Unfocus(g_view);
+		g_api->Hide(g_view);
+	}
+
+	int ToVirtualKey(int a_dik)
+	{
+		if (a_dik <= 0 || a_dik > 0xFF) {
+			return 0;
+		}
+		UINT scan = static_cast<UINT>(a_dik & 0x7F);
+		if (a_dik & 0x80) {
+			scan |= 0xE000;  // extended keys (arrows, right ctrl, numpad enter...)
+		}
+		return static_cast<int>(::MapVirtualKeyW(scan, MAPVK_VSC_TO_VK_EX));
+	}
+}

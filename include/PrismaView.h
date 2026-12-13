@@ -1,0 +1,17 @@
+#pragma once
+
+// The downed screen drawn by Prisma UI (HTML/CSS view in Data/PrismaUI/views/Raven).
+// Kept apart from the rest of the plugin because it pulls in <Windows.h>.
+namespace Raven::PrismaView
+{
+	using ChooseCallback = void (*)(const char* a_choice);
+
+	// Asks Prisma UI for its API and creates the hidden view. False when Prisma UI is not installed.
+	bool Init(ChooseCallback a_onChoose);
+	bool Available();
+	void Show(const std::string& a_json);
+	void Hide();
+
+	// Windows virtual-key code for a DirectInput scan code, 0 when there is none.
+	int ToVirtualKey(int a_dik);
+}

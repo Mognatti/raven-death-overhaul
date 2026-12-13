@@ -15,3 +15,7 @@ GPL-3.0 with a modding exception, so Raven is released under GPL-3.0 as well.
 Third-party code included in this repository:
 - include/SKSEMenuFramework.h, from https://github.com/QTR-Modding/SKSE-Menu-Framework-3-Example
   (MIT License, Copyright (c) 2024 Thiago Kaique).
+- include/PrismaUI_API.h, from https://github.com/PrismaUI-SKSE/framework, the modder API header
+  that the file itself says to copy into your own project.
+- data/PrismaUI/views/Raven/fonts/Cinzel.ttf, Cinzel by The Cinzel Project Authors, under the
+  SIL Open Font License 1.1 (see OFL.txt next to it).

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raven - Downed</title>
+<style>
+	@font-face {
+		font-family: "RavenTitle";
+		src: url("fonts/Cinzel.ttf") format("truetype");
+	}
+
+	:root {
+		--crimson: #9e1b1b;
+		--bone: #e8e1d3;
+		--ash: #9a9389;
+	}
+
+	html, body {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		background: transparent;
+		font-family: "RavenTitle", Georgia, serif;
+		user-select: none;
+		cursor: default;
+	}
+
+	#root {
+		position: fixed;
+		inset: 0;
+		opacity: 0;
+		visibility: hidden;
+		transition: opacity 0.6s ease;
+	}
+
+	#root.shown {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	#veil {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.65) 100%);
+	}
+
+	#band {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 34vh;
+		height: 20vh;
+		background: linear-gradient(to bottom,
+			rgba(0, 0, 0, 0) 0%,
+			rgba(0, 0, 0, 0.78) 28%,
+			rgba(0, 0, 0, 0.78) 72%,
+			rgba(0, 0, 0, 0) 100%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+	}
+
+	#title {
+		color: var(--crimson);
+		font-size: 9vh;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		text-shadow: 0 0 2.4vh rgba(140, 10, 10, 0.55), 0 0 0.4vh rgba(0, 0, 0, 0.9);
+		white-space: nowrap;
+		transform: scale(1);
+	}
+
+	#root.shown #band {
+		animation: band-in 1.4s ease-out forwards;
+	}
+
+	#root.shown #title {
+		animation: title-zoom 6s ease-out forwards;
+	}
+
+	@keyframes band-in {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+
+	@keyframes title-zoom {
+		from { transform: scale(0.96); }
+		to { transform: scale(1.06); }
+	}
+
+	#options {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 58vh;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.6vh;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	#root.ready #options {
+		opacity: 1;
+		pointer-events: auto;
+		transition: opacity 0.8s ease;
+	}
+
+	.option {
+		position: relative;
+		min-width: 40vh;
+		padding: 0.6vh 5vh;
+		text-align: center;
+		color: var(--bone);
+		opacity: 0.72;
+		transition: opacity 0.15s ease, color 0.15s ease;
+	}
+
+	.option .label {
+		font-size: 3.1vh;
+		letter-spacing: 0.06em;
+	}
+
+	.option .key {
+		font-size: 1.8vh;
+		color: var(--ash);
+		margin-left: 0.8vh;
+	}
+
+	.option .sub {
+		font-size: 1.8vh;
+		color: var(--ash);
+		margin-top: 0.3vh;
+		font-family: Georgia, serif;
+	}
+
+	.option::before,
+	.option::after {
+		content: "";
+		position: absolute;
+		top: 2.2vh;
+		width: 3.5vh;
+		height: 1px;
+		opacity: 0;
+		transition: opacity 0.15s ease;
+	}
+
+	.option::before {
+		left: 0;
+		background: linear-gradient(to right, rgba(232, 225, 211, 0), rgba(232, 225, 211, 0.9));
+	}
+
+	.option::after {
+		right: 0;
+		background: linear-gradient(to left, rgba(232, 225, 211, 0), rgba(232, 225, 211, 0.9));
+	}
+
+	.option.selected {
+		opacity: 1;
+		color: #fff;
+	}
+
+	.option.selected::before,
+	.option.selected::after {
+		opacity: 1;
+	}
+
+	.option.disabled {
+		opacity: 0.3;
+	}
+
+	.option.disabled.selected::before,
+	.option.disabled.selected::after {
+		opacity: 0.3;
+	}
+
+	#timer {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 7vh;
+		text-align: center;
+		color: var(--ash);
+		font-size: 1.9vh;
+		letter-spacing: 0.08em;
+		opacity: 0;
+		transition: opacity 0.8s ease;
+	}
+
+	#root.ready #timer.on {
+		opacity: 0.85;
+	}
+</style>
+</head>
+<body>
+<div id="root">
+	<div id="veil"></div>
+	<div id="band"><div id="title">You have fallen</div></div>
+	<div id="options"></div>
+	<div id="timer"></div>
+</div>
+
+<script>
+(function () {
+	"use strict";
+
+	const root = document.getElementById("root");
+	const optionsEl = document.getElementById("options");
+	const timerEl = document.getElementById("timer");
+	const titleEl = document.getElementById("title");
+
+	let options = [];   // { id, label, sub, key, enabled }
+	let selected = 0;
+	let open = false;
+	let chosen = false;
+	let readyTimer = null;
+	let tickTimer = null;
+	let deadline = 0;
+
+	// Virtual-key codes for menu navigation
+	const VK = { ENTER: 13, SPACE: 32, UP: 38, DOWN: 40, W: 87, S: 83, E: 69 };
+
+	function send(id) {
+		if (chosen || !open) {
+			return;
+		}
+		const opt = options.find(o => o.id === id);
+		if (!opt || !opt.enabled) {
+			return;
+		}
+		chosen = true;
+		if (typeof window.ravenChoose === "function") {
+			window.ravenChoose(id);
+		}
+	}
+
+	function render() {
+		optionsEl.innerHTML = "";
+		options.forEach((opt, i) => {
+			const el = document.createElement("div");
+			el.className = "option" + (opt.enabled ? "" : " disabled") + (i === selected ? " selected" : "");
+
+			const label = document.createElement("span");
+			label.className = "label";
+			label.textContent = opt.label;
+			el.appendChild(label);
+
+			if (opt.key) {
+				const key = document.createElement("span");
+				key.className = "key";
+				key.textContent = "[" + opt.key + "]";
+				el.appendChild(key);
+			}
+
+			if (opt.sub) {
+				const sub = document.createElement("div");
+				sub.className = "sub";
+				sub.textContent = opt.sub;
+				el.appendChild(sub);
+			}
+
+			el.addEventListener("mouseenter", () => {
+				selected = i;
+				updateSelection();
+			});
+			el.addEventListener("click", () => send(opt.id));
+			optionsEl.appendChild(el);
+		});
+	}
+
+	function updateSelection() {
+		Array.from(optionsEl.children).forEach((el, i) => {
+			el.classList.toggle("selected", i === selected);
+		});
+	}
+
+	function move(step) {
+		if (options.length === 0) {
+			return;
+		}
+		let next = selected;
+		for (let n = 0; n < options.length; n++) {
+			next = (next + step + options.length) % options.length;
+			if (options[next].enabled) {
+				break;
+			}
+		}
+		selected = next;
+		updateSelection();
+	}
+
+	function tick() {
+		if (!deadline) {
+			timerEl.classList.remove("on");
+			return;
+		}
+		const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+		timerEl.textContent = "Respawn in " + left;
+		timerEl.classList.add("on");
+	}
+
+	function isReady() {
+		return open && root.classList.contains("ready");
+	}
+
+	document.addEventListener("keydown", (e) => {
+		if (!isReady()) {
+			return;
+		}
+		const code = e.keyCode;
+		for (const opt of options) {
+			if (opt.vk && opt.vk === code) {
+				send(opt.id);
+				e.preventDefault();
+				return;
+			}
+		}
+		if (code === VK.UP || code === VK.W) {
+			move(-1);
+		} else if (code === VK.DOWN || code === VK.S) {
+			move(1);
+		} else if (code === VK.ENTER || code === VK.SPACE || code === VK.E) {
+			if (options[selected]) {
+				send(options[selected].id);
+			}
+		} else {
+			return;
+		}
+		e.preventDefault();
+	});
+
+	if (window.prismaUi && window.prismaUi.controls) {
+		window.prismaUi.controls.addEventListener("gamepadbuttondown", (e) => {
+			if (!isReady()) {
+				return;
+			}
+			const d = e.detail || {};
+			if (d.w3cButtonIndex === 12) {
+				move(-1);
+			} else if (d.w3cButtonIndex === 13) {
+				move(1);
+			} else if (d.action === "accept" && options[selected]) {
+				send(options[selected].id);
+			}
+		});
+	}
+
+	// Called from the plugin. Argument: JSON string.
+	// { title, options: [{id, label, sub, key, vk, enabled}], timerSeconds (0 = off), revealDelayMs }
+	window.ravenShow = function (json) {
+		let data;
+		try {
+			data = JSON.parse(json);
+		} catch (err) {
+			console.error("ravenShow: bad JSON " + err);
+			return;
+		}
+		options = Array.isArray(data.options) ? data.options : [];
+		selected = Math.max(0, options.findIndex(o => o.enabled));
+		titleEl.textContent = data.title || "You have fallen";
+		chosen = false;
+		open = true;
+		render();
+
+		deadline = data.timerSeconds > 0 ? Date.now() + data.timerSeconds * 1000 : 0;
+		clearInterval(tickTimer);
+		tick();
+		tickTimer = setInterval(tick, 250);
+
+		// Restart the CSS animations
+		root.classList.remove("shown", "ready");
+		void root.offsetWidth;
+		root.classList.add("shown");
+		clearTimeout(readyTimer);
+		readyTimer = setTimeout(() => root.classList.add("ready"), data.revealDelayMs || 1500);
+	};
+
+	window.ravenHide = function () {
+		open = false;
+		clearTimeout(readyTimer);
+		clearInterval(tickTimer);
+		root.classList.remove("shown", "ready");
+	};
+})();
+</script>
+</body>
+</html>
