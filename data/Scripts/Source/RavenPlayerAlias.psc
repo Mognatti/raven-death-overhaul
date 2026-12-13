@@ -11,6 +11,9 @@ GlobalVariable Property TollGlobal Auto
 GlobalVariable Property TollLimitGlobal Auto
 {RavenTollLimit: kept equal to iTollLimit by the plugin.}
 Potion Property ForgottenDeath Auto
+EffectShader Property ForgottenDeathShader Auto
+VisualEffect Property ForgottenDeathArt Auto
+Sound Property ForgottenDeathSound Auto
 {The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1.}
 
 ObjectReference[] Markers
@@ -241,6 +244,7 @@ Event OnEnterBleedout()
 	If choice == 0
 		If player.GetItemCount(ForgottenDeath) > 0
 			player.RemoveItem(ForgottenDeath, 1, True)
+			PlayForgottenDeathEffects(player)
 			RavenNative.Log("Used a Forgotten Death (" + player.GetItemCount(ForgottenDeath) + " left)", 1)
 			GetUpWithHelp(None, "A Forgotten Death brought you back")
 		Else
@@ -269,6 +273,19 @@ Event OnEnterBleedout()
 		DoRespawn(dest)
 	EndIf
 EndEvent
+
+; The potion's own effects only play when it is drunk, so the downed menu plays them here.
+Function PlayForgottenDeathEffects(Actor akTarget)
+	If ForgottenDeathSound
+		ForgottenDeathSound.Play(akTarget)
+	EndIf
+	If ForgottenDeathShader
+		ForgottenDeathShader.Play(akTarget, 3.0)
+	EndIf
+	If ForgottenDeathArt
+		ForgottenDeathArt.Play(akTarget, 3.0)
+	EndIf
+EndFunction
 
 Function GetUpWithHelp(Actor akHelper, String asTitle)
 {Health goes back to fReviveHealth % of the current maximum, at least 25%, before bleedout recovery is allowed again, in the same order as DoRespawn (which does not leave the heartbeat playing).}

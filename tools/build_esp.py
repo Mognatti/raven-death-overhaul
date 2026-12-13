@@ -25,10 +25,19 @@ RECIPE_CAMPFIRE = 0x01000809  # the plugin sets its station to Campfire's _Camp_
 CHARRED_SKEEVER_HIDE = 0x00052695  # Skyrim.esm ingredients, Form IDs from UESP
 MUDCRAB_CHITIN = 0x0006BC00
 HAWK_FEATHERS = 0x000E7ED0
+# Skyrim.esm effects for using a Forgotten Death, Form IDs read from Skyrim.esm
+FD_SHADER = 0x0010BEAD     # EFSH AlchArmorPoisonFXS: green haze on the body (Resist Poison potion)
+FD_ART = 0x00075271        # ARTO ReanimateTargetFX: the Reanimate spell's target effect
+FD_HIT_SOUND = 0x00056AC5  # SNDR MAGMysticismSoulTrapCaptureSD
+FD_MENU_SOUND = 0x00056AC6 # SOUN MAGMysticismSoulTrapCapture, played by script from the downed menu
+ITM_POTION_UP = 0x0003EDBD    # SNDR ITMPotionUpSD
+ITM_POTION_DOWN = 0x0003EDC0  # SNDR ITMPotionDownSD
+ITM_POTION_USE = 0x000B6435   # SNDR ITMPotionUse
 
 # Alias script and its object properties
 props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B), ('RescueQuest', RESCUE_QUEST),
-         ('TollGlobal', TOLL), ('TollLimitGlobal', TOLL_LIMIT), ('ForgottenDeath', FORGOTTEN_DEATH)]
+         ('TollGlobal', TOLL), ('TollLimitGlobal', TOLL_LIMIT), ('ForgottenDeath', FORGOTTEN_DEATH),
+         ('ForgottenDeathShader', FD_SHADER), ('ForgottenDeathArt', FD_ART), ('ForgottenDeathSound', FD_MENU_SOUND)]
 alias_script = wstr('RavenPlayerAlias') + b'\x00' + struct.pack('<H', len(props))
 for name, fid in props:
     alias_script += wstr(name) + b'\x01\x01' + obj(fid)
@@ -104,10 +113,13 @@ struct.pack_into('<I', mgef_data, 0x50, 1)                       # fire and forg
 struct.pack_into('<I', mgef_data, 0x54, 0)                       # self
 struct.pack_into('<i', mgef_data, 0x58, -1)                      # second actor value: none
 struct.pack_into('<f', mgef_data, 0x70, 1.0)                     # dual cast scale
+struct.pack_into('<I', mgef_data, 0x20, FD_SHADER)                # hit shader
+struct.pack_into('<I', mgef_data, 0x60, FD_ART)                   # hit effect art
 mgef = rec('MGEF', FD_EFFECT, [
     sub('EDID', z('RavenForgottenDeathEffect')),
     sub('FULL', z('Forgotten Death')),
     sub('DATA', bytes(mgef_data)),
+    sub('SNDD', struct.pack('<II', 5, FD_HIT_SOUND)),               # on hit
     sub('DNAM', z("Eases the Raven's Toll by 1. While you are down, it lets you get back up.")),
 ])
 alch = rec('ALCH', FORGOTTEN_DEATH, [
@@ -115,8 +127,10 @@ alch = rec('ALCH', FORGOTTEN_DEATH, [
     sub('OBND', struct.pack('<6h', -4, -4, 0, 4, 4, 14)),   # bounds of the model, in game units
     sub('FULL', z('Forgotten Death')),
     sub('MODL', z('Raven\\ForgottenDeath.nif')),
+    sub('YNAM', struct.pack('<I', ITM_POTION_UP)),
+    sub('ZNAM', struct.pack('<I', ITM_POTION_DOWN)),
     sub('DATA', struct.pack('<f', 0.5)),
-    sub('ENIT', struct.pack('<IIIII', 200, 0x00001 | 0x10000, 0, 0, 0)),   # manual value, medicine
+    sub('ENIT', struct.pack('<IIIII', 200, 0x00001 | 0x10000, 0, 0, ITM_POTION_USE)),   # manual value, medicine, drink sound
     sub('EFID', struct.pack('<I', FD_EFFECT)),
     sub('EFIT', struct.pack('<fII', 0.0, 0, 0)),
 ])
