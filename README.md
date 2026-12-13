@@ -25,8 +25,9 @@ Raven's Toll, settings and debug log in SKSE Menu Framework).
   Needs Widget AIO 3 (shows Raven's Toll on the HUD; the icon file ships with Raven)
 
 ## Install
-Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run, install it in MO2 like any
-mod and enable `Raven.esp`.
+Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
+FOMOD asks for the Forgotten Death model (default 2K, or 4K True PBR for Community Shaders or a shader mod with its
+True PBR, such as Bottled Shaders V2) and whether to add the Dynamic Bottle Liquids SE patch. Then enable `Raven.esp`.
 
 ## Compatibility
 Not compatible with other mods that replace death or defeat (death alternatives, defeat or
@@ -45,13 +46,10 @@ bleedout overhauls). Use only one of them.
   textures, either for the default shader (`vanilla`, 2K, in `data/`), for Community Shaders True PBR (`pbr`, 4K)
   or for Dynamic Bottle Liquids SE (`dbl` over the default, `dbl-pbr` over the 4K PBR version). Each mode also writes the
   hand-held copy that [Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674) shows while drinking (`meshes/AnimObjects/`)
-- `optional/Forgotten Death 4K PBR/`: the optional 4K True PBR version (needs Community Shaders). Install it below
-  Raven in MO2 so its mesh wins. Shipped as its own Actions artifact.
-- `optional/Forgotten Death - Dynamic Bottle Liquids patch/`: for [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666).
-  The baked glass is replaced by a glass shell that DBL fills with moving liquid, and a DBL profile layer goes in
-  `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`. Install it below Raven. Shipped as its own Actions artifact.
-- `optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch/`: the same patch for the 4K PBR version (`dbl-pbr`):
-  install it below the 4K PBR version, in place of the patch above.
+- `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as `pbr`
+  (4K True PBR), `dbl` and `dbl-pbr` (the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)
+  patch over each model: the baked glass becomes a glass shell that DBL fills with moving liquid, set up by a profile
+  layer in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`)
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure

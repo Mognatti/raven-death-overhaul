@@ -125,29 +125,23 @@ jobs:
           Remove-Item -Recurse -Force build/package -ErrorAction SilentlyContinue
           cmake --build build --config RelWithDebInfo
 
-      - name: Upload mod folder
+      - name: Assemble the FOMOD
+        shell: pwsh
+        run: |
+          $out = "build/fomod"
+          Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Recurse fomod "$out/fomod"
+          Copy-Item -Recurse build/package "$out/core"
+          Copy-Item -Recurse "optional/Forgotten Death 4K PBR" "$out/pbr"
+          Copy-Item -Recurse "optional/Forgotten Death - Dynamic Bottle Liquids patch" "$out/dbl"
+          Copy-Item -Recurse "optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch" "$out/dbl-pbr"
+
+      - name: Upload the mod
         uses: actions/upload-artifact@v7
         with:
           name: Raven - A Death Overhaul
-          path: build/package/
-
-      - name: Upload optional 4K PBR model
-        uses: actions/upload-artifact@v7
-        with:
-          name: Raven - Forgotten Death 4K PBR
-          path: optional/Forgotten Death 4K PBR/
-
-      - name: Upload optional Dynamic Bottle Liquids patch
-        uses: actions/upload-artifact@v7
-        with:
-          name: Raven - Forgotten Death Dynamic Bottle Liquids patch
-          path: optional/Forgotten Death - Dynamic Bottle Liquids patch/
-
-      - name: Upload optional Dynamic Bottle Liquids patch for the 4K PBR version
-        uses: actions/upload-artifact@v7
-        with:
-          name: Raven - Forgotten Death 4K PBR Dynamic Bottle Liquids patch
-          path: optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch/
+          path: build/fomod/
 
       - name: Tag the version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.version.outputs.release == 'true'
