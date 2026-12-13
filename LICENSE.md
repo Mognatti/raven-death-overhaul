@@ -19,3 +19,7 @@ Third-party code included in this repository:
   that the file itself says to copy into your own project.
 - data/PrismaUI/views/Raven/fonts/Cinzel-Regular.ttf, Cinzel (static Regular instance) by The Cinzel Project Authors, under the
   SIL Open Font License 1.1 (see OFL.txt next to it).
+- data/Interface/NeedsWidget/icons/raven_toll.swf, the Raven's Toll icon for Needs Widget AIO, made
+  with tools/svg2nwswf.py from art/lorc_raven.svg: "Raven" by Lorc, https://game-icons.net/1x1/lorc/raven.html,
+  under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). Changes:
+  recentred, resized to a 64 x 64 canvas, recoloured off-white with a soft dark edge.

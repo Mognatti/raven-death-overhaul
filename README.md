@@ -28,7 +28,8 @@ bleedout overhauls). Use only one of them.
 - `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
 - `data/PrismaUI/views/Raven/`: the downed screen (HTML, CSS and JS) shown through Prisma UI
 - `data/SKSE/Plugins/NeedsWidget/Icons/`: Raven's Toll icon for Needs Widget AIO (reads the `RavenToll` and
-  `RavenTollLimit` globals in `Raven.esp`)
+  `RavenTollLimit` globals in `Raven.esp`); its raven picture is in `data/Interface/NeedsWidget/icons/`
+- `art/`, `tools/svg2nwswf.py`: source art and the script that turns it into the Needs Widget icon
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
