@@ -404,7 +404,10 @@ namespace Raven::DownedMenu
 			g_looking = false;
 		}
 		PrismaView::Hide();
-		SKSE::GetTaskInterface()->AddTask([] { ReleaseBleedoutCamera(); });
+		SKSE::GetTaskInterface()->AddTask([] {
+			ReleaseBleedoutCamera();
+			ReleaseIdleCamera();
+		});
 		if (g_window) {
 			g_window->IsOpen = false;
 		}
@@ -432,8 +435,43 @@ namespace Raven::DownedMenu
 				  ", bleedout sound " + (playing ? "was playing, stopped" : "not playing"));
 	}
 
+	/// @brief Main thread only. Keeps the game (and idle camera mods such as Cinematic Idle Camera, which use the
+	/// same vanilla switch) from entering the auto-vanity camera while the player is down.
+	static bool g_vanityHeld = false;
+	static bool g_vanityWas = true;
+
+	static void HoldIdleCamera()
+	{
+		auto* camera = RE::PlayerCamera::GetSingleton();
+		if (!camera) {
+			return;
+		}
+		auto& data = camera->GetRuntimeData2();
+		if (!g_vanityHeld) {
+			g_vanityHeld = true;
+			g_vanityWas = data.allowAutoVanityMode;
+			Log::Debug(std::string("Idle camera held off while down (auto-vanity was ") + (g_vanityWas ? "allowed" : "off") + ")");
+		}
+		data.idleTimer = 0.0f;
+		data.allowAutoVanityMode = false;
+	}
+
+	static void ReleaseIdleCamera()
+	{
+		auto* camera = RE::PlayerCamera::GetSingleton();
+		if (!camera || !g_vanityHeld) {
+			return;
+		}
+		g_vanityHeld = false;
+		camera->GetRuntimeData2().idleTimer = 0.0f;
+		camera->GetRuntimeData2().allowAutoVanityMode = g_vanityWas;
+	}
+
 	int Poll()
 	{
+		if (IsVisible()) {
+			SKSE::GetTaskInterface()->AddTask([] { HoldIdleCamera(); });
+		}
 		bool expired = false;
 		{
 			std::lock_guard lock(g_lock);
