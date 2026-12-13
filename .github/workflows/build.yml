@@ -134,13 +134,13 @@ jobs:
       - name: Upload optional 4K PBR model
         uses: actions/upload-artifact@v7
         with:
-          name: Raven - Forgotten Death 4K PBR (optional)
+          name: Raven - Forgotten Death 4K PBR
           path: optional/Forgotten Death 4K PBR/
 
       - name: Upload optional Dynamic Bottle Liquids patch
         uses: actions/upload-artifact@v7
         with:
-          name: Raven - Forgotten Death Dynamic Bottle Liquids patch (optional)
+          name: Raven - Forgotten Death Dynamic Bottle Liquids patch
           path: optional/Forgotten Death - Dynamic Bottle Liquids patch/
 
       - name: Tag the version
