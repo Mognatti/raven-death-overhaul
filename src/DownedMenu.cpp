@@ -49,8 +49,6 @@ namespace Raven::DownedMenu
 		// Diagnostics for the look key (logged at debug level when it is released)
 		int  g_lookMouseEvents = 0;
 		int  g_lookSteered = 0;
-		bool g_freeRotationTaken = false;  // we turned on free rotation and must turn it off when the screen closes
-		bool g_freeRotationWas = false;
 
 		int CurrentCameraStateIndex()
 		{
@@ -66,62 +64,82 @@ namespace Raven::DownedMenu
 			return -2;
 		}
 
-		// The bleedout camera is a third-person camera state. Its own yaw/pitch members are not what it
-		// draws from (tested: changing them did nothing on screen). Like SmoothCam does, turn the camera
-		// through the third-person free rotation instead.
-		RE::ThirdPersonState* BleedoutThirdPerson()
+		// Two tries showed the bleedout camera ignores both its own yaw/pitch and the third-person free
+		// rotation: it follows the downed animation. So while the look key is held the camera is switched
+		// to the normal third-person state, turned through its free rotation (what the game uses for free
+		// look), and switched back to the bleedout camera on release.
+		bool g_switched = false;  // we put the camera in third person; only touched on the game thread
+		bool g_thirdFreeWas = false;
+
+		RE::ThirdPersonState* ThirdPerson()
 		{
 			auto* camera = RE::PlayerCamera::GetSingleton();
-			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
-				return nullptr;
-			}
-			return static_cast<RE::ThirdPersonState*>(camera->currentState.get());
+			return camera ? static_cast<RE::ThirdPersonState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kThirdPerson].get()) : nullptr;
 		}
+
+		void StartLookCamera()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			auto* third = ThirdPerson();
+			if (g_switched || !camera || !third || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
+				Log::Debug("Look camera not started (state " + std::to_string(CurrentCameraStateIndex()) + ")");
+				return;
+			}
+			g_thirdFreeWas = third->freeRotationEnabled;
+			camera->SetState(third);
+			third->freeRotationEnabled = true;
+			third->freeRotation = { 0.0f, 0.0f };
+			g_switched = true;
+			Log::Debug("Look camera: third person (state now " + std::to_string(CurrentCameraStateIndex()) + ")");
+		}
+
+		void StopLookCamera()
+		{
+			if (!g_switched) {
+				return;
+			}
+			g_switched = false;
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			auto* third = ThirdPerson();
+			if (third) {
+				third->freeRotationEnabled = g_thirdFreeWas;
+				third->freeRotation = { 0.0f, 0.0f };
+			}
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			if (camera && player && player->AsActorState()->IsBleedingOut()) {
+				camera->SetState(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get());
+			}
+			Log::Debug("Look camera: back to state " + std::to_string(CurrentCameraStateIndex()));
+		}
+
+		void ReleaseBleedoutCamera() { StopLookCamera(); }
 
 		void SteerBleedoutCamera(std::int32_t a_dx, std::int32_t a_dy)
 		{
 			++g_lookMouseEvents;
-			auto* state = BleedoutThirdPerson();
-			if (!state) {
-				return;
-			}
-			++g_lookSteered;
-			if (!g_freeRotationTaken) {
-				g_freeRotationWas = state->freeRotationEnabled;
-				g_freeRotationTaken = true;
-			}
-			state->freeRotationEnabled = true;
-			const float k = 0.0025f * std::max(0.1f, Settings::GetFloat("fLookSensitivity"));
-			const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
-			state->freeRotation.x += static_cast<float>(a_dx) * k;
-			state->freeRotation.y = std::clamp(state->freeRotation.y + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
-			state->UpdateRotation();
-		}
-
-		// Gives the camera back to the game when the downed screen closes.
-		void ReleaseBleedoutCamera()
-		{
-			if (!g_freeRotationTaken) {
-				return;
-			}
-			g_freeRotationTaken = false;
-			auto* camera = RE::PlayerCamera::GetSingleton();
-			auto* state = camera ? static_cast<RE::ThirdPersonState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get()) : nullptr;
-			if (state) {
-				state->freeRotationEnabled = g_freeRotationWas;
-				state->freeRotation = { 0.0f, 0.0f };
-			}
+			SKSE::GetTaskInterface()->AddTask([a_dx, a_dy] {
+				auto* camera = RE::PlayerCamera::GetSingleton();
+				auto* third = ThirdPerson();
+				if (!g_switched || !camera || !third || camera->currentState.get() != third) {
+					return;
+				}
+				++g_lookSteered;
+				third->freeRotationEnabled = true;
+				const float k = 0.0025f * std::max(0.1f, Settings::GetFloat("fLookSensitivity"));
+				const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
+				third->freeRotation.x += static_cast<float>(a_dx) * k;
+				third->freeRotation.y = std::clamp(third->freeRotation.y + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
+			});
 		}
 
 		std::string CameraFields()
 		{
-			auto* state = BleedoutThirdPerson();
-			if (!state) {
-				return "not the bleedout camera";
+			auto* third = ThirdPerson();
+			if (!third) {
+				return "no third-person state";
 			}
-			return "freeRotation " + std::to_string(state->freeRotation.x) + "/" + std::to_string(state->freeRotation.y) +
-			       " enabled " + (state->freeRotationEnabled ? "yes" : "no") + ", yaw " + std::to_string(state->currentYaw) + "/" +
-			       std::to_string(state->targetYaw);
+			return "state " + std::to_string(CurrentCameraStateIndex()) + ", freeRotation " + std::to_string(third->freeRotation.x) + "/" +
+			       std::to_string(third->freeRotation.y) + " enabled " + (third->freeRotationEnabled ? "yes" : "no");
 		}
 
 		void LogLook(bool a_looking)
@@ -130,9 +148,11 @@ namespace Raven::DownedMenu
 				g_lookMouseEvents = 0;
 				g_lookSteered = 0;
 				Log::Debug("Looking around (camera state " + std::to_string(CurrentCameraStateIndex()) + ", " + CameraFields() + ")");
+				SKSE::GetTaskInterface()->AddTask([] { StartLookCamera(); });
 			} else {
 				Log::Debug("Back to the downed screen (mouse events " + std::to_string(g_lookMouseEvents) + ", steered " +
 						   std::to_string(g_lookSteered) + ", " + CameraFields() + ")");
+				SKSE::GetTaskInterface()->AddTask([] { StopLookCamera(); });
 			}
 		}
 
