@@ -18,7 +18,7 @@ jobs:
       VCPKG_DOWNLOADS: ${{ github.workspace }}/vcpkg_downloads
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -30,12 +30,12 @@ jobs:
           echo "commit=$($json.'builtin-baseline')" >> $env:GITHUB_OUTPUT
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: TheMrMilchmann/setup-msvc-dev@v4.1.1
         with:
           arch: x64
 
       - name: Cache vcpkg
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ${{ github.workspace }}/vcpkg_binary_cache
@@ -64,7 +64,7 @@ jobs:
         run: cmake --build build --config RelWithDebInfo
 
       - name: Upload mod folder
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Raven
           path: build/package/
