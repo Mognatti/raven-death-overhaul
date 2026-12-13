@@ -3,6 +3,7 @@ Scriptname RavenPlayerAlias extends ReferenceAlias
 
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
+Quest Property RescueQuest Auto  ; RavenRescueQuest: 3 aliases with a run-to-the-player package
 
 ; 0 = last bed, 1 = last location, 2 = last inn, 3 = where you fell
 ObjectReference[] Markers
@@ -12,6 +13,8 @@ Bool bSettingUp = False
 Float fHealRateTaken = 0.0
 Float fCombatRegenTaken = 0.0
 Int iTick = 0
+Int iToll = 0  ; Raven's Toll: get-ups since the last respawn (decay comes with phase 3)
+MusicType kDownedMusic = None
 
 Event OnInit()
 	Setup()
@@ -130,18 +133,57 @@ Event OnEnterBleedout()
 	If dest >= 0
 		respawnLabel = LabelFor(dest)
 	EndIf
+	StartDownedMusic()
 	RavenNative.ShowDownedMenu(0, False, respawnLabel, False, "")
 
+	; Followers can only get you up while the Toll is below its limit.
+	Bool canBeHelped = iToll < RavenNative.GetInt("iTollLimit")
+	Actor[] rescuers = new Actor[3]
+	Bool rescuing = False
+	If canBeHelped && RavenNative.GetBool("bFollowerRescue")
+		rescuing = StartRescue(rescuers)
+	ElseIf !canBeHelped
+		RavenNative.Log("Raven's Toll at its limit (" + iToll + "): followers cannot help", 1)
+	EndIf
+	Bool checkWin = canBeHelped && RavenNative.GetBool("bFollowersWin")
+	Float winRadius = RavenNative.GetFloat("fFightOverRadius")
+
 	Int choice = -1
+	Int tick = 0
+	Float fightOverFor = 0.0
+	Actor savior = None
 	While choice < 0 && bDowned
 		Utility.Wait(0.2)
+		tick += 1
 		choice = RavenNative.PollDownedChoice()
 		If choice < 0 && !player.IsBleedingOut() && !player.IsDead()
 			RavenNative.Log("Player left bleedout without a choice; cleaning up", 2)
 			choice = 99
 		EndIf
+		If choice < 0 && tick % 2 == 0
+			If rescuing
+				savior = CheckRescuers(rescuers, player, tick)
+				If savior
+					choice = 4
+				EndIf
+			EndIf
+			If choice < 0 && checkWin
+				If RavenNative.IsFightOver(winRadius)
+					fightOverFor += 0.4
+					If fightOverFor >= 2.0
+						choice = 5
+					EndIf
+				Else
+					fightOverFor = 0.0
+				EndIf
+			EndIf
+		EndIf
 	EndWhile
 	RavenNative.HideDownedMenu()
+	If rescuing
+		ClearRescue(rescuers)
+	EndIf
+	StopDownedMusic()
 
 	If choice == 1 || choice == 2
 		If choice == 2
@@ -150,6 +192,13 @@ Event OnEnterBleedout()
 			RavenNative.Log("Chose Respawn", 1)
 		EndIf
 		DoRespawn(dest)
+	ElseIf choice == 4
+		String name = savior.GetLeveledActorBase().GetName()
+		RavenNative.Log("Revived by follower " + name, 1)
+		GetUpWithHelp(savior, name + " got you back on your feet")
+	ElseIf choice == 5
+		RavenNative.Log("Followers won the fight", 1)
+		GetUpWithHelp(None, "Your companions won the fight")
 	ElseIf choice == 99
 		ExitDowned(False)
 		RavenNative.Notify("You got back up", "")
@@ -158,6 +207,101 @@ Event OnEnterBleedout()
 		DoRespawn(dest)
 	EndIf
 EndEvent
+
+Function GetUpWithHelp(Actor akHelper, String asTitle)
+	Actor player = Game.GetPlayer()
+	If akHelper
+		akHelper.SetLookAt(player)
+	EndIf
+	ExitDowned(False)
+	Float target = player.GetBaseActorValue("Health") * RavenNative.GetFloat("fReviveHealth") / 100.0
+	Float now = player.GetActorValue("Health")
+	If target > now
+		player.RestoreActorValue("Health", target - now)
+	EndIf
+	iToll += 1
+	RavenNative.Notify(asTitle, "Raven's Toll " + iToll + " / " + RavenNative.GetInt("iTollLimit"))
+	RavenNative.Log("Raven's Toll is now " + iToll, 1)
+	If akHelper
+		Utility.Wait(1.5)
+		akHelper.ClearLookAt()
+	EndIf
+EndFunction
+
+; Sends the nearest followers running to the player. Returns True if at least one was sent.
+Bool Function StartRescue(Actor[] akOut)
+	Actor[] found = RavenNative.FindRescuers(RavenNative.GetFloat("fRescueDistance"), RavenNative.GetInt("iRescueMax"))
+	If !RescueQuest || found.Length == 0
+		RavenNative.Log("Rescue: no follower close enough", 1)
+		Return False
+	EndIf
+	Int i = 0
+	String names = ""
+	While i < found.Length && i < 3
+		akOut[i] = found[i]
+		(RescueQuest.GetAlias(i) as ReferenceAlias).ForceRefTo(found[i])
+		found[i].StopCombat()
+		found[i].EvaluatePackage()
+		names += found[i].GetLeveledActorBase().GetName() + " "
+		i += 1
+	EndWhile
+	RavenNative.Log("Rescue: " + i + " follower(s) running: " + names, 1)
+	Return True
+EndFunction
+
+; The first rescuer within reach of the player, or None. Keeps the others on their way.
+Actor Function CheckRescuers(Actor[] akRescuers, Actor akPlayer, Int aiTick)
+	Float reach = 200.0
+	Int i = 0
+	While i < akRescuers.Length
+		Actor a = akRescuers[i]
+		If a && !a.IsDead() && !a.IsBleedingOut()
+			If a.GetDistance(akPlayer) <= reach
+				Return a
+			EndIf
+			If a.IsInCombat()
+				a.StopCombat()
+			EndIf
+			If aiTick % 8 == 0
+				a.EvaluatePackage()
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+	Return None
+EndFunction
+
+Function ClearRescue(Actor[] akRescuers)
+	Int i = 0
+	While i < akRescuers.Length
+		(RescueQuest.GetAlias(i) as ReferenceAlias).Clear()
+		If akRescuers[i]
+			akRescuers[i].EvaluatePackage()
+		EndIf
+		i += 1
+	EndWhile
+EndFunction
+
+; Downed music, vanilla: 1 = MUSSpecialDeath (the death sting), 2 = MUSDread.
+Function StartDownedMusic()
+	Int choice = RavenNative.GetInt("iDownedMusic")
+	kDownedMusic = None
+	If choice == 1
+		kDownedMusic = Game.GetFormFromFile(0x00013686, "Skyrim.esm") as MusicType
+	ElseIf choice == 2
+		kDownedMusic = Game.GetFormFromFile(0x0004DA92, "Skyrim.esm") as MusicType
+	EndIf
+	If kDownedMusic
+		kDownedMusic.Add()
+	EndIf
+EndFunction
+
+Function StopDownedMusic()
+	If kDownedMusic
+		kDownedMusic.Remove()
+		kDownedMusic = None
+	EndIf
+EndFunction
 
 Int Function PickDestination()
 	Int primary = RavenNative.GetInt("iRespawnDestination")
@@ -216,6 +360,7 @@ Function DoRespawn(Int aiDest)
 		fadeHold.PopTo(fadeBack)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
+	iToll = 0
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
 EndFunction
 

@@ -133,6 +133,9 @@ namespace Raven::ConfigMenu
 			if (Settings::GetBool("bTimerEnabled")) {
 				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s", "How long the downed screen waits before respawning you.");
 			}
+			static const char* const kMusic[] = { "None", "Death sting (MUSSpecialDeath)", "Dread (MUSDread)" };
+			ComboSetting("Music when you fall", "iDownedMusic", kMusic, 3,
+				"Vanilla music played while you are down. The death sting is short; Dread keeps playing until you get up.");
 
 			ImGuiMCP::SeparatorText("Keys");
 			CheckboxSetting("Use keys on the downed screen", "bHotkeysEnabled",
@@ -153,6 +156,47 @@ namespace Raven::ConfigMenu
 			if (Settings::GetBool("bNotifications")) {
 				SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "How long each notification stays on screen.");
 			}
+			SaveButton();
+		}
+
+		void IntSliderSetting(const char* a_label, const char* a_key, int a_min, int a_max, const char* a_tip)
+		{
+			Label(a_label, a_tip);
+			int v = Settings::GetInt(a_key);
+			const std::string id = std::string("##") + a_key;
+			ImGuiMCP::SetNextItemWidth(-1.0f);
+			if (ImGuiMCP::SliderInt(id.c_str(), &v, a_min, a_max)) {
+				Settings::Set(a_key, v);
+			}
+			Tip(a_tip);
+		}
+
+		void __stdcall RenderFollowers()
+		{
+			ImGuiMCP::SeparatorText("Raven's Toll");
+			IntSliderSetting("Get-ups before a respawn", "iTollLimit", 1, 10,
+				"Each time followers get you up adds 1 to Raven's Toll. At the limit they cannot help anymore and you have to respawn. Respawning resets it.");
+
+			ImGuiMCP::SeparatorText("Companions win the fight");
+			CheckboxSetting("Get up when your companions win", "bFollowersWin",
+				"If a follower is still standing and no enemy nearby is fighting, you get back up. Adds 1 to Raven's Toll.");
+			if (Settings::GetBool("bFollowersWin")) {
+				SliderSetting("Fight area", "fFightOverRadius", 1000.0f, 8000.0f, "%.0f units",
+					"Enemies farther than this do not count. About 70 units per meter.");
+			}
+
+			ImGuiMCP::SeparatorText("Followers run to you");
+			CheckboxSetting("Followers run to get you up", "bFollowerRescue",
+				"When you fall, the nearest followers drop what they are doing and run to you. The first to arrive gets you up. Adds 1 to Raven's Toll.");
+			if (Settings::GetBool("bFollowerRescue")) {
+				IntSliderSetting("How many followers come", "iRescueMax", 1, 3, "The nearest ones are sent.");
+				SliderSetting("Farthest follower that comes", "fRescueDistance", 1000.0f, 12000.0f, "%.0f units",
+					"Followers farther than this stay where they are. About 70 units per meter.");
+			}
+
+			ImGuiMCP::SeparatorText("Getting up");
+			SliderSetting("Health when helped up", "fReviveHealth", 10.0f, 100.0f, "%.0f%%",
+				"Share of your health you get back when followers get you up.");
 			SaveButton();
 		}
 
@@ -229,6 +273,7 @@ namespace Raven::ConfigMenu
 		}
 		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
+		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
 		SKSEMenuFramework::AddInputEvent(OnInput);

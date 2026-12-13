@@ -24,3 +24,9 @@ Function SetDestinationLabel(Int aiIndex, String asLabel) global native
 
 ; Requests made from the SKSE menu debug page: 0 none, 1 simulate a fall, 2 clear saved destinations
 Int Function ConsumeDebugRequest() global native
+
+; Nearest player teammates that can run over (NPCs, alive, not bleeding out, not summons), nearest first.
+Actor[] Function FindRescuers(Float afMaxDistance, Int aiMaxCount) global native
+
+; True when a teammate is still standing within afRadius and no hostile actor there is in combat.
+Bool Function IsFightOver(Float afRadius) global native

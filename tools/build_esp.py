@@ -13,9 +13,11 @@ def grup(label, recs):
 def obj(formid, alias=-1): return struct.pack('<Hhi', 0, alias, formid)  # VMAD object, format 2
 
 QUEST = 0x01000800  # own records use master index 1 (one master)
+RESCUE_QUEST = 0x01000801
+RESCUE_PACK = 0x01000802
 
 # Alias script with two object properties
-props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B)]
+props = [('LocTypeInn', 0x0001CB87), ('XMarker', 0x0000003B), ('RescueQuest', RESCUE_QUEST)]
 alias_script = wstr('RavenPlayerAlias') + b'\x00' + struct.pack('<H', len(props))
 for name, fid in props:
     alias_script += wstr(name) + b'\x01\x01' + obj(fid)
@@ -40,9 +42,47 @@ qsubs = [
     sub('VTCK', struct.pack('<I', 0)),
     sub('ALED', b''),
 ]
-body = grup('QUST', [rec('QUST', QUEST, qsubs)])
+# Followers who run to the downed player. Up to 3 actors are forced into these aliases; each alias
+# carries a run-to-the-player package that ignores combat. Priority 120 beats follower frameworks.
+rsubs = [
+    sub('EDID', z('RavenRescueQuest')),
+    sub('FULL', z('Raven - Follower Rescue')),
+    sub('DNAM', struct.pack('<HBBII', 0x0011, 120, 0xff, 0, 0)),
+    sub('NEXT', b''),
+    sub('ANAM', struct.pack('<I', 3)),
+]
+for i in range(3):
+    rsubs += [
+        sub('ALST', struct.pack('<I', i)),
+        sub('ALID', z(f'Rescuer{i + 1}')),
+        sub('FNAM', struct.pack('<I', 0x0202)),   # optional, allow reserved
+        sub('ALPC', struct.pack('<I', RESCUE_PACK)),
+        sub('VTCK', struct.pack('<I', 0)),
+        sub('ALED', b''),
+    ]
+
+# Travel package (template Travel 0x16FAA): run to within 96 units of the player, ignoring combat.
+psubs = [
+    sub('EDID', z('RavenRescueRunToPlayer')),
+    sub('PKDT', bytes.fromhex('000090081200020000000000')),   # flags (ignore combat...), type package template, run
+    sub('PSDT', bytes.fromhex('ffff00ffff00000000000000')),   # any time
+    sub('QNAM', struct.pack('<I', RESCUE_QUEST)),
+    sub('PKCU', struct.pack('<III', 3, 0x00016FAA, 3)),
+    sub('ANAM', z('Location')),
+    sub('PLDT', struct.pack('<iIi', 0, 0x14, 96)),            # near reference: PlayerRef, radius 96
+    sub('ANAM', z('Bool')), sub('CNAM', b'\x00'),
+    sub('ANAM', z('Bool')), sub('CNAM', b'\x00'),
+    sub('UNAM', b'\x00'), sub('UNAM', b'\x02'), sub('UNAM', b'\x04'),
+    sub('XNAM', b'\x03'),
+    sub('POBA', b''), sub('INAM', struct.pack('<I', 0)), sub('PDTO', bytes(8)),
+    sub('POEA', b''), sub('INAM', struct.pack('<I', 0)), sub('PDTO', bytes(8)),
+    sub('POCA', b''), sub('INAM', struct.pack('<I', 0)), sub('PDTO', bytes(8)),
+]
+
+body = grup('QUST', [rec('QUST', QUEST, qsubs), rec('QUST', RESCUE_QUEST, rsubs)])
+body += grup('PACK', [rec('PACK', RESCUE_PACK, psubs)])
 tes4 = rec('TES4', 0, [
-    sub('HEDR', struct.pack('<fII', 1.71, 1, 0x801)),
+    sub('HEDR', struct.pack('<fII', 1.71, 3, 0x803)),
     sub('CNAM', z('Mognatti')),
     sub('SNAM', z('Raven - A Death Overhaul')),
     sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),

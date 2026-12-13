@@ -17,6 +17,14 @@ namespace Raven::Settings
 			{ "bClearInjuries", 1 },
 			{ "fSafeSpotInterval", 10 },
 			{ "bNotifications", 1 },
+			{ "iDownedMusic", 1 },          // 0 none, 1 MUSSpecialDeath, 2 MUSDread
+			{ "iTollLimit", 3 },
+			{ "bFollowersWin", 1 },
+			{ "fFightOverRadius", 4000 },
+			{ "bFollowerRescue", 1 },
+			{ "iRescueMax", 3 },
+			{ "fRescueDistance", 6000 },
+			{ "fReviveHealth", 40 },
 			{ "fNotificationSeconds", 5 },
 			{ "bHotkeysEnabled", 1 },
 			{ "iKeyForgottenDeath", 0x02 },  // DirectInput codes: 1

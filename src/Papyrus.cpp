@@ -1,6 +1,7 @@
 #include "Papyrus.h"
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
+#include "Followers.h"
 #include "Log.h"
 #include "Notify.h"
 #include "Settings.h"
@@ -38,6 +39,13 @@ namespace Raven::Papyrus
 			Notify::Send(a_title.c_str(), a_text.c_str());
 		}
 
+		std::vector<RE::Actor*> FindRescuers(RE::StaticFunctionTag*, float a_maxDistance, std::int32_t a_maxCount)
+		{
+			return Followers::FindRescuers(a_maxDistance, a_maxCount);
+		}
+
+		bool IsFightOver(RE::StaticFunctionTag*, float a_radius) { return Followers::IsFightOver(a_radius); }
+
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
 	}
 
@@ -52,6 +60,8 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("PollDownedChoice"sv, kClass, PollDownedChoice, true);
 		a_vm->RegisterFunction("SetDestinationLabel"sv, kClass, SetDestinationLabel, true);
 		a_vm->RegisterFunction("Notify"sv, kClass, PapyrusNotify, true);
+		a_vm->RegisterFunction("FindRescuers"sv, kClass, FindRescuers);
+		a_vm->RegisterFunction("IsFightOver"sv, kClass, IsFightOver);
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
 		Log::Info("Papyrus functions registered");
 		return true;
