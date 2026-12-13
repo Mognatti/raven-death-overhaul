@@ -248,6 +248,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 		waited += 1
 	EndWhile
 	RavenNative.EndBleedoutCamera()
+	RavenNative.RefreshHands()
 	RavenNative.Log("Got up: health " + player.GetActorValue("Health") + " (" + (player.GetActorValuePercentage("Health") * 100.0) as Int + "%), still bleeding out: " + player.IsBleedingOut(), 1)
 	Int toll = TollGlobal.GetValueInt() + 1
 	TollGlobal.SetValue(toll)
@@ -399,6 +400,7 @@ Function DoRespawn(Int aiDest)
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
 	TollGlobal.SetValue(0)
 	RavenNative.EndBleedoutCamera()
+	RavenNative.RefreshHands()
 	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
 EndFunction
 

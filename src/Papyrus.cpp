@@ -2,6 +2,7 @@
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "Followers.h"
+#include "Hands.h"
 #include "Log.h"
 #include "Notify.h"
 #include "Settings.h"
@@ -48,6 +49,7 @@ namespace Raven::Papyrus
 
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
 		void EndBleedoutCamera(RE::StaticFunctionTag*) { DownedMenu::EndBleedoutCamera(); }
+		void RefreshHands(RE::StaticFunctionTag*) { Hands::Refresh(); }
 	}
 
 	bool Register(RE::BSScript::IVirtualMachine* a_vm)
@@ -65,6 +67,7 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("IsFightOver"sv, kClass, IsFightOver);
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
 		a_vm->RegisterFunction("EndBleedoutCamera"sv, kClass, EndBleedoutCamera);
+		a_vm->RegisterFunction("RefreshHands"sv, kClass, RefreshHands);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

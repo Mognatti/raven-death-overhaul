@@ -32,3 +32,6 @@ Bool Function IsFightOver(Float afRadius) global native
 
 Function EndBleedoutCamera() global native
 {After getting up: stops the bleedout camera's heartbeat and leaves that camera if the game kept it.}
+
+Function RefreshHands() global native
+{Unequips and re-equips the weapons in the player's hands, so a staff can attack again after getting up.}
