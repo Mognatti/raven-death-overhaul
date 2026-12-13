@@ -74,6 +74,23 @@ namespace Raven::DownedMenu
 
 		/// @brief Switches from the bleedout camera to third person for free look.
 		/// The bleedout camera follows the downed animation and ignores yaw and free rotation.
+		/// @brief Stops the bleedout camera's looping sound (the heartbeat). The state starts a new one each time it is
+		/// entered and keeps only the newest handle, so a sound left playing when the camera leaves that state loops
+		/// on with nothing to stop it. Main thread only.
+		bool StopBleedoutSound()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (!camera) {
+				return false;
+			}
+			auto* bleedout = static_cast<RE::BleedoutCameraState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get());
+			if (!bleedout || !bleedout->activeSound.IsPlaying()) {
+				return false;
+			}
+			bleedout->activeSound.FadeOutAndRelease(300);
+			return true;
+		}
+
 		void StartLookCamera()
 		{
 			auto* camera = RE::PlayerCamera::GetSingleton();
@@ -83,11 +100,12 @@ namespace Raven::DownedMenu
 				return;
 			}
 			g_thirdFreeWas = third->freeRotationEnabled;
+			const bool stopped = StopBleedoutSound();
 			camera->SetState(third);
 			third->freeRotationEnabled = true;
 			third->freeRotation = { 0.0f, 0.0f };
 			g_switched = true;
-			Log::Debug("Look camera: third person (state now " + std::to_string(CurrentCameraStateIndex()) + ")");
+			Log::Debug("Look camera: third person (state now " + std::to_string(CurrentCameraStateIndex()) + ", heartbeat " + (stopped ? "stopped" : "not playing") + ")");
 		}
 
 		void StopLookCamera()
@@ -420,11 +438,7 @@ namespace Raven::DownedMenu
 		if (!camera) {
 			return;
 		}
-		auto* bleedout = static_cast<RE::BleedoutCameraState*>(camera->GetRuntimeData().cameraStates[RE::CameraStates::kBleedout].get());
-		const bool playing = bleedout && bleedout->activeSound.IsPlaying();
-		if (playing) {
-			bleedout->activeSound.FadeOutAndRelease(500);
-		}
+		const bool playing = StopBleedoutSound();
 		const int  state = CurrentCameraStateIndex();
 		auto*      player = RE::PlayerCharacter::GetSingleton();
 		const bool stuck = state == RE::CameraStates::kBleedout && player && !player->AsActorState()->IsBleedingOut();
