@@ -25,6 +25,8 @@ namespace Raven::DownedMenu
 		MENU_WINDOW       g_window = nullptr;
 		bool              g_looking = false;  // look key held: cursor released so the camera moves
 
+		void LogLook(bool a_looking);
+
 		void SetLooking(bool a_looking)
 		{
 			{
@@ -35,7 +37,7 @@ namespace Raven::DownedMenu
 				g_looking = a_looking;
 			}
 			PrismaView::SetLooking(a_looking);
-			Log::Debug(a_looking ? "Looking around" : "Back to the downed screen");
+			LogLook(a_looking);
 		}
 
 		bool IsLooking()
@@ -46,12 +48,42 @@ namespace Raven::DownedMenu
 
 		// The player's bleedout camera is a scripted orbit that ignores look input, so while the look key
 		// is held the mouse turns its yaw and pitch here.
+		// Diagnostics for the look key (logged at debug level when it is released)
+		int   g_lookMouseEvents = 0;
+		int   g_lookSteered = 0;
+		float g_lookYawStart = 0.0f;
+
+		int CurrentCameraStateIndex()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (!camera) {
+				return -1;
+			}
+			for (int i = 0; i < RE::CameraStates::kTotal; ++i) {
+				if (camera->currentState == camera->GetRuntimeData().cameraStates[i]) {
+					return i;
+				}
+			}
+			return -2;
+		}
+
+		RE::BleedoutCameraState* BleedoutState()
+		{
+			auto* camera = RE::PlayerCamera::GetSingleton();
+			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
+				return nullptr;
+			}
+			return static_cast<RE::BleedoutCameraState*>(camera->currentState.get());
+		}
+
 		void SteerBleedoutCamera(std::int32_t a_dx, std::int32_t a_dy)
 		{
+			++g_lookMouseEvents;
 			auto* camera = RE::PlayerCamera::GetSingleton();
 			if (!camera || !camera->IsCurrentState(RE::CameraStates::kBleedout, RE::CameraStates::kBleedout)) {
 				return;
 			}
+			++g_lookSteered;
 			auto* state = static_cast<RE::BleedoutCameraState*>(camera->currentState.get());
 			if (!state) {
 				return;
@@ -60,6 +92,23 @@ namespace Raven::DownedMenu
 			state->yaw += static_cast<float>(a_dx) * k;
 			const float sign = Settings::GetBool("bLookInvertY") ? -1.0f : 1.0f;
 			state->pitch = std::clamp(state->pitch + sign * static_cast<float>(a_dy) * k, -1.2f, 1.2f);
+		}
+
+		void LogLook(bool a_looking)
+		{
+			auto* bleedout = BleedoutState();
+			const float yaw = bleedout ? bleedout->yaw : 0.0f;
+			if (a_looking) {
+				g_lookMouseEvents = 0;
+				g_lookSteered = 0;
+				g_lookYawStart = yaw;
+				Log::Debug("Looking around (camera state " + std::to_string(CurrentCameraStateIndex()) + ", bleedout state " +
+						   (bleedout ? "yes" : "no") + ")");
+			} else {
+				Log::Debug("Back to the downed screen (mouse events " + std::to_string(g_lookMouseEvents) + ", steered " +
+						   std::to_string(g_lookSteered) + ", yaw " + std::to_string(g_lookYawStart) + " -> " + std::to_string(yaw) +
+						   ", camera state " + std::to_string(CurrentCameraStateIndex()) + ")");
+			}
 		}
 
 		class LookKeySink final : public RE::BSTEventSink<RE::InputEvent*>
