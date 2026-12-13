@@ -223,11 +223,27 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 		akHelper.SetLookAt(player)
 	EndIf
 	ExitDowned(False)
-	Float target = player.GetBaseActorValue("Health") * RavenNative.GetFloat("fReviveHealth") / 100.0
-	Float now = player.GetActorValue("Health")
-	If target > now
-		player.RestoreActorValue("Health", target - now)
+	; Health back to fReviveHealth % of the current maximum (buffs and debuffs included), never
+	; less than 25%: under 20% the game keeps its low-health heartbeat going.
+	Float share = RavenNative.GetFloat("fReviveHealth") / 100.0
+	If share < 0.25
+		share = 0.25
 	EndIf
+	Float now = player.GetActorValue("Health")
+	Float pct = player.GetActorValuePercentage("Health")
+	Float most = player.GetBaseActorValue("Health")
+	If pct > 0.01 && now > 0.0
+		most = now / pct
+	EndIf
+	If most * share > now
+		player.RestoreActorValue("Health", most * share - now)
+	EndIf
+	Int waited = 0
+	While player.IsBleedingOut() && waited < 30
+		Utility.Wait(0.1)
+		waited += 1
+	EndWhile
+	RavenNative.Log("Got up: health " + player.GetActorValue("Health") + " (" + (player.GetActorValuePercentage("Health") * 100.0) as Int + "%), still bleeding out: " + player.IsBleedingOut(), 1)
 	Int toll = TollGlobal.GetValueInt() + 1
 	TollGlobal.SetValue(toll)
 	RavenNative.Notify(asTitle, "Raven's Toll " + toll + " / " + RavenNative.GetInt("iTollLimit"))
