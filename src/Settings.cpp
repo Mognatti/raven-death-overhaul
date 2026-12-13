@@ -16,6 +16,7 @@ namespace Raven::Settings
 			{ "bRestoreNeeds", 1 },
 			{ "bClearInjuries", 1 },
 			{ "fSafeSpotInterval", 10 },
+			{ "bHotkeysEnabled", 1 },
 			{ "iKeyForgottenDeath", 0x02 },  // DirectInput codes: 1
 			{ "iKeyRespawn", 0x03 },         // 2
 			{ "iKeyPayThePrice", 0x04 },     // 3

@@ -1,4 +1,5 @@
 #include "DownedMenu.h"
+#include "Keys.h"
 #include "Log.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
@@ -27,6 +28,14 @@ namespace Raven::DownedMenu
 			if (g_choice.compare_exchange_strong(expected, a_choice)) {
 				Log::Info(std::string("Downed menu choice: ") + a_why);
 			}
+		}
+
+		std::string KeyHint(const char* a_key)
+		{
+			if (!Settings::GetBool("bHotkeysEnabled") || Settings::GetInt(a_key) <= 0) {
+				return "";
+			}
+			return "  [" + Keys::Name(Settings::GetInt(a_key)) + "]";
 		}
 
 		void __stdcall Render()
@@ -65,17 +74,17 @@ namespace Raven::DownedMenu
 
 			const ImGuiMCP::ImVec2 size{ 320.0f, 64.0f };
 
-			const std::string fdLabel = "Use Forgotten Death  [1]\n" + std::to_string(g_forgottenDeaths) + " left##RavenFD";
+			const std::string fdLabel = "Use Forgotten Death" + KeyHint("iKeyForgottenDeath") + "\n" + std::to_string(g_forgottenDeaths) + " left##RavenFD";
 			ImGuiMCP::BeginDisabled(!g_canUseFD);
 			const bool fdPressed = ImGuiMCP::Button(fdLabel.c_str(), size);
 			ImGuiMCP::EndDisabled();
 
-			const std::string respawnLabel = "Respawn  [2]\n" + g_respawnLabel + "##RavenRespawn";
+			const std::string respawnLabel = "Respawn" + KeyHint("iKeyRespawn") + "\n" + g_respawnLabel + "##RavenRespawn";
 			const bool        respawnPressed = ImGuiMCP::Button(respawnLabel.c_str(), size);
 
 			bool payPressed = false;
 			if (g_showPay) {
-				const std::string payLabel = "Respawn here and pay the price  [3]\n" + g_payLabel + "##RavenPay";
+				const std::string payLabel = "Respawn here and pay the price" + KeyHint("iKeyPayThePrice") + "\n" + g_payLabel + "##RavenPay";
 				payPressed = ImGuiMCP::Button(payLabel.c_str(), size);
 			}
 			const bool canFD = g_canUseFD;
@@ -98,6 +107,9 @@ namespace Raven::DownedMenu
 			}
 			auto* button = a_event->AsButtonEvent();
 			if (!button || !button->IsDown()) {
+				return false;
+			}
+			if (!Settings::GetBool("bHotkeysEnabled")) {
 				return false;
 			}
 			std::unique_lock lock(g_lock);

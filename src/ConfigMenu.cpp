@@ -1,5 +1,6 @@
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
+#include "Keys.h"
 #include "Log.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
@@ -12,6 +13,46 @@ namespace Raven::ConfigMenu
 		std::string      g_labels[4];
 		std::atomic<int> g_debugRequest{ 0 };
 		std::string      g_status;
+		std::string      g_capturing;  // setting key waiting for a key press, empty when idle
+
+		void KeySetting(const char* a_label, const char* a_key)
+		{
+			ImGuiMCP::PushID(a_key);
+			const int  code = Settings::GetInt(a_key);
+			const bool waiting = g_capturing == a_key;
+			const std::string button = waiting ? std::string("Press a key... (Esc cancels)") : Keys::Name(code);
+			if (ImGuiMCP::Button(button.c_str(), ImGuiMCP::ImVec2{ 220.0f, 0.0f })) {
+				g_capturing = a_key;
+			}
+			ImGuiMCP::SameLine();
+			if (ImGuiMCP::Button("Clear")) {
+				Settings::Set(a_key, 0);
+				if (waiting) {
+					g_capturing.clear();
+				}
+			}
+			ImGuiMCP::SameLine();
+			ImGuiMCP::Text("%s", a_label);
+			ImGuiMCP::PopID();
+		}
+
+		bool __stdcall OnInput(RE::InputEvent* a_event)
+		{
+			if (g_capturing.empty() || !a_event || a_event->GetDevice() != RE::INPUT_DEVICE::kKeyboard) {
+				return false;
+			}
+			auto* button = a_event->AsButtonEvent();
+			if (!button || !button->IsDown()) {
+				return false;
+			}
+			const auto code = static_cast<int>(button->GetIDCode());
+			if (code != 0x01) {
+				Settings::Set(g_capturing, code);
+				Log::Info("Key for " + g_capturing + " set to " + Keys::Name(code));
+			}
+			g_capturing.clear();
+			return true;
+		}
 
 		void CheckboxSetting(const char* a_label, const char* a_key)
 		{
@@ -51,7 +92,14 @@ namespace Raven::ConfigMenu
 			if (Settings::GetBool("bTimerEnabled")) {
 				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s");
 			}
-			ImGuiMCP::TextDisabled("Keys: 1 Use Forgotten Death, 2 Respawn, 3 Pay the price.");
+			ImGuiMCP::SeparatorText("Downed menu keys");
+			ImGuiMCP::TextDisabled("The buttons on screen always work. Keys are an extra shortcut.");
+			CheckboxSetting("Use keys in the downed menu", "bHotkeysEnabled");
+			if (Settings::GetBool("bHotkeysEnabled")) {
+				KeySetting("Use Forgotten Death", "iKeyForgottenDeath");
+				KeySetting("Respawn", "iKeyRespawn");
+				KeySetting("Respawn here and pay the price", "iKeyPayThePrice");
+			}
 			SaveButton();
 		}
 
@@ -128,6 +176,7 @@ namespace Raven::ConfigMenu
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
+		SKSEMenuFramework::AddInputEvent(OnInput);
 		Log::Info("Settings menu registered");
 	}
 
