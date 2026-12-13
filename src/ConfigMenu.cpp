@@ -286,7 +286,9 @@ namespace Raven::ConfigMenu
 			for (const auto& line : Log::Recent()) {
 				ImGuiMCP::TextUnformatted(line.c_str());
 			}
-			ImGuiMCP::SetScrollHereY(1.0f);
+			if (ImGuiMCP::GetScrollY() >= ImGuiMCP::GetScrollMaxY() - 1.0f) {
+				ImGuiMCP::SetScrollHereY(1.0f);  ///< follows new lines only while already at the bottom
+			}
 			ImGuiMCP::EndChild();
 			SaveButton();
 		}
