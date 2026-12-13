@@ -1,6 +1,8 @@
 #include "Hands.h"
 #include "Log.h"
 
+#undef GetObject
+
 namespace Raven::Hands
 {
 	void Refresh()
