@@ -246,7 +246,7 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::SeparatorText("Wounds");
 			static const char* const kWounds[] = { "Off", "On (Blade and Blunt's injuries take over)", "On, also with Blade and Blunt" };
 			ComboSetting("Raven's wounds", "iTollWounds", kWounds, 3,
-				"Each point of Raven's Toll weighs on you like an injury: minor, then major, then critical at the limit (lower maximum Health). It heals as the Toll eases, with rest or an offering to a temple priest. With Blade and Blunt active, Raven turns its wounds off so Blade and Blunt's own injuries keep working, unless you pick the last option.");
+				"Each point of Raven's Toll weighs on you like an injury: minor, then major, then critical at the limit (lower maximum Health). It heals as the Toll eases: rest, an offering to a temple priest, or a Forgotten Death drunk while standing (one step down). With Blade and Blunt active, Raven turns its wounds off so Blade and Blunt's own injuries keep working, unless you pick the last option.");
 			if (Settings::GetInt("iTollWounds") != 0) {
 				if (Settings::GetInt("iTollWounds") == 1 && Patches::PluginLoaded("BladeAndBlunt.esp")) {
 					ImGuiMCP::TextDisabled("Blade and Blunt is active: its injuries are used and Raven's wounds are off.");

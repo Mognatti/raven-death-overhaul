@@ -20,8 +20,8 @@ Framework).
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
 - **Wounds**: the Toll weighs on you like an injury: a minor wound (-10% maximum Health), a major one
-  (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, or an offering to a
-  temple priest.
+  (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, an offering to a
+  temple priest, or a Forgotten Death drunk while standing (one step down).
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
