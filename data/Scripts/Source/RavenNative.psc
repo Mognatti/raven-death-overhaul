@@ -15,8 +15,8 @@ Function HideDownedMenu() global native
 Int Function PollDownedChoice() global native
 {-1 nothing yet, 0 Use Forgotten Death, 1 Respawn, 2 timer ran out, 3 Respawn here and pay the price.}
 
-Function Notify(String asTitle, String asText = "") global native
-{Prisma UI toast, or the vanilla corner message without Prisma UI. asText may be empty.}
+Function Notify(String asTitle, String asText = "", String asKind = "") global native
+{Prisma UI toast, or the vanilla corner message without Prisma UI. asText may be empty. asKind (getup, respawn, toll, saved0..saved3, debt, vengeance) lets the Notifications settings filter it; messages wait while the sleep or level up menu is open.}
 
 Function SetDestinationLabel(Int aiIndex, String asLabel) global native
 {aiIndex: 0 last bed, 1 last location, 2 last inn, 3 where you fell.}
@@ -44,3 +44,6 @@ Int Function CountItems(ObjectReference akContainer) global native
 
 Bool Function IsMenuOpen(String asMenu) global native
 {True while the named menu (ContainerMenu, InventoryMenu...) is open.}
+
+Float Function GetMaxHealth(Actor akActor) global native
+{Maximum Health with every bonus (level ups, race, fortify effects, debuffs), also while at 0 or below.}

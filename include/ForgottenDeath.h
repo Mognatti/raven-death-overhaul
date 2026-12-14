@@ -10,10 +10,9 @@ namespace Raven::ForgottenDeath
 		int         carried;
 	};
 
-	/// @brief Lists the recipe's stations. The cooking pot recipe is on CraftingCookpot in Raven.esp itself, because
-	/// Hearthcooking reads the cooking recipes at data load, possibly before this runs. The Campfire recipe is pointed
-	/// here at _Camp_CraftingSurvival (Campfire's Create Item menu) when Campfire is installed; otherwise it keeps
-	/// RavenNoBench and stays hidden.
+	/// @brief Lists the recipe's stations for the menu. The cooking pot recipe is on CraftingCookpot in Raven.esp
+	/// itself, because Hearthcooking reads the cooking recipes at data load. The Campfire recipe comes with the
+	/// FOMOD's Campfire patch (Raven - Campfire.esp).
 	void SetUpRecipes();
 
 	/// @brief Forgotten Deaths in the player's inventory.

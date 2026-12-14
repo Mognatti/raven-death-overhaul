@@ -36,9 +36,9 @@ namespace Raven::Papyrus
 			ConfigMenu::SetDestinationLabel(a_index, a_label.c_str());
 		}
 
-		void PapyrusNotify(RE::StaticFunctionTag*, RE::BSFixedString a_title, RE::BSFixedString a_text)
+		void PapyrusNotify(RE::StaticFunctionTag*, RE::BSFixedString a_title, RE::BSFixedString a_text, RE::BSFixedString a_kind)
 		{
-			Notify::Send(a_title.c_str(), a_text.c_str());
+			Notify::Send(a_title.c_str(), a_text.c_str(), a_kind.c_str());
 		}
 
 		std::vector<RE::Actor*> FindRescuers(RE::StaticFunctionTag*, float a_maxDistance, std::int32_t a_maxCount)
@@ -58,6 +58,11 @@ namespace Raven::Papyrus
 		}
 
 		std::int32_t CountItems(RE::StaticFunctionTag*, RE::TESObjectREFR* a_container) { return Backpack::CountItems(a_container); }
+
+		float GetMaxHealth(RE::StaticFunctionTag*, RE::Actor* a_actor)
+		{
+			return a_actor ? a_actor->GetActorValueMax(RE::ActorValue::kHealth) : 0.0f;
+		}
 
 		bool IsMenuOpen(RE::StaticFunctionTag*, RE::BSFixedString a_menu)
 		{
@@ -85,6 +90,7 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("FillBackpack"sv, kClass, FillBackpack);
 		a_vm->RegisterFunction("CountItems"sv, kClass, CountItems);
 		a_vm->RegisterFunction("IsMenuOpen"sv, kClass, IsMenuOpen, true);
+		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

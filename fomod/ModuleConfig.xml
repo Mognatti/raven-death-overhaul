@@ -57,6 +57,31 @@
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
+						<plugin name="Campfire">
+							<description>Adds the Forgotten Death recipe to Campfire's "Create Item" power (Survival crafting). Installs Raven - Campfire.esp, which needs Campfire.esm. Selected by itself when Campfire is active.</description>
+							<files>
+								<folder source="campfire" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="Campfire.esm" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="Campfire.esm" state="Missing" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
 						<plugin name="Ultimate Animated Potions NG">
 							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. Without that mod these files do nothing, so leaving it on does no harm. Selected by itself when the installer can see the mod.</description>
 							<conditionFlags>

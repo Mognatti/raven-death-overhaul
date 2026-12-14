@@ -136,6 +136,7 @@ jobs:
           Copy-Item -Recurse "optional/Forgotten Death 4K PBR" "$out/pbr"
           Copy-Item -Recurse "optional/Forgotten Death - Dynamic Bottle Liquids patch" "$out/dbl"
           Copy-Item -Recurse "optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch" "$out/dbl-pbr"
+          Copy-Item -Recurse "optional/Campfire patch" "$out/campfire"
           foreach ($pair in @(@("core", "uap"), @("pbr", "uap-pbr"), @("dbl", "uap-dbl"), @("dbl-pbr", "uap-dbl-pbr"))) {
             New-Item -ItemType Directory -Force -Path "$out/$($pair[1])/meshes" | Out-Null
             Move-Item "$out/$($pair[0])/meshes/AnimObjects" "$out/$($pair[1])/meshes/AnimObjects"

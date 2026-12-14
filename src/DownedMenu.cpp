@@ -393,6 +393,22 @@ namespace Raven::DownedMenu
 	{
 		{
 			std::lock_guard lock(g_lock);
+			if (g_visible) {
+				const bool same = g_forgottenDeaths == a_forgottenDeaths && g_canUseFD == a_canUseForgottenDeath &&
+				                  g_respawnLabel == a_respawnLabel && g_showPay == a_showPay && g_payLabel == a_payLabel;
+				if (!same) {
+					g_forgottenDeaths = a_forgottenDeaths;
+					g_canUseFD = a_canUseForgottenDeath;
+					g_respawnLabel = std::move(a_respawnLabel);
+					g_showPay = a_showPay;
+					g_payLabel = std::move(a_payLabel);
+					if (PrismaView::Available()) {
+						PrismaView::Update(ScreenJson());
+					}
+					Log::Info("Downed menu refreshed by the script");
+				}
+				return;
+			}
 			g_forgottenDeaths = a_forgottenDeaths;
 			g_canUseFD = a_canUseForgottenDeath;
 			g_respawnLabel = std::move(a_respawnLabel);

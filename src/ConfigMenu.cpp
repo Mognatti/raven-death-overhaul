@@ -176,11 +176,30 @@ namespace Raven::ConfigMenu
 			if (Settings::GetBool("bBackpack")) {
 				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of the gold you carry that goes into the satchel.");
 			}
+			SaveButton();
+		}
 
+		void __stdcall RenderNotifications()
+		{
 			ImGuiMCP::SeparatorText("Notifications");
 			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");
-			if (Settings::GetBool("bNotifications")) {
-				SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "How long each notification stays on screen.");
+			if (!Settings::GetBool("bNotifications")) {
+				SaveButton();
+				return;
+			}
+			SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "How long each notification stays on screen.");
+			ImGuiMCP::TextWrapped("Messages wait while the sleep, level up or stats menu is open, and show once it closes.");
+
+			ImGuiMCP::SeparatorText("What to show");
+			CheckboxSetting("Getting up and respawning", "bNotifyGetUp", "Who or what got you up, the Toll after it, and where the Raven carried you.");
+			CheckboxSetting("Raven's Toll easing", "bNotifyToll", "The Toll going down while you sleep, as time passes or with a Forgotten Death.");
+			static const char* const kSaved[] = { "Never", "Only the place you respawn at", "Every place" };
+			ComboSetting("Respawn point saved", "iNotifySaved", kSaved, 3,
+				"\"Only the place you respawn at\" follows Respawn > Respawn at: with Last location chosen, each new location is announced and new beds or inns are not; with Last bed, the bed is announced when you wake up.");
+			CheckboxSetting("Debt", "bNotifyDebt", "What you owe after paying the price, payments and the debt being cleared.");
+			CheckboxSetting("Vengeance", "bNotifyVengeance", "Killing the enemy who brought you down.");
+			if (ImGuiMCP::Button("Test notification")) {
+				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
 			SaveButton();
 		}
@@ -413,6 +432,7 @@ namespace Raven::ConfigMenu
 		SKSEMenuFramework::AddSectionItem("Pay the price", RenderPayThePrice);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
+		SKSEMenuFramework::AddSectionItem("Notifications", RenderNotifications);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
 		SKSEMenuFramework::AddInputEvent(OnInput);
 		Log::Info("Settings menu registered");
@@ -425,6 +445,15 @@ namespace Raven::ConfigMenu
 		}
 		std::lock_guard lock(g_lock);
 		g_labels[a_index] = std::move(a_label);
+	}
+
+	std::string DestinationLabel(int a_index)
+	{
+		if (a_index < 0 || a_index > 3) {
+			return {};
+		}
+		std::lock_guard lock(g_lock);
+		return g_labels[a_index];
 	}
 
 	int ConsumeDebugRequest()

@@ -1,9 +1,41 @@
 #pragma once
 
-namespace Raven::Notify
+namespace Raven
 {
-	/// @brief Shows a Prisma UI toast, or the vanilla corner message without Prisma UI.
-	/// @param a_title Main line.
-	/// @param a_text Smaller line under it; may be empty.
-	void Send(const std::string& a_title, const std::string& a_text);
+	/// @brief Raven's toasts: a Prisma UI notification, or the vanilla corner message without Prisma UI.
+	///
+	/// Each message has a kind that the Notifications settings can turn off. While the sleep, level up or stats
+	/// menu (or a loading screen) is up, messages wait and show once it closes.
+	class Notify final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+	public:
+		/// @brief Starts listening for menus closing, to show the messages that waited.
+		static void Register();
+
+		/// @param a_title Main line.
+		/// @param a_text Smaller line under it; may be empty.
+		/// @param a_kind getup, respawn, toll, saved0..saved3 (respawn destination index), debt, vengeance; empty
+		/// for messages that are always shown.
+		static void Send(const std::string& a_title, const std::string& a_text, const std::string& a_kind = "");
+
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
+
+	private:
+		struct Message
+		{
+			std::string title;
+			std::string text;
+		};
+
+		/// @brief Whether the settings let this kind through.
+		static bool Allowed(const std::string& a_kind);
+
+		/// @brief A menu that would hide the toast or that the player is busy with is open.
+		static bool Blocked();
+
+		static void Show(const Message& a_message);
+
+		static inline std::mutex           s_lock;
+		static inline std::vector<Message> s_waiting;
+	};
 }

@@ -8,41 +8,9 @@ namespace Raven::ForgottenDeath
 		constexpr auto kPlugin = "Raven.esp"sv;
 		constexpr RE::FormID kItem = 0x807;
 		constexpr RE::FormID kRecipeCookpot = 0x808;
-		constexpr RE::FormID kRecipeCampfire = 0x809;
+		constexpr auto kCampfirePatch = "Raven - Campfire.esp"sv;
 
 		std::vector<std::string> g_stations;
-
-		RE::BGSKeyword* FindKeyword(std::string_view a_editorID)
-		{
-			auto* data = RE::TESDataHandler::GetSingleton();
-			if (!data) {
-				return nullptr;
-			}
-			for (auto* keyword : data->GetFormArray<RE::BGSKeyword>()) {
-				if (keyword && a_editorID == keyword->GetFormEditorID()) {
-					return keyword;
-				}
-			}
-			return nullptr;
-		}
-
-		void Attach(RE::FormID a_recipe, std::string_view a_keyword, std::string a_station)
-		{
-			auto* data = RE::TESDataHandler::GetSingleton();
-			auto* recipe = data ? data->LookupForm<RE::BGSConstructibleObject>(a_recipe, kPlugin) : nullptr;
-			auto* keyword = FindKeyword(a_keyword);
-			if (!recipe) {
-				Log::Error("Forgotten Death recipe " + std::to_string(a_recipe) + " not found in Raven.esp");
-				return;
-			}
-			if (!keyword) {
-				Log::Info("Forgotten Death: no " + std::string(a_keyword) + " keyword, so no recipe at the " + a_station);
-				return;
-			}
-			recipe->benchKeyword = keyword;
-			g_stations.push_back(std::move(a_station));
-			Log::Info("Forgotten Death: recipe added to the " + g_stations.back());
-		}
 
 		RE::TESBoundObject* Item()
 		{
@@ -66,7 +34,11 @@ namespace Raven::ForgottenDeath
 	{
 		g_stations.clear();
 		g_stations.emplace_back("cooking pot");
-		Attach(kRecipeCampfire, "_Camp_CraftingSurvival", "Campfire Create Item menu");
+		auto* data = RE::TESDataHandler::GetSingleton();
+		if (data && (data->LookupLoadedLightModByName(kCampfirePatch) || data->LookupLoadedModByName(kCampfirePatch))) {
+			g_stations.emplace_back("Campfire Create Item menu");
+		}
+		Log::Info("Forgotten Death: recipe at the " + g_stations.back());
 	}
 
 	int Carried() { return Count(Item()); }

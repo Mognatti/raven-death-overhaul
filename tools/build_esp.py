@@ -30,7 +30,6 @@ class FormIds:
     FORGOTTEN_DEATH = 0x01000807
     RECIPE_COOKPOT = 0x01000808
     """On CraftingCookpot from the start, so mods that list cooking recipes at data load (Hearthcooking) see it."""
-    RECIPE_CAMPFIRE = 0x01000809
     SHAKEN_STAMINA = 0x0100080A
     """Shaken's shown effect: lower maximum Stamina."""
     SHAKEN_STAMINA_RATE = 0x0100080B
@@ -74,9 +73,21 @@ class FormIds:
     REVIVE_LINES = (0x01000824, 0x01000825, 0x01000826, 0x01000827)
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
-    LOC_TYPE_TEMPLE = 0x0001CD56
     CLASS_PRIEST = 0x00013276
-    JOB_PRIEST_FACTION = 0x0005159A
+    CLASS_CHILD = 0x00013279
+    GREYBEARD_FACTION = 0x0002C6C8
+    PRIEST_FACTIONS = (
+        0x0005159A,  # JobPriestFaction
+        0x000C139A,  # FalkreathHouseofArkayFaction (Runil, whose class is a Conjuration trainer)
+        0x000656EA,  # MarkarthTempleofDibellaFaction
+        0x000F122C,  # MarkarthHallofDeadFaction
+        0x000A2526,  # RiftenTempleofMaraFaction
+        0x000C13FD,  # SolitudeTempleoftheDivinesFaction
+        0x000ECC44,  # WhiterunTempleofKynarethFaction
+        0x00045F66,  # WindhelmHallOfTheDeadFaction
+        0x00045F61,  # WindhelmPriestsFaction
+    )
+    """Temple factions read from Skyrim.esm: several priests (Runil, Danica, Hamal) do not have the Priest class."""
     GOLD = 0x0000000F
     CRAFTING_COOKPOT = 0x000A5CB3
     """CraftingCookpot, the vanilla cooking pot's keyword."""
@@ -177,7 +188,6 @@ class RavenPlugin(Writer):
     FUNCTION_GET_IS_CLASS = 68
     FUNCTION_GET_IN_FACTION = 71
     FUNCTION_GET_GLOBAL_VALUE = 74
-    FUNCTION_LOCATION_HAS_KEYWORD = 562
     OPERATOR_EQUAL = 0 << 5
     OPERATOR_GREATER = 2 << 5
     OPERATOR_GREATER_OR_EQUAL = 3 << 5
@@ -191,7 +201,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 40, 0x828)),
+            sub('HEDR', struct.pack('<fII', 1.71, 39, 0x828)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -459,12 +469,18 @@ class RavenPlugin(Writer):
                         struct.pack('<HHIIIIi', function, 0, param1, param2, run_on, reference, -1))
 
     def priest_conditions(self):
-        """The speaker is in a temple location and is a priest: LocTypeTemple AND (class Priest OR JobPriestFaction)."""
-        return [
-            self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_LOCATION_HAS_KEYWORD, FormIds.LOC_TYPE_TEMPLE),
+        """The speaker serves a temple, wherever they stand (priests also walk the town):
+        not a child AND not a Greybeard AND (class Priest OR one of the temple factions)."""
+        conds = [
+            self.ctda(self.OPERATOR_EQUAL, 0.0, self.FUNCTION_GET_IS_CLASS, FormIds.CLASS_CHILD),
+            self.ctda(self.OPERATOR_EQUAL, 0.0, self.FUNCTION_GET_IN_FACTION, FormIds.GREYBEARD_FACTION),
             self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_GET_IS_CLASS, FormIds.CLASS_PRIEST, flags=self.CONDITION_OR),
-            self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_GET_IN_FACTION, FormIds.JOB_PRIEST_FACTION),
         ]
+        last = len(FormIds.PRIEST_FACTIONS) - 1
+        for i, faction in enumerate(FormIds.PRIEST_FACTIONS):
+            conds.append(self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_GET_IN_FACTION, faction,
+                                   flags=0 if i == last else self.CONDITION_OR))
+        return conds
 
     def global_is(self, operator, global_id, value):
         """GetGlobalValue global_id <operator> value."""
@@ -598,8 +614,7 @@ class RavenPlugin(Writer):
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()])
         body += group('CONT', [self.backpack()])
         body += group('ALCH', [self.forgotten_death()])
-        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
-                               self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
+        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT)])
         body += group('LVLI', self.loot_lists())
         branches, topics = self.priest_topics()
         body += group('DIAL', [topics, self.revive_topic()])
@@ -609,8 +624,43 @@ class RavenPlugin(Writer):
         return self.header() + body
 
 
+class CampfirePatch(Writer):
+    """Raven - Campfire.esp (ESL): the Forgotten Death recipe in Campfire's "Create Item" menu.
+
+    Masters: Skyrim.esm (00), Raven.esp (01), Campfire.esm (02). _Camp_CraftingSurvival is Campfire.esm's own
+    KYWD 0x019831 (read from github.com/chesko256/Campfire); the recipe needs no other Campfire record.
+    """
+
+    RAVEN = 0x01000000
+    CAMP_CRAFTING_SURVIVAL = 0x02019831
+    RECIPE = 0x03000800
+
+    def build(self):
+        """The whole patch."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        header = self.record('TES4', 0, [
+            sub('HEDR', struct.pack('<fII', 1.71, 1, 0x801)),
+            sub('CNAM', z('Mognatti')),
+            sub('SNAM', z('Raven - A Death Overhaul: Forgotten Death recipe for Campfire')),
+            sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
+            sub('MAST', z('Raven.esp')), sub('DATA', struct.pack('<Q', 0)),
+            sub('MAST', z('Campfire.esm')), sub('DATA', struct.pack('<Q', 0)),
+        ], flags=0x200)
+        items = RavenPlugin.RECIPE_ITEMS
+        recipe = self.record('COBJ', self.RECIPE, [
+            sub('EDID', z('RavenRecipeForgottenDeathCampfire')), sub('COCT', u32(len(items))),
+            *[sub('CNTO', struct.pack('<II', item, count)) for item, count in items],
+            sub('CNAM', u32(FormIds.FORGOTTEN_DEATH)), sub('BNAM', u32(self.CAMP_CRAFTING_SURVIVAL)),
+            sub('NAM1', struct.pack('<H', 1)),
+        ])
+        return header + self.group('COBJ', [recipe])
+
+
 if __name__ == '__main__':
-    out = pathlib.Path(__file__).resolve().parent.parent / 'data' / 'Raven.esp'
-    data = RavenPlugin().build()
-    out.write_bytes(data)
-    print('wrote', out, len(data), 'bytes')
+    root = pathlib.Path(__file__).resolve().parent.parent
+    for plugin, out in ((RavenPlugin(), root / 'data' / 'Raven.esp'),
+                        (CampfirePatch(), root / 'optional' / 'Campfire patch' / 'Raven - Campfire.esp')):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        data = plugin.build()
+        out.write_bytes(data)
+        print('wrote', out, len(data), 'bytes')

@@ -61,8 +61,38 @@ Event OnPlayerLoadGame()
 	Setup()
 EndEvent
 
+Function FillProperties()
+{Properties added after a save started RavenQuest stay empty in that save, so they are looked up in Raven.esp.}
+	If !ShakenSpell
+		ShakenSpell = Game.GetFormFromFile(0x0000080C, "Raven.esp") as Spell
+	EndIf
+	If !DebtGlobal
+		DebtGlobal = Game.GetFormFromFile(0x00000810, "Raven.esp") as GlobalVariable
+	EndIf
+	If !TollPriceGlobal
+		TollPriceGlobal = Game.GetFormFromFile(0x00000811, "Raven.esp") as GlobalVariable
+	EndIf
+	If !PriceSpell
+		PriceSpell = Game.GetFormFromFile(0x00000813, "Raven.esp") as Spell
+	EndIf
+	If !BackpackBase
+		BackpackBase = Game.GetFormFromFile(0x0000081E, "Raven.esp") as Container
+	EndIf
+	If !BackpackQuest
+		BackpackQuest = Game.GetFormFromFile(0x0000081F, "Raven.esp") as Quest
+	EndIf
+	If !VengeanceSpell
+		VengeanceSpell = Game.GetFormFromFile(0x00000822, "Raven.esp") as Spell
+	EndIf
+	If !ReviveTopic
+		ReviveTopic = Game.GetFormFromFile(0x00000823, "Raven.esp") as Topic
+	EndIf
+	RavenNative.Log("Properties: Shaken " + (ShakenSpell != None) + ", price " + (PriceSpell != None) + ", debt " + (DebtGlobal != None) + ", backpack " + (BackpackQuest != None) + ", vengeance " + (VengeanceSpell != None) + ", lines " + (ReviveTopic != None), 0)
+EndFunction
+
 Function Setup()
 	Actor player = Game.GetPlayer()
+	FillProperties()
 	If bSettingUp
 		Return
 	EndIf
@@ -109,10 +139,11 @@ Event OnSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime)
 	HasMarker[0] = True
 	UpdateLabel(0)
 	RavenNative.Log("Saved last bed: " + LabelFor(0), 1)
-	NotifySaved(0)
 EndEvent
 
 Event OnSleepStop(Bool abInterrupted)
+{The bed is announced on waking, not when sleep starts; the plugin holds it until a level up menu closes.}
+	NotifySaved(0)
 	If fSleepStartedAt > 0.0 && RavenNative.GetInt("iTollDecayMode") == 1
 		EaseTollOverTime((Utility.GetCurrentGameTime() - fSleepStartedAt) * 24.0, "while you slept")
 	EndIf
@@ -125,13 +156,13 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 		If toll <= 0
 			Game.GetPlayer().AddItem(ForgottenDeath, 1, True)
 			RavenNative.Log("Drank a Forgotten Death with no Toll: given back", 1)
-			RavenNative.Notify("The Raven takes nothing", "Your Toll is already clear. The Forgotten Death is kept.")
+			RavenNative.Notify("The Raven takes nothing", "Your Toll is already clear. The Forgotten Death is kept.", "toll")
 			Return
 		EndIf
 		toll -= 1
 		TollGlobal.SetValue(toll)
 		RavenNative.Log("Drank a Forgotten Death: Raven's Toll is now " + toll, 1)
-		RavenNative.Notify("The Raven's Toll eases", TollText(toll))
+		RavenNative.Notify("The Raven's Toll eases", TollText(toll), "toll")
 	EndIf
 EndEvent
 
@@ -319,7 +350,7 @@ Event OnEnterBleedout()
 		GetUpWithHelp(None, "Your companions won the fight")
 	ElseIf choice == 99
 		ExitDowned(False)
-		RavenNative.Notify("You got back up", "")
+		RavenNative.Notify("You got back up", "", "getup")
 	Else
 		RavenNative.Log("Choice " + choice + " is not available yet in this version; respawning", 2)
 		DoRespawn(dest)
@@ -353,11 +384,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 		share = 0.25
 	EndIf
 	Float now = player.GetActorValue("Health")
-	Float pct = player.GetActorValuePercentage("Health")
-	Float most = player.GetBaseActorValue("Health")
-	If pct > 0.01 && now > 0.0
-		most = now / pct
-	EndIf
+	Float most = RavenNative.GetMaxHealth(player)
 	Float target = most * share
 	If target > now
 		player.RestoreActorValue("Health", target - now)
@@ -376,7 +403,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	Int toll = TollGlobal.GetValueInt() + 1
 	TollGlobal.SetValue(toll)
 	fTollDecayHoursBanked = 0.0
-	RavenNative.Notify(asTitle, TollText(toll))
+	RavenNative.Notify(asTitle, TollText(toll), "getup")
 	RavenNative.Log("Raven's Toll is now " + toll, 1)
 	ApplyShaken()
 	If akHelper
@@ -528,7 +555,7 @@ Function DoRespawn(Int aiDest)
 	fTollDecayHoursBanked = 0.0
 	RavenNative.EndBleedoutCamera()
 	RavenNative.RefreshHands()
-	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest))
+	RavenNative.Notify("The Raven carried you back", LabelFor(aiDest), "respawn")
 	ApplyShaken()
 EndFunction
 
@@ -635,13 +662,13 @@ Function EaseTollOverTime(Float afHours, String asHow)
 	If eased > 0
 		TollGlobal.SetValue(toll)
 		RavenNative.Log("Raven's Toll eased by " + eased + " " + asHow + "; now " + toll, 1)
-		RavenNative.Notify("The Raven's Toll eases", TollText(toll))
+		RavenNative.Notify("The Raven's Toll eases", TollText(toll), "toll")
 	EndIf
 EndFunction
 
 Function NotifySaved(Int aiIndex)
 {Shows that a respawn destination was saved. The last location is saved every few seconds, so it is announced only when its place differs from the one already saved.}
-	RavenNative.Notify("Respawn point saved", LabelFor(aiIndex))
+	RavenNative.Notify("Respawn point saved", LabelFor(aiIndex), "saved" + aiIndex)
 EndFunction
 
 String Function LabelFor(Int aiIndex)
@@ -712,7 +739,7 @@ Function PayThePrice(Int aiPrice)
 	RavenNative.Log("Paid the price: " + aiPrice + " gold added, debt now " + debt, 1)
 	ApplyPrice()
 	GetUpWithHelp(None, "The Raven will collect its price")
-	RavenNative.Notify("You owe Death " + debt + " gold", "Pay it in the Raven menu or to a temple priest")
+	RavenNative.Notify("You owe Death " + debt + " gold", "Pay it in the Raven menu or to a temple priest", "debt")
 EndFunction
 
 Function ApplyPrice()
@@ -745,7 +772,7 @@ Function CheckPrice()
 		If player.HasSpell(PriceSpell)
 			player.RemoveSpell(PriceSpell)
 			RavenNative.Log("Debt paid: Health penalty removed", 1)
-			RavenNative.Notify("The Raven's price is paid", "Your strength returns")
+			RavenNative.Notify("The Raven's price is paid", "Your strength returns", "debt")
 		EndIf
 	ElseIf !player.HasSpell(PriceSpell) || player.GetBaseActorValue("Health") != fPricedHealthBase
 		ApplyPrice()
@@ -762,14 +789,14 @@ Function PayDebtFromMenu()
 		pay = debt
 	EndIf
 	If pay <= 0
-		RavenNative.Notify("Nothing paid", "No debt or no gold")
+		RavenNative.Notify("Nothing paid", "No debt or no gold", "debt")
 		Return
 	EndIf
 	player.RemoveItem(gold, pay)
 	DebtGlobal.SetValue(debt - pay)
 	RavenNative.Log("Paid " + pay + " gold of the debt from the menu; " + (debt - pay) + " left", 1)
 	If debt - pay > 0
-		RavenNative.Notify("Paid " + pay + " gold", "You still owe " + (debt - pay))
+		RavenNative.Notify("Paid " + pay + " gold", "You still owe " + (debt - pay), "debt")
 	EndIf
 	CheckPrice()
 EndFunction
@@ -808,7 +835,7 @@ Function CheckVengeance()
 	EndIf
 	String name = foe.GetLeveledActorBase().GetName()
 	RavenNative.Log("Vengeance on " + name + ": " + reward + " gold", 1)
-	RavenNative.Notify("Vengeance", name + " paid for it. " + reward + " gold")
+	RavenNative.Notify("Vengeance", name + " paid for it. " + reward + " gold", "vengeance")
 EndFunction
 
 Function DropBackpack()

@@ -10,6 +10,8 @@ namespace Raven::PrismaView
 	bool Init(ChooseCallback a_onChoose);
 	bool Available();
 	void Show(const std::string& a_json);
+	/// @brief Replaces the options of the open screen without restarting its timer or animations.
+	void Update(const std::string& a_json);
 	void Hide();
 
 	/// @brief Releases the cursor so the camera can move (true), or takes it back (false).

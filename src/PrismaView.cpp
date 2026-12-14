@@ -67,6 +67,14 @@ namespace Raven::PrismaView
 		g_api->Focus(g_view, false);
 	}
 
+	void Update(const std::string& a_json)
+	{
+		if (!g_api) {
+			return;
+		}
+		g_api->InteropCall(g_view, "ravenUpdate", a_json.c_str());
+	}
+
 	void Hide()
 	{
 		if (!g_api) {

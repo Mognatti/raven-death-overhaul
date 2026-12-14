@@ -445,6 +445,22 @@
 		readyTimer = setTimeout(() => root.classList.add("ready"), data.revealDelayMs || 1500);
 	};
 
+	// Called from the plugin when the script refreshes an open screen: new options, same timer and selection.
+	window.ravenUpdate = function (json) {
+		let data;
+		try {
+			data = JSON.parse(json);
+		} catch (err) {
+			console.error("ravenUpdate: bad JSON " + err);
+			return;
+		}
+		const current = options[selected] ? options[selected].id : null;
+		options = Array.isArray(data.options) ? data.options : [];
+		const keep = options.findIndex(o => o.id === current && o.enabled);
+		selected = keep >= 0 ? keep : Math.max(0, options.findIndex(o => o.enabled));
+		render();
+	};
+
 	window.ravenHide = function () {
 		open = false;
 		clearTimeout(readyTimer);
