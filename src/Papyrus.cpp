@@ -6,6 +6,7 @@
 #include "Hands.h"
 #include "Log.h"
 #include "Notify.h"
+#include "Patches.h"
 #include "Settings.h"
 
 namespace Raven::Papyrus
@@ -64,6 +65,10 @@ namespace Raven::Papyrus
 			return a_actor ? a_actor->GetActorValueMax(RE::ActorValue::kHealth) : 0.0f;
 		}
 
+		void SetBackpack(RE::StaticFunctionTag*, RE::TESObjectREFR* a_backpack) { Backpack::SetCurrent(a_backpack); }
+
+		bool HasPatch(RE::StaticFunctionTag*, RE::BSFixedString a_id) { return Patches::Has(a_id.c_str()); }
+
 		bool IsMenuOpen(RE::StaticFunctionTag*, RE::BSFixedString a_menu)
 		{
 			auto* ui = RE::UI::GetSingleton();
@@ -91,6 +96,8 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("CountItems"sv, kClass, CountItems);
 		a_vm->RegisterFunction("IsMenuOpen"sv, kClass, IsMenuOpen, true);
 		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
+		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
+		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

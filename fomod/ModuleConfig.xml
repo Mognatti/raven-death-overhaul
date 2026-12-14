@@ -57,6 +57,56 @@
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
+						<plugin name="Blade and Blunt">
+							<description>Removes Blade and Blunt's injuries when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when BladeAndBlunt.esp is active.</description>
+							<files>
+								<folder source="bnb" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="BladeAndBlunt.esp" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="BladeAndBlunt.esp" state="Missing" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Survival Mode Improved">
+							<description>Fills hunger, cold and fatigue back up when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when SurvivalModeImproved.esp is active.</description>
+							<files>
+								<folder source="smi" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SurvivalModeImproved.esp" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SurvivalModeImproved.esp" state="Missing" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
 						<plugin name="Campfire">
 							<description>Adds the Forgotten Death recipe to Campfire's "Create Item" power (Survival crafting). Installs Raven - Campfire.esp, which needs Campfire.esm. Selected by itself when Campfire is active.</description>
 							<files>

@@ -112,6 +112,7 @@ Function Setup()
 		EndIf
 		i += 1
 	EndWhile
+	RavenNative.SetBackpack(kBackpack)
 	If bDowned && !player.IsBleedingOut()
 		RavenNative.Log("Loaded a save with a stale downed state; cleaning up", 2)
 		ExitDowned(False)
@@ -192,6 +193,8 @@ Event OnUpdate()
 		RavenNative.Log("Debug: saved destinations cleared", 1)
 	ElseIf request == 3
 		PayDebtFromMenu()
+	ElseIf request >= 10
+		Cheat(request)
 	EndIf
 
 	CheckTimeDecay()
@@ -537,14 +540,11 @@ Function DoRespawn(Int aiDest)
 		player.MoveTo(Markers[aiDest])
 	EndIf
 
-	If RavenNative.GetBool("bRestoreNeeds")
-		SurvivalModeImprovedApi.RestoreHungerLevel(100000.0)
-		SurvivalModeImprovedApi.RestoreColdLevel(100000.0)
-		SurvivalModeImprovedApi.RestoreExhaustionLevel(100000.0)
-		RavenNative.Log("Needs restored (Survival Mode Improved)", 0)
+	If RavenNative.GetBool("bRestoreNeeds") && RavenNative.HasPatch("smi")
+		RavenPatchSMI.RestoreNeeds()
 	EndIf
-	If RavenNative.GetBool("bClearInjuries")
-		ClearInjuries(player)
+	If RavenNative.GetBool("bClearInjuries") && RavenNative.HasPatch("bnb")
+		RavenPatchBnB.ClearInjuries(player)
 	EndIf
 
 	Utility.Wait(1.0)
@@ -585,24 +585,6 @@ Function CheckShaken()
 		fShakenUntil = 0.0
 		RavenNative.Log("Shaken wore off", 1)
 	EndIf
-EndFunction
-
-Function ClearInjuries(Actor akPlayer)
-	Int[] ids = new Int[3]
-	ids[0] = 0x84A
-	ids[1] = 0x84B
-	ids[2] = 0x84D
-	Int i = 0
-	Int removed = 0
-	While i < 3
-		Spell injury = Game.GetFormFromFile(ids[i], "BladeAndBlunt.esp") as Spell
-		If injury && akPlayer.HasSpell(injury)
-			akPlayer.RemoveSpell(injury)
-			removed += 1
-		EndIf
-		i += 1
-	EndWhile
-	RavenNative.Log("Blade and Blunt injuries removed: " + removed, 1)
 EndFunction
 
 Function ExitDowned(Bool abFullRestore)
@@ -848,6 +830,7 @@ Function DropBackpack()
 	If kBackpack
 		kBackpack.Delete()
 		kBackpack = None
+		RavenNative.SetBackpack(None)
 		RavenNative.Log("Backpack: the older satchel is lost", 1)
 	EndIf
 	ObjectReference bag = player.PlaceAtMe(BackpackBase, 1, True, False)
@@ -858,6 +841,7 @@ Function DropBackpack()
 		Return
 	EndIf
 	kBackpack = bag
+	RavenNative.SetBackpack(bag)
 	If BackpackQuest.IsRunning()
 		BackpackQuest.Stop()
 		Utility.Wait(0.1)
@@ -880,5 +864,46 @@ Function CheckBackpack()
 	BackpackQuest.Stop()
 	kBackpack.Delete()
 	kBackpack = None
+	RavenNative.SetBackpack(None)
 	RavenNative.Log("Backpack: recovered", 1)
+EndFunction
+
+Function Cheat(Int aiRequest)
+{Runs a button from the Cheats page of the menu: 10 satchel back, 11 Toll to 0, 12 debt forgiven, 13 Shaken removed, 14 Vengeance given, 15 one Forgotten Death given.}
+	Actor player = Game.GetPlayer()
+	If aiRequest == 10
+		If kBackpack
+			kBackpack.RemoveAllItems(player, True, True)
+			RavenNative.Log("Cheat: satchel items taken back", 1)
+			CheckBackpack()
+		EndIf
+	ElseIf aiRequest == 11
+		TollGlobal.SetValue(0)
+		fTollDecayHoursBanked = 0.0
+		RavenNative.Log("Cheat: Toll cleared", 1)
+		RavenNative.Notify("The Raven looks away", TollText(0), "toll")
+	ElseIf aiRequest == 12
+		If DebtGlobal
+			DebtGlobal.SetValue(0)
+			RavenNative.Log("Cheat: debt forgiven", 1)
+			CheckPrice()
+		EndIf
+	ElseIf aiRequest == 13
+		If ShakenSpell && player.HasSpell(ShakenSpell)
+			player.RemoveSpell(ShakenSpell)
+			fShakenUntil = 0.0
+			RavenNative.Log("Cheat: Shaken removed", 1)
+		EndIf
+	ElseIf aiRequest == 14
+		If VengeanceSpell
+			fVengeanceUntil = Utility.GetCurrentGameTime() + RavenNative.GetFloat("fVengeanceHours") / 24.0
+			If !player.HasSpell(VengeanceSpell)
+				player.AddSpell(VengeanceSpell, False)
+			EndIf
+			RavenNative.Log("Cheat: Vengeance given", 1)
+		EndIf
+	ElseIf aiRequest == 15
+		player.AddItem(ForgottenDeath, 1)
+		RavenNative.Log("Cheat: Forgotten Death given", 1)
+	EndIf
 EndFunction

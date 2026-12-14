@@ -61,4 +61,55 @@ namespace Raven
 		}
 		return total;
 	}
+
+	void Backpack::SetCurrent(RE::TESObjectREFR* a_backpack)
+	{
+		std::lock_guard lock(s_lock);
+		s_current = a_backpack ? a_backpack->CreateRefHandle() : RE::ObjectRefHandle{};
+		s_contents.clear();
+		s_refreshed = {};
+	}
+
+	bool Backpack::HasCurrent()
+	{
+		std::lock_guard lock(s_lock);
+		return static_cast<bool>(s_current);
+	}
+
+	void Backpack::Refresh()
+	{
+		RE::ObjectRefHandle handle;
+		{
+			std::lock_guard lock(s_lock);
+			handle = s_current;
+		}
+		std::vector<Item> items;
+		if (const auto ref = handle.get()) {
+			for (const auto& [object, data] : ref->GetInventory()) {
+				if (object && data.first > 0) {
+					const char* name = object->GetName();
+					items.push_back({ name && *name ? name : std::format("{:08X}", object->GetFormID()), data.first });
+				}
+			}
+			std::ranges::sort(items, {}, &Item::name);
+		}
+		std::lock_guard lock(s_lock);
+		s_contents = std::move(items);
+		s_refreshed = std::chrono::steady_clock::now();
+		s_refreshing = false;
+	}
+
+	std::vector<Backpack::Item> Backpack::Contents()
+	{
+		const auto now = std::chrono::steady_clock::now();
+		std::lock_guard lock(s_lock);
+		if (now - s_refreshed > std::chrono::seconds(1) && !s_refreshing.exchange(true)) {
+			if (auto* tasks = SKSE::GetTaskInterface()) {
+				tasks->AddTask([] { Refresh(); });
+			} else {
+				s_refreshing = false;
+			}
+		}
+		return s_contents;
+	}
 }

@@ -1,10 +1,12 @@
 #include "ConfigMenu.h"
+#include "Backpack.h"
 #include "DownedMenu.h"
 #include "Keys.h"
 #include "ForgottenDeath.h"
 #include "Loot.h"
 #include "Log.h"
 #include "Notify.h"
+#include "Patches.h"
 #include "Settings.h"
 #include "SKSEMenuFramework.h"
 #include "Toll.h"
@@ -17,6 +19,7 @@ namespace Raven::ConfigMenu
 		std::string      g_labels[4];
 		std::atomic<int> g_debugRequest{ 0 };
 		std::string      g_status;
+		std::string      g_cheatStatus;  ///< Last cheat asked for, shown on the Cheats page.
 		std::string      g_capturing;  ///< Setting waiting for a key press; empty when idle.
 
 		/// @brief Hover tooltip for the last widget.
@@ -352,6 +355,69 @@ namespace Raven::ConfigMenu
 			SaveButton();
 		}
 
+		/// @brief A checkbox that works through a FOMOD patch. Without the patch only a note says how to get it.
+		void PatchSetting(const char* a_patch, const char* a_label, const char* a_key, const char* a_tip)
+		{
+			if (Patches::Has(a_patch)) {
+				CheckboxSetting(a_label, a_key, a_tip);
+			} else {
+				const auto name = Patches::Name(a_patch);
+				ImGuiMCP::TextDisabled("%s: needs %.*s and the Raven patch for it (FOMOD, Compatibility page).", a_label,
+					static_cast<int>(name.size()), name.data());
+			}
+		}
+
+		/// @brief A cheat button: queues a_request for the player script, which runs it once the menu is closed.
+		void CheatButton(const char* a_label, int a_request, const char* a_tip)
+		{
+			if (ImGuiMCP::Button(a_label)) {
+				g_debugRequest = a_request;
+				g_cheatStatus = std::string(a_label) + ": done within 2 s after you close the menu.";
+				Log::Info(std::string("Cheat requested from the menu: ") + a_label);
+			}
+			Tip(a_tip);
+		}
+
+		void __stdcall RenderCheats()
+		{
+			ImGuiMCP::TextWrapped("For testing the mod, or for when you just want it. Each button runs right after you close this menu.");
+
+			ImGuiMCP::SeparatorText("Your satchel");
+			if (Backpack::HasCurrent()) {
+				const auto items = Backpack::Contents();
+				ImGuiMCP::BeginChild("RavenSatchel", ImGuiMCP::ImVec2{ 0.0f, 180.0f }, ImGuiMCP::ImGuiChildFlags_Border);
+				if (items.empty()) {
+					ImGuiMCP::TextDisabled("Reading the satchel...");
+				}
+				for (const auto& item : items) {
+					ImGuiMCP::BulletText("%s x %d", item.name.c_str(), item.count);
+				}
+				ImGuiMCP::EndChild();
+				CheatButton("Get it all back", 10, "Moves everything from the satchel to you and ends its quest.");
+			} else {
+				ImGuiMCP::TextDisabled("No satchel is waiting where you fell.");
+			}
+
+			ImGuiMCP::SeparatorText("Raven's Toll and debt");
+			if (Toll::Available()) {
+				ImGuiMCP::Text("Toll: %d / %d    Debt: %d gold", Toll::Current(), Toll::Limit(), Toll::Debt());
+			}
+			CheatButton("Clear the Toll", 11, "Sets Raven's Toll to 0, for free.");
+			ImGuiMCP::SameLine();
+			CheatButton("Forgive the debt", 12, "Sets the debt to 0 and lifts the Health penalty.");
+
+			ImGuiMCP::SeparatorText("Effects and items");
+			CheatButton("Remove Shaken", 13, "Takes Shaken away now.");
+			ImGuiMCP::SameLine();
+			CheatButton("Gain Vengeance", 14, "Gives you Vengeance for the usual time (fVengeanceHours), with no gold.");
+			ImGuiMCP::SameLine();
+			CheatButton("Give a Forgotten Death", 15, "Adds one Forgotten Death to your inventory.");
+
+			if (!g_cheatStatus.empty()) {
+				ImGuiMCP::TextDisabled("%s", g_cheatStatus.c_str());
+			}
+		}
+
 		void __stdcall RenderRespawn()
 		{
 			static const char* const kItems[] = { "Last bed", "Last location", "Last inn", "Where you fell" };
@@ -364,8 +430,8 @@ namespace Raven::ConfigMenu
 				"How often your position is saved as \"Last location\" while you are out of combat.");
 
 			ImGuiMCP::SeparatorText("On respawn");
-			CheckboxSetting("Reset hunger, cold and fatigue", "bRestoreNeeds", "Needs Survival Mode Improved. Does nothing without it.");
-			CheckboxSetting("Remove Blade and Blunt injuries", "bClearInjuries", "Needs Blade and Blunt. Does nothing without it.");
+			PatchSetting("smi", "Reset hunger, cold and fatigue", "bRestoreNeeds", "Fills your needs back up when you respawn.");
+			PatchSetting("bnb", "Remove Blade and Blunt injuries", "bClearInjuries", "Takes away Blade and Blunt's injuries when you respawn.");
 
 			ImGuiMCP::SeparatorText("Saved places");
 			{
@@ -433,6 +499,7 @@ namespace Raven::ConfigMenu
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Notifications", RenderNotifications);
+		SKSEMenuFramework::AddSectionItem("Cheats", RenderCheats);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);
 		SKSEMenuFramework::AddInputEvent(OnInput);
 		Log::Info("Settings menu registered");

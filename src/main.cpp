@@ -4,6 +4,7 @@
 #include "ForgottenDeath.h"
 #include "Log.h"
 #include "Notify.h"
+#include "Patches.h"
 #include "Loot.h"
 #include "Papyrus.h"
 #include "Settings.h"
@@ -18,6 +19,7 @@ namespace
 			Raven::DownedMenu::Register();
 			Raven::ForgottenDeath::SetUpRecipes();
 			Raven::Loot::Distribute();
+			Raven::Patches::Detect();
 			Raven::EarlyFall::Register();
 			Raven::Notify::Register();
 			Raven::Log::Info("Data loaded");

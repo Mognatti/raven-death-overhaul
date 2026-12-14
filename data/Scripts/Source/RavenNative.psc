@@ -47,3 +47,9 @@ Bool Function IsMenuOpen(String asMenu) global native
 
 Float Function GetMaxHealth(Actor akActor) global native
 {Maximum Health with every bonus (level ups, race, fortify effects, debuffs), also while at 0 or below.}
+
+Function SetBackpack(ObjectReference akBackpack) global native
+{Tells the plugin which satchel holds the items left on the last respawn (None when there is none), for the cheats menu.}
+
+Bool Function HasPatch(String asId) global native
+{True when the FOMOD patch asId (smi, bnb) is installed and the mod it patches is loaded.}

@@ -14,8 +14,33 @@ namespace Raven
 		/// @brief All items in a_container, kinds added up.
 		static int CountItems(RE::TESObjectREFR* a_container);
 
+		/// @brief One kind of item in the satchel, for the cheats menu.
+		struct Item
+		{
+			std::string name;
+			int         count;
+		};
+
+		/// @brief Remembers the satchel left on the last respawn; null when there is none.
+		static void SetCurrent(RE::TESObjectREFR* a_backpack);
+
+		/// @brief Whether a satchel is waiting where the player fell.
+		static bool HasCurrent();
+
+		/// @brief What the satchel holds. Read on the game thread about once a second and cached for the menu.
+		static std::vector<Item> Contents();
+
 	private:
 		/// @brief Whether an inventory entry must stay with the player.
 		static bool Keep(const RE::InventoryEntryData& a_entry);
+
+		/// @brief Rebuilds the cached contents on the game thread.
+		static void Refresh();
+
+		static inline std::mutex             s_lock;
+		static inline RE::ObjectRefHandle    s_current;
+		static inline std::vector<Item>      s_contents;
+		static inline std::chrono::steady_clock::time_point s_refreshed{};
+		static inline std::atomic<bool>      s_refreshing{ false };
 	};
 }

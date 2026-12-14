@@ -38,21 +38,23 @@ Framework).
 - **Vengeance**: kill the enemy who brought you down to get 25 more Health and Stamina for 24 h
   and its level x 10 gold.
 
-All numbers and switches are in the menu.
+All numbers and switches are in the menu. Its Cheats page shows what your satchel holds and can give it back, clear
+the Toll, forgive the debt, remove Shaken, give Vengeance or a Forgotten Death, for testing or for anyone who wants it.
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins
 - SKSE Menu Framework 3 (settings menu)
 - Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
-- Optional: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries cleared on respawn),
-  Campfire (with the FOMOD's Campfire patch, the Forgotten Death recipe also shows in its survival crafting),
+- Optional, each through its FOMOD patch: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries
+  cleared on respawn), Campfire (the Forgotten Death recipe also shows in its survival crafting),
   Needs Widget AIO 3 (shows Raven's Toll on the HUD; the icon file ships with Raven)
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
 FOMOD asks for the Forgotten Death model (default 2K, or 4K True PBR for Community Shaders or a shader mod with its
-True PBR, such as Bottled Shaders V2) and which patches to add: Campfire, Dynamic Bottle Liquids SE and Ultimate
-Animated Potions NG. The Campfire patch is ticked by itself when Campfire is active (it has a plugin). The other two,
+True PBR, such as Bottled Shaders V2) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, Dynamic Bottle Liquids SE and Ultimate
+Animated Potions NG. The Blade and Blunt, Survival Mode Improved and Campfire patches are ticked by themselves when
+those mods are active (they have plugins). The other two,
 marked with ⚠, usually have to be ticked by hand: those mods are only a DLL, and MO2 looks for files other than
 plugins only with "allow dependencies on any file" on in Settings > Plugins > Fomod Installer, which is off unless
 you changed it. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
