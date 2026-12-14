@@ -17,6 +17,18 @@ Sound Property ForgottenDeathSound Auto
 {The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1.}
 Spell Property ShakenSpell Auto
 {RavenShaken: the ability added for fShakenHours of game time after every fall (bShaken).}
+GlobalVariable Property DebtGlobal Auto
+{RavenDebt: gold owed for "Respawn here and pay the price".}
+GlobalVariable Property TollPriceGlobal Auto
+{RavenTollPrice: what a temple priest asks to ease the Toll to 0; kept up to date here.}
+Spell Property PriceSpell Auto
+{RavenPrice: fPriceHealthPercent % less maximum Health while there is a debt. Its magnitude is set here.}
+Container Property BackpackBase Auto
+{RavenBackpack: the satchel left where you fell when you respawn (bBackpack).}
+Quest Property BackpackQuest Auto
+{RavenBackpackQuest: Misc objective 10 points at its Backpack alias.}
+Spell Property VengeanceSpell Auto
+{RavenVengeance: added for fVengeanceHours after you kill whoever brought you down (bVengeance).}
 
 ObjectReference[] Markers
 Bool[] HasMarker
@@ -31,6 +43,12 @@ Float fSleepStartedAt = 0.0
 Float fTollDecayHoursBanked = 0.0
 Float fLastDecayCheck = 0.0
 Float fShakenUntil = 0.0
+Float fPricedHealthBase = 0.0
+ObjectReference kBackpack = None
+Actor kLastAttacker = None
+Float fLastHitAt = 0.0
+Actor kFoe = None
+Float fVengeanceUntil = 0.0
 
 Event OnInit()
 	Setup()
@@ -72,6 +90,9 @@ Function Setup()
 	EndIf
 	If TollLimitGlobal
 		TollLimitGlobal.SetValue(RavenNative.GetInt("iTollLimit"))
+	EndIf
+	If DebtGlobal && DebtGlobal.GetValueInt() > 0
+		ApplyPrice()
 	EndIf
 	RegisterForSleep()
 	RegisterForSingleUpdate(2.0)
@@ -136,10 +157,15 @@ Event OnUpdate()
 		EndWhile
 		UpdateLabels()
 		RavenNative.Log("Debug: saved destinations cleared", 1)
+	ElseIf request == 3
+		PayDebtFromMenu()
 	EndIf
 
 	CheckTimeDecay()
 	CheckShaken()
+	CheckPrice()
+	CheckBackpack()
+	CheckVengeance()
 
 	iTick += 1
 	Int every = (RavenNative.GetFloat("fSafeSpotInterval") / 2.0) as Int
@@ -164,6 +190,15 @@ Event OnUpdate()
 	RegisterForSingleUpdate(2.0)
 EndEvent
 
+Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, Bool abHitBlocked)
+{Remembers the last enemy that hit the player, for Vengeance.}
+	Actor attacker = akAggressor as Actor
+	If attacker && attacker != Game.GetPlayer() && !attacker.IsPlayerTeammate() && !bDowned
+		kLastAttacker = attacker
+		fLastHitAt = Utility.GetCurrentRealTime()
+	EndIf
+EndEvent
+
 Event OnEnterBleedout()
 {Companions can win only if you were in combat when you fell or enemies show up while you are down.}
 	If bDowned
@@ -177,6 +212,7 @@ Event OnEnterBleedout()
 	Actor player = Game.GetPlayer()
 	Bool sawFight = player.IsInCombat()
 
+	RememberFoe()
 	Markers[3].MoveTo(player)
 	HasMarker[3] = True
 	UpdateLabel(3)
@@ -200,7 +236,11 @@ Event OnEnterBleedout()
 	If ForgottenDeath
 		fdCount = player.GetItemCount(ForgottenDeath)
 	EndIf
-	RavenNative.ShowDownedMenu(fdCount, fdCount > 0 && canBeHelped, respawnLabel, False, "")
+	Int debt = DebtGlobal.GetValueInt()
+	Bool canUseFD = fdCount > 0 && canBeHelped && debt == 0
+	Int price = PriceInGold()
+	Bool showPay = RavenNative.GetBool("bPayThePrice") && PriceSpell && !canUseFD
+	RavenNative.ShowDownedMenu(fdCount, canUseFD, respawnLabel, showPay, PayLabel(price, debt))
 	Actor[] rescuers = new Actor[3]
 	Bool rescuing = False
 	If canBeHelped && RavenNative.GetBool("bFollowerRescue")
@@ -266,6 +306,8 @@ Event OnEnterBleedout()
 			RavenNative.Log("Chose Respawn", 1)
 		EndIf
 		DoRespawn(dest)
+	ElseIf choice == 3
+		PayThePrice(price)
 	ElseIf choice == 4
 		String name = savior.GetLeveledActorBase().GetName()
 		RavenNative.Log("Revived by follower " + name, 1)
@@ -458,6 +500,7 @@ Function DoRespawn(Int aiDest)
 		waited += 1
 	EndWhile
 	If aiDest >= 0 && aiDest < 3
+		DropBackpack()
 		player.MoveTo(Markers[aiDest])
 	EndIf
 
@@ -642,4 +685,167 @@ Function UpdateLabels()
 		UpdateLabel(i)
 		i += 1
 	EndWhile
+EndFunction
+
+Int Function PriceInGold()
+{Gold added to the debt by "Respawn here and pay the price": player level x fPriceGoldPerLevel.}
+	Return (Game.GetPlayer().GetLevel() * RavenNative.GetFloat("fPriceGoldPerLevel")) as Int
+EndFunction
+
+String Function PayLabel(Int aiPrice, Int aiDebt)
+	String text = aiPrice + " gold and " + RavenNative.GetInt("fPriceHealthPercent") + "% Health, until paid"
+	If aiDebt > 0
+		text += " (you owe " + aiDebt + ")"
+	EndIf
+	Return text
+EndFunction
+
+Function PayThePrice(Int aiPrice)
+{Gets up where you fell. The gold becomes debt (it adds up), the Health penalty stays until the whole debt is paid. Works at the Toll limit, which it still raises.}
+	Int debt = DebtGlobal.GetValueInt() + aiPrice
+	DebtGlobal.SetValue(debt)
+	RavenNative.Log("Paid the price: " + aiPrice + " gold added, debt now " + debt, 1)
+	ApplyPrice()
+	GetUpWithHelp(None, "The Raven will collect its price")
+	RavenNative.Notify("You owe Death " + debt + " gold", "Pay it in the Raven menu or to a temple priest")
+EndFunction
+
+Function ApplyPrice()
+{Sets the price's magnitude to fPriceHealthPercent % of base Health and (re)adds the ability so the new value is used.}
+	If !PriceSpell
+		Return
+	EndIf
+	Actor player = Game.GetPlayer()
+	Float base = player.GetBaseActorValue("Health")
+	Float magnitude = base * RavenNative.GetFloat("fPriceHealthPercent") / 100.0
+	PriceSpell.SetNthEffectMagnitude(0, magnitude)
+	If player.HasSpell(PriceSpell)
+		player.RemoveSpell(PriceSpell)
+	EndIf
+	player.AddSpell(PriceSpell, False)
+	fPricedHealthBase = base
+	RavenNative.Log("Price: " + magnitude as Int + " less maximum Health", 0)
+EndFunction
+
+Function CheckPrice()
+{Removes the penalty once the debt is paid; follows base Health changes (level ups) while it lasts. Also keeps the priest's Toll price current.}
+	Actor player = Game.GetPlayer()
+	If TollPriceGlobal
+		TollPriceGlobal.SetValue((TollGlobal.GetValueInt() * player.GetLevel() * RavenNative.GetFloat("fTollPriestGoldPerLevel")) as Int)
+	EndIf
+	If !PriceSpell || !DebtGlobal
+		Return
+	EndIf
+	If DebtGlobal.GetValueInt() <= 0
+		If player.HasSpell(PriceSpell)
+			player.RemoveSpell(PriceSpell)
+			RavenNative.Log("Debt paid: Health penalty removed", 1)
+			RavenNative.Notify("The Raven's price is paid", "Your strength returns")
+		EndIf
+	ElseIf !player.HasSpell(PriceSpell) || player.GetBaseActorValue("Health") != fPricedHealthBase
+		ApplyPrice()
+	EndIf
+EndFunction
+
+Function PayDebtFromMenu()
+{Pays as much of the debt as the gold carried allows.}
+	Actor player = Game.GetPlayer()
+	MiscObject gold = Game.GetFormFromFile(0x0000000F, "Skyrim.esm") as MiscObject
+	Int debt = DebtGlobal.GetValueInt()
+	Int pay = player.GetItemCount(gold)
+	If pay > debt
+		pay = debt
+	EndIf
+	If pay <= 0
+		RavenNative.Notify("Nothing paid", "No debt or no gold")
+		Return
+	EndIf
+	player.RemoveItem(gold, pay)
+	DebtGlobal.SetValue(debt - pay)
+	RavenNative.Log("Paid " + pay + " gold of the debt from the menu; " + (debt - pay) + " left", 1)
+	If debt - pay > 0
+		RavenNative.Notify("Paid " + pay + " gold", "You still owe " + (debt - pay))
+	EndIf
+	CheckPrice()
+EndFunction
+
+Function RememberFoe()
+{The enemy that hit the player in the last 10 seconds becomes the one to take Vengeance on.}
+	If kLastAttacker && !kLastAttacker.IsDead() && Utility.GetCurrentRealTime() - fLastHitAt < 10.0
+		kFoe = kLastAttacker
+		RavenNative.Log("Brought down by " + kFoe.GetLeveledActorBase().GetName(), 1)
+	EndIf
+EndFunction
+
+Function CheckVengeance()
+{When the foe dies by the player's hand: Vengeance for fVengeanceHours and level x fVengeanceGoldPerLevel gold. Takes Vengeance away when its time is up.}
+	Actor player = Game.GetPlayer()
+	If VengeanceSpell && player.HasSpell(VengeanceSpell) && (Utility.GetCurrentGameTime() >= fVengeanceUntil || !RavenNative.GetBool("bVengeance"))
+		player.RemoveSpell(VengeanceSpell)
+		RavenNative.Log("Vengeance wore off", 1)
+	EndIf
+	If !kFoe || !kFoe.IsDead()
+		Return
+	EndIf
+	Actor foe = kFoe
+	kFoe = None
+	If foe.GetKiller() != player || !RavenNative.GetBool("bVengeance") || !VengeanceSpell
+		RavenNative.Log("Foe died, not by your hand: no Vengeance", 1)
+		Return
+	EndIf
+	fVengeanceUntil = Utility.GetCurrentGameTime() + RavenNative.GetFloat("fVengeanceHours") / 24.0
+	If !player.HasSpell(VengeanceSpell)
+		player.AddSpell(VengeanceSpell, False)
+	EndIf
+	Int reward = (foe.GetLevel() * RavenNative.GetFloat("fVengeanceGoldPerLevel")) as Int
+	If reward > 0
+		player.AddItem(Game.GetFormFromFile(0x0000000F, "Skyrim.esm"), reward, True)
+	EndIf
+	String name = foe.GetLeveledActorBase().GetName()
+	RavenNative.Log("Vengeance on " + name + ": " + reward + " gold", 1)
+	RavenNative.Notify("Vengeance", name + " paid for it. " + reward + " gold")
+EndFunction
+
+Function DropBackpack()
+{Leaves a satchel where you fell with the items you are not wearing and fBackpackGoldPercent % of your gold (never quest items). An older satchel is lost. A Misc objective marks it.}
+	If !RavenNative.GetBool("bBackpack") || !BackpackBase || !BackpackQuest
+		Return
+	EndIf
+	Actor player = Game.GetPlayer()
+	If kBackpack
+		kBackpack.Delete()
+		kBackpack = None
+		RavenNative.Log("Backpack: the older satchel is lost", 1)
+	EndIf
+	ObjectReference bag = player.PlaceAtMe(BackpackBase, 1, True, False)
+	Int moved = RavenNative.FillBackpack(bag, RavenNative.GetFloat("fBackpackGoldPercent"))
+	If moved <= 0
+		bag.Delete()
+		RavenNative.Log("Backpack: nothing to leave behind", 1)
+		Return
+	EndIf
+	kBackpack = bag
+	If BackpackQuest.IsRunning()
+		BackpackQuest.Stop()
+		Utility.Wait(0.1)
+	EndIf
+	BackpackQuest.Start()
+	(BackpackQuest.GetAlias(0) as ReferenceAlias).ForceRefTo(bag)
+	BackpackQuest.SetObjectiveDisplayed(10, True, True)
+	RavenNative.Log("Backpack: " + moved + " kind(s) of items left where you fell", 1)
+EndFunction
+
+Function CheckBackpack()
+{Once the satchel is empty and its menu closed: objective done, quest stopped, satchel removed.}
+	If !kBackpack || RavenNative.IsMenuOpen("ContainerMenu")
+		Return
+	EndIf
+	If RavenNative.CountItems(kBackpack) > 0
+		Return
+	EndIf
+	BackpackQuest.SetObjectiveCompleted(10, True)
+	BackpackQuest.Stop()
+	kBackpack.Delete()
+	kBackpack = None
+	RavenNative.Log("Backpack: recovered", 1)
 EndFunction

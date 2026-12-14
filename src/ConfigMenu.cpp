@@ -162,6 +162,20 @@ namespace Raven::ConfigMenu
 			if (Settings::GetBool("bShaken")) {
 				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
 			}
+			CheckboxSetting("Vengeance", "bVengeance",
+				"Kill the enemy who brought you down: 25 more Health and Stamina for a while, and gold for its level.");
+			if (Settings::GetBool("bVengeance")) {
+				SliderSetting("Vengeance lasts", "fVengeanceHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
+				SliderSetting("Vengeance gold per enemy level", "fVengeanceGoldPerLevel", 0.0f, 100.0f, "%.0f",
+					"Gold you get for the kill: the enemy's level times this.");
+			}
+
+			ImGuiMCP::SeparatorText("Backpack");
+			CheckboxSetting("Leave your belongings where you fell", "bBackpack",
+				"On a respawn, a satchel stays where you fell with everything you are not wearing (never quest items) and part of your gold. A map marker shows it. Falling again before you get it back loses the old one. Getting up where you fell leaves nothing.");
+			if (Settings::GetBool("bBackpack")) {
+				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of the gold you carry that goes into the satchel.");
+			}
 
 			ImGuiMCP::SeparatorText("Notifications");
 			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");
@@ -215,6 +229,42 @@ namespace Raven::ConfigMenu
 					"In-game hours (of sleep, or of time passing) that ease the Toll by 1.");
 			}
 
+			SaveButton();
+		}
+
+		void __stdcall RenderPayThePrice()
+		{
+			ImGuiMCP::SeparatorText("Respawn here and pay the price");
+			CheckboxSetting("Offer it on the downed screen", "bPayThePrice",
+				"Shown when a Forgotten Death cannot get you up (none left, Toll at its limit or a debt). You get up where you fell, the gold becomes debt and your maximum Health drops until the whole debt is paid. It still adds 1 to the Toll, even at the limit.");
+			SliderSetting("Gold per player level", "fPriceGoldPerLevel", 10.0f, 200.0f, "%.0f", "The price: your level times this. It adds up with any debt you already have.");
+			SliderSetting("Health lost while in debt", "fPriceHealthPercent", 5.0f, 50.0f, "%.0f%%",
+				"Share of your base Health. It applies once and never stacks; sleep and time do not remove it.");
+
+			ImGuiMCP::SeparatorText("Your debt");
+			if (Toll::Available()) {
+				const int debt = Toll::Debt();
+				if (debt > 0) {
+					ImGuiMCP::Text("You owe Death %d gold.", debt);
+					if (ImGuiMCP::Button("Pay debt")) {
+						g_debugRequest = 3;
+						Log::Info("Pay debt requested from the menu (runs within 2 s after closing the menu)");
+					}
+					Tip("Pays as much as the gold you carry allows, right after you close this menu. A temple priest takes only the whole debt.");
+				} else {
+					ImGuiMCP::TextDisabled("You owe nothing.");
+				}
+			} else {
+				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the debt cannot be shown.");
+			}
+
+			ImGuiMCP::SeparatorText("Temple priests");
+			ImGuiMCP::TextWrapped("Priests in temples take your debt (\"I want to pay the Raven's price\") and, for an offering, ease Raven's Toll to 0 (\"Can you ease the Raven's Toll?\").");
+			SliderSetting("Offering per Toll point and level", "fTollPriestGoldPerLevel", 0.0f, 100.0f, "%.0f",
+				"The offering: Toll x your level x this.");
+			if (Toll::Available() && Toll::Current() > 0) {
+				ImGuiMCP::Text("Easing your Toll now costs %d gold.", Toll::PriestPrice());
+			}
 			SaveButton();
 		}
 
@@ -358,6 +408,7 @@ namespace Raven::ConfigMenu
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
 		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);
+		SKSEMenuFramework::AddSectionItem("Pay the price", RenderPayThePrice);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);
 		SKSEMenuFramework::AddSectionItem("Debug", RenderDebug);

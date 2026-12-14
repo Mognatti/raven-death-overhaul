@@ -35,3 +35,12 @@ Function EndBleedoutCamera() global native
 
 Function RefreshHands() global native
 {Unequips and re-equips the weapons in the player's hands. This prevents a issue when the player gets up and can't use the current equipped weapons.}
+
+Int Function FillBackpack(ObjectReference akBackpack, Float afGoldPercent) global native
+{Moves the player's items that are not worn, not quest items and playable into akBackpack, plus afGoldPercent % of the gold. Returns how many kinds of items moved.}
+
+Int Function CountItems(ObjectReference akContainer) global native
+{Items in akContainer, all kinds added up.}
+
+Bool Function IsMenuOpen(String asMenu) global native
+{True while the named menu (ContainerMenu, InventoryMenu...) is open.}

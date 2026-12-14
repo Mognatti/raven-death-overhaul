@@ -4,9 +4,10 @@ Skyrim SE/AE (SKSE) mod that replaces death with a downed state. When your healt
 menu opens (the game keeps running) where you choose how to get back up: spend a Forgotten Death,
 respawn at a safe place, or respawn where you fell and pay the price.
 
-Status: **phase 3** (downed state, downed menu with timer, respawn at last bed / last location /
+Status: **phase 4** (downed state, downed menu with timer, respawn at last bed / last location /
 last inn / where you fell, followers who win the fight or run to get you up, Forgotten Death,
-Raven's Toll, settings and debug log in SKSE Menu Framework).
+Raven's Toll, pay the price, backpack, Shaken and Vengeance, settings and debug log in SKSE Menu
+Framework).
 
 ## Forgotten Death and Raven's Toll
 - **Forgotten Death**: while you are down, the downed menu spends one to get you back up. Drunk while
@@ -18,6 +19,26 @@ Raven's Toll, settings and debug log in SKSE Menu Framework).
 - **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
+
+## Pay the price, backpack, Shaken and Vengeance
+- **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
+  Toll at its limit or a debt). You get up where you fell; your level x 50 gold becomes a debt and
+  your maximum Health drops by 10% until the whole debt is paid. The debt adds up, the Health loss
+  does not, and sleep or time never remove it. It still adds 1 to the Toll, even at the limit. A
+  debt also keeps Forgotten Deaths from getting you up.
+- **Paying**: in the menu (Pay the price > Pay debt, as much as you carry) or to a temple priest
+  ("I want to pay the Raven's price", the whole debt). Priests in temples (LocTypeTemple, Priest
+  class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold.
+  The lines have no voice; Fuz Ro D-oh shows them for the right time.
+- **Backpack**: on a respawn, a satchel stays where you fell with everything you are not wearing
+  (never quest items) and 50% of your gold, marked by a Misc objective. Falling again before you
+  get it back loses the old one.
+- **Shaken**: every time you get back up, 25 less Stamina and 20% slower Stamina regeneration for
+  24 h.
+- **Vengeance**: kill the enemy who brought you down to get 25 more Health and Stamina for 24 h
+  and its level x 10 gold.
+
+All numbers and switches are in the menu.
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins

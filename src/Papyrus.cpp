@@ -1,4 +1,5 @@
 #include "Papyrus.h"
+#include "Backpack.h"
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "Followers.h"
@@ -50,6 +51,19 @@ namespace Raven::Papyrus
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ConfigMenu::ConsumeDebugRequest(); }
 		void EndBleedoutCamera(RE::StaticFunctionTag*) { DownedMenu::EndBleedoutCamera(); }
 		void RefreshHands(RE::StaticFunctionTag*) { Hands::Refresh(); }
+
+		std::int32_t FillBackpack(RE::StaticFunctionTag*, RE::TESObjectREFR* a_backpack, float a_goldPercent)
+		{
+			return Backpack::Fill(a_backpack, a_goldPercent);
+		}
+
+		std::int32_t CountItems(RE::StaticFunctionTag*, RE::TESObjectREFR* a_container) { return Backpack::CountItems(a_container); }
+
+		bool IsMenuOpen(RE::StaticFunctionTag*, RE::BSFixedString a_menu)
+		{
+			auto* ui = RE::UI::GetSingleton();
+			return ui && ui->IsMenuOpen(a_menu.c_str());
+		}
 	}
 
 	bool Register(RE::BSScript::IVirtualMachine* a_vm)
@@ -68,6 +82,9 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
 		a_vm->RegisterFunction("EndBleedoutCamera"sv, kClass, EndBleedoutCamera);
 		a_vm->RegisterFunction("RefreshHands"sv, kClass, RefreshHands);
+		a_vm->RegisterFunction("FillBackpack"sv, kClass, FillBackpack);
+		a_vm->RegisterFunction("CountItems"sv, kClass, CountItems);
+		a_vm->RegisterFunction("IsMenuOpen"sv, kClass, IsMenuOpen, true);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

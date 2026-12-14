@@ -43,8 +43,38 @@ class FormIds:
     """RavenLootBossChest: one Forgotten Death at 25%, added by the plugin to draugr boss chests."""
     LOOT_VENDOR = 0x0100080F
     """RavenLootVendor: one Forgotten Death at 50%, added by the plugin to shady merchants' chests."""
+    DEBT = 0x01000810
+    """RavenDebt: gold owed for "Respawn here and pay the price". Paid in the menu or to a priest."""
+    TOLL_PRICE = 0x01000811
+    """RavenTollPrice: gold a priest asks to ease the Toll to 0, kept up to date by the alias script."""
+    PRICE_HEALTH = 0x01000812
+    """The price's effect: lower maximum Health. The alias script sets the magnitude (a % of base Health)."""
+    PRICE = 0x01000813
+    """RavenPrice: the ability that holds the price's effect until the debt is paid."""
+    PAY_DEBT_BRANCH = 0x01000814
+    PAY_DEBT_TOPIC = 0x01000815
+    PAY_DEBT_NOTHING = 0x01000816
+    PAY_DEBT_PAID = 0x01000817
+    PAY_DEBT_SHORT = 0x01000818
+    EASE_TOLL_BRANCH = 0x01000819
+    EASE_TOLL_TOPIC = 0x0100081A
+    EASE_TOLL_NOTHING = 0x0100081B
+    EASE_TOLL_PAID = 0x0100081C
+    EASE_TOLL_SHORT = 0x0100081D
+    BACKPACK = 0x0100081E
+    """RavenBackpack: the satchel left where you fell when you respawn."""
+    BACKPACK_QUEST = 0x0100081F
+    """RavenBackpackQuest: Misc quest whose objective points at the satchel."""
+    VENGEANCE_HEALTH = 0x01000820
+    VENGEANCE_STAMINA = 0x01000821
+    VENGEANCE = 0x01000822
+    """RavenVengeance: the ability added for a while after killing whoever downed you."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
+    LOC_TYPE_TEMPLE = 0x0001CD56
+    CLASS_PRIEST = 0x00013276
+    JOB_PRIEST_FACTION = 0x0005159A
+    GOLD = 0x0000000F
     CRAFTING_COOKPOT = 0x000A5CB3
     """CraftingCookpot, the vanilla cooking pot's keyword."""
     CHARRED_SKEEVER_HIDE = 0x00052695
@@ -109,6 +139,12 @@ class Writer:
         return b'GRUP' + struct.pack('<I', 24 + len(body)) + label.encode() + struct.pack('<IIHH', 0, 0, 0, 0) + body
 
     @staticmethod
+    def child_group(parent_id, group_type, records):
+        """A group under a record, such as the infos of a topic (type 7)."""
+        body = b''.join(records)
+        return b'GRUP' + struct.pack('<IIiHHHH', 24 + len(body), parent_id, group_type, 0, 0, 0, 0) + body
+
+    @staticmethod
     def vmad_object(form_id, alias=-1):
         """A VMAD object property value, object format 2."""
         return struct.pack('<Hhi', 0, alias, form_id)
@@ -123,6 +159,9 @@ class RavenPlugin(Writer):
         ('TollLimitGlobal', FormIds.TOLL_LIMIT), ('ForgottenDeath', FormIds.FORGOTTEN_DEATH),
         ('ForgottenDeathShader', FormIds.FD_SHADER), ('ForgottenDeathArt', FormIds.FD_ART),
         ('ForgottenDeathSound', FormIds.FD_MENU_SOUND), ('ShakenSpell', FormIds.SHAKEN),
+        ('DebtGlobal', FormIds.DEBT), ('TollPriceGlobal', FormIds.TOLL_PRICE), ('PriceSpell', FormIds.PRICE),
+        ('BackpackBase', FormIds.BACKPACK), ('BackpackQuest', FormIds.BACKPACK_QUEST),
+        ('VengeanceSpell', FormIds.VENGEANCE),
     ]
     """Object properties of RavenPlayerAlias, filled from these Form IDs."""
 
@@ -131,14 +170,25 @@ class RavenPlugin(Writer):
     ALIAS_OPTIONAL_RESERVED = 0x0202
     ALIAS_FORCED_PLAYER = 0x14
     QUEST_START_GAME_ENABLED = 0x0011
+    FUNCTION_GET_ITEM_COUNT = 47
+    FUNCTION_GET_IS_CLASS = 68
+    FUNCTION_GET_IN_FACTION = 71
     FUNCTION_GET_GLOBAL_VALUE = 74
+    FUNCTION_LOCATION_HAS_KEYWORD = 562
+    OPERATOR_EQUAL = 0 << 5
     OPERATOR_GREATER = 2 << 5
+    OPERATOR_GREATER_OR_EQUAL = 3 << 5
+    CONDITION_OR = 0x01
+    CONDITION_USE_GLOBAL = 0x04
+    RUN_ON_SUBJECT = 0
+    RUN_ON_REFERENCE = 2
+    QUEST_TYPE_MISC = 6
 
     def header(self):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 16, 0x810)),
+            sub('HEDR', struct.pack('<fII', 1.71, 35, 0x823)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -221,10 +271,10 @@ class RavenPlugin(Writer):
             sub('POCA', b''), *no_procedure,
         ])
 
-    def global_short(self, form_id, editor_id, value):
-        """A short GLOB."""
+    def global_short(self, form_id, editor_id, value, kind=b's'):
+        """A GLOB: short by default, long with kind b'l'."""
         sub = self.sub
-        return self.record('GLOB', form_id, [sub('EDID', self.zstring(editor_id)), sub('FNAM', b's'),
+        return self.record('GLOB', form_id, [sub('EDID', self.zstring(editor_id)), sub('FNAM', kind),
                                              sub('FLTV', struct.pack('<f', value))])
 
     def forgotten_death_effect(self):
@@ -263,12 +313,16 @@ class RavenPlugin(Writer):
     AV_STAMINA = 26
     AV_STAMINA_RATE_MULT = 157
 
-    def shaken_effect(self, form_id, editor_id, actor_value, hidden, description):
-        """A constant, detrimental peak value modifier on the player, laid out like the game's own
-        AbDamageStaminaRateVisible (0x1729D): flags recover, detrimental, no area, painless."""
+    AV_HEALTH = 24
+    VENGEANCE_HEALTH_GAIN = 25.0
+    VENGEANCE_STAMINA_GAIN = 25.0
+
+    def ability_effect(self, form_id, editor_id, name, actor_value, hidden, description, detrimental=True):
+        """A constant peak value modifier on the player, laid out like the game's own
+        AbDamageStaminaRateVisible (0x1729D): flags recover, detrimental (unless a buff), no area, painless."""
         data = bytearray(152)
         layout = [
-            ('flags', '<I', 0x00, 0x2 | 0x4 | 0x800 | 0x200000 | (0x8000 if hidden else 0)),
+            ('flags', '<I', 0x00, 0x2 | (0x4 if detrimental else 0) | 0x800 | 0x200000 | (0x8000 if hidden else 0)),
             ('magic skill', '<i', 0x0C, -1),
             ('resistance', '<i', 0x10, -1),
             ('archetype: peak value modifier', '<I', 0x40, 34),
@@ -282,30 +336,60 @@ class RavenPlugin(Writer):
             struct.pack_into(fmt, data, offset, value)
         sub, z = self.sub, self.zstring
         return self.record('MGEF', form_id, [
-            sub('EDID', z(editor_id)), sub('FULL', z('Shaken')), sub('DATA', bytes(data)), sub('DNAM', z(description)),
+            sub('EDID', z(editor_id)), sub('FULL', z(name)), sub('DATA', bytes(data)), sub('DNAM', z(description)),
         ])
 
     def shaken_effects(self):
         """Shaken's two effects: -25 maximum Stamina (shown) and -20% Stamina regeneration (hidden, told in the
         first one's description)."""
         return [
-            self.shaken_effect(FormIds.SHAKEN_STAMINA, 'RavenShakenStamina', self.AV_STAMINA, False,
+            self.ability_effect(FormIds.SHAKEN_STAMINA, 'RavenShakenStamina', 'Shaken', self.AV_STAMINA, False,
                                'Death let you go, but not unmarked: <mag> less Stamina, and it recovers '
                                f'{self.SHAKEN_RATE_LOSS:.0f}% slower.'),
-            self.shaken_effect(FormIds.SHAKEN_STAMINA_RATE, 'RavenShakenStaminaRate', self.AV_STAMINA_RATE_MULT, True,
+            self.ability_effect(FormIds.SHAKEN_STAMINA_RATE, 'RavenShakenStaminaRate', 'Shaken', self.AV_STAMINA_RATE_MULT, True,
                                '<mag>% slower Stamina regeneration.'),
         ]
 
-    def shaken(self):
-        """RavenShaken: an ability holding both effects."""
+    def ability(self, form_id, editor_id, name, effects):
+        """An ability (SPEL type 4) holding (effect, magnitude) pairs."""
         sub, z = self.sub, self.zstring
         spit = struct.pack('<IIIfIIffI', 0, 0x1, 4, 0.0, 0, 0, 0.0, 0.0, 0)
-        effects = []
-        for effect, magnitude in ((FormIds.SHAKEN_STAMINA, self.SHAKEN_STAMINA_LOSS),
-                                  (FormIds.SHAKEN_STAMINA_RATE, self.SHAKEN_RATE_LOSS)):
-            effects += [sub('EFID', self.u32(effect)), sub('EFIT', struct.pack('<fII', magnitude, 0, 0))]
-        return self.record('SPEL', FormIds.SHAKEN, [sub('EDID', z('RavenShaken')), sub('FULL', z('Shaken')),
-                                                    sub('SPIT', spit)] + effects)
+        subs = [sub('EDID', z(editor_id)), sub('FULL', z(name)), sub('SPIT', spit)]
+        for effect, magnitude in effects:
+            subs += [sub('EFID', self.u32(effect)), sub('EFIT', struct.pack('<fII', magnitude, 0, 0))]
+        return self.record('SPEL', form_id, subs)
+
+    def shaken(self):
+        """RavenShaken: an ability holding both effects."""
+        return self.ability(FormIds.SHAKEN, 'RavenShaken', 'Shaken',
+                            [(FormIds.SHAKEN_STAMINA, self.SHAKEN_STAMINA_LOSS),
+                             (FormIds.SHAKEN_STAMINA_RATE, self.SHAKEN_RATE_LOSS)])
+
+    def price_effect(self):
+        """The price: lower maximum Health until the debt is paid."""
+        return self.ability_effect(FormIds.PRICE_HEALTH, 'RavenPriceHealth', "The Raven's Price", self.AV_HEALTH,
+                                   False, '<mag> less maximum Health until you pay the debt you owe to Death, '
+                                          'in the Raven menu or to a temple priest.')
+
+    def price(self):
+        """RavenPrice. 10 is a placeholder: the alias script sets the real magnitude before adding it."""
+        return self.ability(FormIds.PRICE, 'RavenPrice', "The Raven's Price", [(FormIds.PRICE_HEALTH, 10.0)])
+
+    def vengeance_effects(self):
+        """Vengeance: more maximum Health (shown) and Stamina (hidden, told in the first one's description)."""
+        return [
+            self.ability_effect(FormIds.VENGEANCE_HEALTH, 'RavenVengeanceHealth', 'Vengeance', self.AV_HEALTH, False,
+                                'You killed the one who brought you down: <mag> more Health and '
+                                f'{self.VENGEANCE_STAMINA_GAIN:.0f} more Stamina.', detrimental=False),
+            self.ability_effect(FormIds.VENGEANCE_STAMINA, 'RavenVengeanceStamina', 'Vengeance', self.AV_STAMINA, True,
+                                '<mag> more Stamina.', detrimental=False),
+        ]
+
+    def vengeance(self):
+        """RavenVengeance: an ability holding both effects."""
+        return self.ability(FormIds.VENGEANCE, 'RavenVengeance', 'Vengeance',
+                            [(FormIds.VENGEANCE_HEALTH, self.VENGEANCE_HEALTH_GAIN),
+                             (FormIds.VENGEANCE_STAMINA, self.VENGEANCE_STAMINA_GAIN)])
 
     def toll_above_zero(self):
         """CTDA: GetGlobalValue RavenToll > 0, on the subject.
@@ -365,20 +449,144 @@ class RavenPlugin(Writer):
                 self.loot_list(FormIds.LOOT_BOSS_CHEST, 'RavenLootBossChest', 75),
                 self.loot_list(FormIds.LOOT_VENDOR, 'RavenLootVendor', 50)]
 
+    def ctda(self, operator, value, function, param1=0, param2=0, run_on=0, reference=0, flags=0):
+        """A condition. With CONDITION_USE_GLOBAL in flags, value is a GLOB Form ID compared against."""
+        packed = struct.pack('<I', value) if flags & self.CONDITION_USE_GLOBAL else struct.pack('<f', value)
+        return self.sub('CTDA', struct.pack('<B3x', operator | flags) + packed +
+                        struct.pack('<HHIIIIi', function, 0, param1, param2, run_on, reference, -1))
+
+    def priest_conditions(self):
+        """The speaker is in a temple location and is a priest: LocTypeTemple AND (class Priest OR JobPriestFaction)."""
+        return [
+            self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_LOCATION_HAS_KEYWORD, FormIds.LOC_TYPE_TEMPLE),
+            self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_GET_IS_CLASS, FormIds.CLASS_PRIEST, flags=self.CONDITION_OR),
+            self.ctda(self.OPERATOR_EQUAL, 1.0, self.FUNCTION_GET_IN_FACTION, FormIds.JOB_PRIEST_FACTION),
+        ]
+
+    def global_is(self, operator, global_id, value):
+        """GetGlobalValue global_id <operator> value."""
+        return self.ctda(operator, value, self.FUNCTION_GET_GLOBAL_VALUE, global_id)
+
+    def player_gold_at_least(self, global_id):
+        """The player's gold >= the value of global_id."""
+        return self.ctda(self.OPERATOR_GREATER_OR_EQUAL, global_id, self.FUNCTION_GET_ITEM_COUNT, FormIds.GOLD,
+                         run_on=self.RUN_ON_REFERENCE, reference=FormIds.PLAYER_REF, flags=self.CONDITION_USE_GLOBAL)
+
+    def fragment_vmad(self, script):
+        """INFO VMAD: the fragment script with no properties, and Fragment_0 run when the line begins."""
+        sub_script = self.wstring(script) + b'\x00' + struct.pack('<H', 0)
+        vmad = struct.pack('<hhH', 5, 2, 1) + sub_script
+        vmad += b'\x02\x01' + self.wstring(script) + b'\x00' + self.wstring(script) + self.wstring('Fragment_0')
+        return vmad
+
+    def info(self, form_id, editor_id, text, conditions, fragment=None):
+        """A response line with no voice: Fuz Ro D-oh shows it for the right time."""
+        sub, z = self.sub, self.zstring
+        subs = [sub('EDID', z(editor_id))]
+        if fragment:
+            subs.append(sub('VMAD', self.fragment_vmad(fragment)))
+        subs += [
+            sub('ENAM', struct.pack('<HH', 0, 0)),
+            sub('CNAM', b'\x00'),
+            sub('TRDT', struct.pack('<IIIB3xIB3x', 0, 50, 0, 1, 0, 1)),
+            sub('NAM1', z(text)),
+            sub('NAM2', b'\x00'),
+            sub('NAM3', b'\x00'),
+        ]
+        return self.record('INFO', form_id, subs + conditions)
+
+    def topic(self, branch_id, topic_id, editor_id, prompt, infos):
+        """A top-level player topic of RavenQuest: its branch, the topic and the topic's group of infos."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        branch = self.record('DLBR', branch_id, [
+            sub('EDID', z(editor_id + 'Branch')), sub('QNAM', u32(FormIds.QUEST)), sub('TNAM', u32(0)),
+            sub('DNAM', u32(1)), sub('SNAM', u32(topic_id)),
+        ])
+        dial = self.record('DIAL', topic_id, [
+            sub('EDID', z(editor_id)), sub('FULL', z(prompt)), sub('PNAM', struct.pack('<f', 50.0)),
+            sub('BNAM', u32(branch_id)), sub('QNAM', u32(FormIds.QUEST)), sub('DATA', bytes(4)),
+            sub('SNAM', b'CUST'), sub('TIFC', u32(len(infos))),
+        ])
+        return branch, dial + self.child_group(topic_id, 7, infos)
+
+    def priest_topics(self):
+        """Two lines for temple priests: pay the debt, and ease the Toll for gold. First matching info wins."""
+        priest = self.priest_conditions()
+        debt, toll, price = FormIds.DEBT, FormIds.TOLL, FormIds.TOLL_PRICE
+        pay = self.topic(FormIds.PAY_DEBT_BRANCH, FormIds.PAY_DEBT_TOPIC, 'RavenPayDebtTopic',
+                         "I want to pay the Raven's price.", [
+            self.info(FormIds.PAY_DEBT_NOTHING, 'RavenPayDebtNothing', 'You owe nothing to Death.',
+                      priest + [self.global_is(self.OPERATOR_EQUAL, debt, 0.0)]),
+            self.info(FormIds.PAY_DEBT_PAID, 'RavenPayDebtPaid', 'The debt is paid. Death will leave you be for now.',
+                      priest + [self.player_gold_at_least(debt)], fragment='RavenTIFPayDebt'),
+            self.info(FormIds.PAY_DEBT_SHORT, 'RavenPayDebtShort',
+                      'You do not carry enough gold for what you owe. Death can wait. Not forever.', priest),
+        ])
+        ease = self.topic(FormIds.EASE_TOLL_BRANCH, FormIds.EASE_TOLL_TOPIC, 'RavenEaseTollTopic',
+                          "Can you ease the Raven's Toll?", [
+            self.info(FormIds.EASE_TOLL_NOTHING, 'RavenEaseTollNothing', 'The Raven has not marked you. Go in peace.',
+                      priest + [self.global_is(self.OPERATOR_EQUAL, toll, 0.0)]),
+            self.info(FormIds.EASE_TOLL_PAID, 'RavenEaseTollPaid',
+                      'It is done. The Raven forgets your face, for now. The temple thanks you for your offering.',
+                      priest + [self.player_gold_at_least(price)], fragment='RavenTIFEaseToll'),
+            self.info(FormIds.EASE_TOLL_SHORT, 'RavenEaseTollShort',
+                      'Such a blessing asks for an offering, and you do not carry enough gold. Come back when you do.',
+                      priest),
+        ])
+        return [pay[0], ease[0]], pay[1] + ease[1]
+
+    def backpack(self):
+        """The satchel: vanilla Clutter\\Containers\\Satchel.nif, no respawn."""
+        sub, z = self.sub, self.zstring
+        return self.record('CONT', FormIds.BACKPACK, [
+            sub('EDID', z('RavenBackpack')),
+            sub('OBND', struct.pack('<6h', -14, -10, 0, 14, 10, 16)),
+            sub('FULL', z('Your Belongings')),
+            sub('MODL', z('Clutter\\Containers\\Satchel.nif')),
+            sub('DATA', struct.pack('<Bf', 0, 0.0)),
+        ])
+
+    def backpack_quest(self):
+        """RavenBackpackQuest: Misc quest, started by the alias script, objective 10 on the Backpack alias."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        return self.record('QUST', FormIds.BACKPACK_QUEST, [
+            sub('EDID', z('RavenBackpackQuest')),
+            sub('FULL', z('Your Belongings')),
+            sub('DNAM', struct.pack('<HBBII', 0, 50, 0xff, 0, self.QUEST_TYPE_MISC)),
+            sub('NEXT', b''),
+            sub('QOBJ', struct.pack('<H', 10)),
+            sub('FNAM', u32(0)),
+            sub('NNAM', z('Recover your belongings')),
+            sub('QSTA', struct.pack('<iI', 0, 0)),
+            sub('ANAM', u32(1)),
+            sub('ALST', u32(0)),
+            sub('ALID', z('Backpack')),
+            sub('FNAM', u32(self.ALIAS_OPTIONAL_RESERVED)),
+            sub('VTCK', u32(0)),
+            sub('ALED', b''),
+        ])
+
     def build(self):
         """The whole plugin."""
         group = self.group
         body = group('KYWD', [self.record('KYWD', FormIds.NO_BENCH, [self.sub('EDID', self.zstring('RavenNoBench'))])])
         body += group('GLOB', [self.global_short(FormIds.TOLL, 'RavenToll', 0),
-                               self.global_short(FormIds.TOLL_LIMIT, 'RavenTollLimit', 3)])
-        body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects())
-        body += group('SPEL', [self.shaken()])
+                               self.global_short(FormIds.TOLL_LIMIT, 'RavenTollLimit', 3),
+                               self.global_short(FormIds.DEBT, 'RavenDebt', 0, b'l'),
+                               self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l')])
+        body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects() + [self.price_effect()]
+                      + self.vengeance_effects())
+        body += group('SPEL', [self.shaken(), self.price(), self.vengeance()])
+        body += group('CONT', [self.backpack()])
         body += group('ALCH', [self.forgotten_death()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
         body += group('LVLI', self.loot_lists())
-        body += group('QUST', [self.quest(), self.rescue_quest()])
+        branches, topics = self.priest_topics()
+        body += group('DIAL', [topics])
+        body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest()])
         body += group('PACK', [self.rescue_package()])
+        body += group('DLBR', branches)
         return self.header() + body
 
 

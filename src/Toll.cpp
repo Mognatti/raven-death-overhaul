@@ -19,6 +19,18 @@ namespace Raven::Toll
 
 	bool Available() { return TollGlobal() != nullptr; }
 
+	int Debt()
+	{
+		const auto* global = Global(0x810);
+		return global ? static_cast<int>(global->value) : 0;
+	}
+
+	int PriestPrice()
+	{
+		const auto* global = Global(0x811);
+		return global ? static_cast<int>(global->value) : 0;
+	}
+
 	int Current()
 	{
 		const auto* global = TollGlobal();
