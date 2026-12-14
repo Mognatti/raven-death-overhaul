@@ -70,7 +70,7 @@ namespace Raven::Settings
 		/// Under MO2 a new file there lands in overwrite.
 		std::filesystem::path Path()
 		{
-			std::wstring exe(REX::W32::MAX_PATH, L'\0');
+			std::wstring exe(32768, L'\0');
 			const auto length = REX::W32::GetModuleFileNameW(nullptr, exe.data(), static_cast<std::uint32_t>(exe.size()));
 			if (length == 0 || length >= exe.size()) {
 				return std::filesystem::path("Data/SKSE/Plugins/Raven.ini");
