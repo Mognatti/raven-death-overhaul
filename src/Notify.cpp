@@ -4,6 +4,9 @@
 #include "PrismaView.h"
 #include "Settings.h"
 
+#include <algorithm>
+#include <cctype>
+
 namespace Raven
 {
 	namespace
@@ -60,12 +63,22 @@ namespace Raven
 		RE::SendHUDMessage::ShowHUDMessage(line.c_str(), nullptr, false);
 	}
 
-	void Notify::Send(const std::string& a_title, const std::string& a_text, const std::string& a_kind)
+	std::string Notify::NormalizeKind(std::string_view a_kind)
 	{
-		const bool shown = Settings::GetBool("bNotifications") && Allowed(a_kind);
+		std::string kind{ a_kind };
+		std::ranges::transform(kind, kind.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		return kind;
+	}
+
+	void Notify::Send(const std::string& a_title, const std::string& a_text, const std::string& a_rawKind)
+	{
+		const std::string kind = NormalizeKind(a_rawKind);
+		const bool shown = Settings::GetBool("bNotifications") && Allowed(kind);
 		std::string why;
-		if (a_kind.starts_with("saved")) {
-			why = std::format(" [kind {}, iNotifySaved {}, iRespawnDestination {}]", a_kind, Settings::GetInt("iNotifySaved"), Settings::GetInt("iRespawnDestination"));
+		if (kind.starts_with("saved")) {
+			why = std::format(" [kind {} (sent as {}), iNotifySaved {}, iRespawnDestination {}]", kind, a_rawKind, Settings::GetInt("iNotifySaved"), Settings::GetInt("iRespawnDestination"));
+		} else {
+			why = std::format(" [kind '{}']", a_rawKind);
 		}
 		Log::Info("Notification" + std::string(shown ? "" : " (turned off)") + ": " + a_title + (a_text.empty() ? "" : " - " + a_text) + why);
 		if (!shown) {

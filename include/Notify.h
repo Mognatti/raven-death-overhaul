@@ -16,7 +16,7 @@ namespace Raven
 		/// @param a_text Smaller line under it; may be empty.
 		/// @param a_kind getup, respawn, toll, saved0..saved3 (respawn destination index), debt, vengeance; empty
 		/// for messages that are always shown.
-		static void Send(const std::string& a_title, const std::string& a_text, const std::string& a_kind = "");
+		static void Send(const std::string& a_title, const std::string& a_text, const std::string& a_rawKind = "");
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
@@ -29,6 +29,11 @@ namespace Raven
 
 		/// @brief Whether the settings let this kind through.
 		static bool Allowed(const std::string& a_kind);
+		/**
+		 * Lowercases a notification kind. Papyrus hands strings over as BSFixedString, whose pool ignores case,
+		 * so "saved1" can arrive as "Saved1" or "SAVED1" when the game already holds that text in another case.
+		 */
+		static std::string NormalizeKind(std::string_view a_kind);
 
 		/// @brief A menu that would hide the toast or that the player is busy with is open.
 		static bool Blocked();
