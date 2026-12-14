@@ -96,10 +96,11 @@ class Frames:
 
 class ShapeWriter:
     """Packs vertices the way pbr_export.Vertex does, but for whole arrays, and splits the mesh into
-    BSTriShapes of at most 65535 vertices and 65535 triangles (both are 16-bit counts in Skyrim SE)."""
+    BSTriShapes of at most 32767 vertices and triangles by default. Both counts are 16-bit in Skyrim SE, and a shape at the
+    full 65535 froze the game when shown in the inventory, so the default keeps well under it."""
 
-    MAX_VERTS = 65535
-    MAX_TRIS = 65535
+    MAX_VERTS = int(os.environ.get("MAX_VERTS", "32767"))
+    MAX_TRIS = int(os.environ.get("MAX_TRIS", "32767"))
     DESC = 7 | (4 << 8) | (5 << 16) | (6 << 20) | ((0x1 | 0x2 | 0x8 | 0x10) << 44)
 
     def __init__(self, pos, uv, idx, frames):
@@ -134,8 +135,9 @@ class ShapeWriter:
             seen = new
         yield start, len(self.idx)
 
-    def add_to(self, nif, shader):
-        """One BSTriShape per chunk; returns their block indices."""
+    def add_to(self, nif, make_shader):
+        """One BSTriShape per chunk, each with its own shader property from make_shader(); returns their block indices.
+        Shapes never share a property block, as in the game's own meshes."""
         kids = []
         for k, (a, b) in enumerate(self.chunks()):
             tris = self.idx[a:b]
@@ -145,6 +147,7 @@ class ShapeWriter:
             P = self.pos[verts]
             c = (P.min(0) + P.max(0)) / 2
             radius = float(np.sqrt(((P - c) ** 2).sum(1)).max())
+            shader = make_shader()
             data = (nif.object_net(f"Bottle{k:02d}") + nif.av_object(NifFile.SHAPE_FLAGS)
                     + f32(*c, radius) + i32(-1) + i32(shader) + i32(-1)
                     + struct.pack('<Q', self.DESC) + struct.pack('<HH', len(tris), len(verts))
@@ -181,8 +184,10 @@ class FullExporter:
             nif = NifFile()
             nif.blocks.append(("BSFadeNode", b""))
             t = self.tex
-            ts = nif.texture_set([t + "fd_hq.dds", t + "fd_hq_n.dds", "", "", "", t + "fd_hq_rmaos.dds" if self.pbr else "", "", "", ""])
-            shader = nif.add("BSLightingShaderProperty", self.material(ts))
+
+            def shader(nif=nif):
+                ts = nif.texture_set([t + "fd_hq.dds", t + "fd_hq_n.dds", "", "", "", t + "fd_hq_rmaos.dds" if self.pbr else "", "", "", ""])
+                return nif.add("BSLightingShaderProperty", self.material(ts))
             if anim:
                 prn = nif.add("NiStringExtraData", i32(nif.string("Prn")) + i32(nif.string("AnimObjectR")))
                 kids = writer.add_to(nif, shader)
@@ -199,7 +204,7 @@ class FullExporter:
                                  + u32(len(kids)) + b"".join(i32(k) for k in kids) + u32(0))
                 nif.write(os.path.join(self.out, "meshes", "Raven", "ForgottenDeath.nif"))
 
-    DOUBLE_SIDED = 0x10
+    DOUBLE_SIDED = 0x10 if os.environ.get("DOUBLE_SIDED", "1") == "1" else 0
     """Shader Flags 2 bit 4: the GLB material is double sided, and AI meshes have open or one-sided parts."""
 
     def material(self, ts):
