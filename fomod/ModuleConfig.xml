@@ -38,8 +38,8 @@
 			<optionalFileGroups order="Explicit">
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
-						<plugin name="Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. Selected by itself when the installer can see the mod.</description>
+						<plugin name="⚠ Dynamic Bottle Liquids SE">
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -82,8 +82,8 @@
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
-						<plugin name="Ultimate Animated Potions NG">
-							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. Without that mod these files do nothing, so leaving it on does no harm. Selected by itself when the installer can see the mod.</description>
+						<plugin name="⚠ Ultimate Animated Potions NG">
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>

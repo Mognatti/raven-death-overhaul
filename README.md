@@ -52,9 +52,10 @@ All numbers and switches are in the menu.
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
 FOMOD asks for the Forgotten Death model (default 2K, or 4K True PBR for Community Shaders or a shader mod with its
 True PBR, such as Bottled Shaders V2) and which patches to add: Campfire, Dynamic Bottle Liquids SE and Ultimate
-Animated Potions NG. A patch is ticked by itself when the installer can see its mod. Campfire is always seen (it has a
-plugin). The other two have only a DLL, and MO2 checks files other than plugins only with "allow dependencies on any
-file" on in Settings > Plugins > Fomod Installer. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
+Animated Potions NG. The Campfire patch is ticked by itself when Campfire is active (it has a plugin). The other two,
+marked with ⚠, usually have to be ticked by hand: those mods are only a DLL, and MO2 looks for files other than
+plugins only with "allow dependencies on any file" on in Settings > Plugins > Fomod Installer, which is off unless
+you changed it. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
 Campfire patch).
 
 ## Compatibility
