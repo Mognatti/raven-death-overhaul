@@ -319,6 +319,8 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::SeparatorText("Followers run to you");
 			CheckboxSetting("Followers run to get you up", "bFollowerRescue",
 				"When you fall, the nearest followers drop what they are doing and run to you. The first to arrive gets you up. Adds 1 to Raven's Toll.");
+			CheckboxSetting("Followers say a line when they get you up", "bFollowerLines",
+				"A short line from the follower who reached you. No voice: Fuz Ro D-oh shows it as a subtitle.");
 			if (Settings::GetBool("bFollowerRescue")) {
 				IntSliderSetting("How many followers come", "iRescueMax", 1, 3, "The nearest ones are sent.");
 				SliderSetting("Farthest follower that comes", "fRescueDistance", 1000.0f, 12000.0f, "%.0f units",

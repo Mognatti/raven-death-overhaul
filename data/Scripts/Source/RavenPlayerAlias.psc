@@ -29,6 +29,8 @@ Quest Property BackpackQuest Auto
 {RavenBackpackQuest: Misc objective 10 points at its Backpack alias.}
 Spell Property VengeanceSpell Auto
 {RavenVengeance: added for fVengeanceHours after you kill whoever brought you down (bVengeance).}
+Topic Property ReviveTopic Auto
+{RavenReviveLines: a random line said by the follower who gets you up (bFollowerLines).}
 
 ObjectReference[] Markers
 Bool[] HasMarker
@@ -342,6 +344,9 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	Actor player = Game.GetPlayer()
 	If akHelper
 		akHelper.SetLookAt(player)
+		If ReviveTopic && RavenNative.GetBool("bFollowerLines")
+			akHelper.Say(ReviveTopic)
+		EndIf
 	EndIf
 	Float share = RavenNative.GetFloat("fReviveHealth") / 100.0
 	If share < 0.25

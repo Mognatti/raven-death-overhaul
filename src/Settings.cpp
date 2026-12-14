@@ -40,6 +40,7 @@ namespace Raven::Settings
 			{ "bBackpack", 1 },
 			{ "fBackpackGoldPercent", 50 },
 			{ "bVengeance", 1 },
+			{ "bFollowerLines", 1 },
 			{ "fVengeanceHours", 24 },
 			{ "fVengeanceGoldPerLevel", 10 },
 			{ "iLootCorpseChance", 5 },

@@ -69,6 +69,9 @@ class FormIds:
     VENGEANCE_STAMINA = 0x01000821
     VENGEANCE = 0x01000822
     """RavenVengeance: the ability added for a while after killing whoever downed you."""
+    REVIVE_TOPIC = 0x01000823
+    """RavenReviveLines: said by the follower who gets you up (Say from the alias script)."""
+    REVIVE_LINES = (0x01000824, 0x01000825, 0x01000826, 0x01000827)
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     LOC_TYPE_TEMPLE = 0x0001CD56
@@ -161,7 +164,7 @@ class RavenPlugin(Writer):
         ('ForgottenDeathSound', FormIds.FD_MENU_SOUND), ('ShakenSpell', FormIds.SHAKEN),
         ('DebtGlobal', FormIds.DEBT), ('TollPriceGlobal', FormIds.TOLL_PRICE), ('PriceSpell', FormIds.PRICE),
         ('BackpackBase', FormIds.BACKPACK), ('BackpackQuest', FormIds.BACKPACK_QUEST),
-        ('VengeanceSpell', FormIds.VENGEANCE),
+        ('VengeanceSpell', FormIds.VENGEANCE), ('ReviveTopic', FormIds.REVIVE_TOPIC),
     ]
     """Object properties of RavenPlayerAlias, filled from these Form IDs."""
 
@@ -188,7 +191,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 35, 0x823)),
+            sub('HEDR', struct.pack('<fII', 1.71, 40, 0x828)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -479,14 +482,16 @@ class RavenPlugin(Writer):
         vmad += b'\x02\x01' + self.wstring(script) + b'\x00' + self.wstring(script) + self.wstring('Fragment_0')
         return vmad
 
-    def info(self, form_id, editor_id, text, conditions, fragment=None):
+    INFO_RANDOM = 0x0002
+
+    def info(self, form_id, editor_id, text, conditions, fragment=None, flags=0):
         """A response line with no voice: Fuz Ro D-oh shows it for the right time."""
         sub, z = self.sub, self.zstring
         subs = [sub('EDID', z(editor_id))]
         if fragment:
             subs.append(sub('VMAD', self.fragment_vmad(fragment)))
         subs += [
-            sub('ENAM', struct.pack('<HH', 0, 0)),
+            sub('ENAM', struct.pack('<HH', flags, 0)),
             sub('CNAM', b'\x00'),
             sub('TRDT', struct.pack('<IIIB3xIB3x', 0, 50, 0, 1, 0, 1)),
             sub('NAM1', z(text)),
@@ -534,6 +539,20 @@ class RavenPlugin(Writer):
                       priest),
         ])
         return [pay[0], ease[0]], pay[1] + ease[1]
+
+    REVIVE_TEXTS = ('Up you get. Not today.', 'Stay with me! Come on, on your feet.',
+                    "I've got you. Lean on me.", 'Not yet, friend. The Raven can wait.')
+
+    def revive_topic(self):
+        """RavenReviveLines: a plain topic of RavenQuest (no branch) with random lines, for Say."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        infos = [self.info(form_id, f'RavenReviveLine{n + 1}', text, [], flags=self.INFO_RANDOM)
+                 for n, (form_id, text) in enumerate(zip(FormIds.REVIVE_LINES, self.REVIVE_TEXTS))]
+        dial = self.record('DIAL', FormIds.REVIVE_TOPIC, [
+            sub('EDID', z('RavenReviveLines')), sub('PNAM', struct.pack('<f', 50.0)),
+            sub('QNAM', u32(FormIds.QUEST)), sub('DATA', bytes(4)), sub('SNAM', b'CUST'), sub('TIFC', u32(len(infos))),
+        ])
+        return dial + self.child_group(FormIds.REVIVE_TOPIC, 7, infos)
 
     def backpack(self):
         """The satchel: vanilla Clutter\\Containers\\Satchel.nif, no respawn."""
@@ -583,7 +602,7 @@ class RavenPlugin(Writer):
                                self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
         body += group('LVLI', self.loot_lists())
         branches, topics = self.priest_topics()
-        body += group('DIAL', [topics])
+        body += group('DIAL', [topics, self.revive_topic()])
         body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest()])
         body += group('PACK', [self.rescue_package()])
         body += group('DLBR', branches)
