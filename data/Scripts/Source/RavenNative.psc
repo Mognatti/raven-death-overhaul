@@ -34,4 +34,4 @@ Function EndBleedoutCamera() global native
 {After getting up: stops the bleedout camera's heartbeat and leaves that camera if the game kept it.}
 
 Function RefreshHands() global native
-{Unequips and re-equips the weapons in the player's hands, so a staff can attack again after getting up.}
+{Unequips and re-equips the weapons in the player's hands. This prevents a issue when the player gets up and can't use the current equipped weapons.}
