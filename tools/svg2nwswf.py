@@ -9,7 +9,7 @@ scale, dx and dy place the part in the 512 x 512 source space before the whole i
 canvas; a trailing f mirrors the part left to right.
 
 Raven's Toll icon:
-  python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/raven_skull.svg:1:0:0:f
+  python3 tools/svg2nwswf.py data/Interface/NeedsWidget/icons/raven_toll.swf art/raven_skull.svg:1:0:0
 """
 import math
 import re
