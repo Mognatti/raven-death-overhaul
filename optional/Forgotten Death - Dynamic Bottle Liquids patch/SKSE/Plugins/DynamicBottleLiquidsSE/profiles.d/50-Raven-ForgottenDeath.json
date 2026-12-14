@@ -68,13 +68,13 @@
       ]
     ],
     "indices": 7680,
-    "hex": "#3E8F5A",
+    "hex": "#6FD08C",
     "color": [
-      0.0446,
-      0.2801,
-      0.1011
+      0.1604,
+      0.6388,
+      0.2674
     ],
-    "liquid_opacity": 0.85,
+    "liquid_opacity": 0.6,
     "fixed_liquid_opacity": true,
     "glass_opacity": 0.28,
     "fill": 0.85,
@@ -82,7 +82,7 @@
     "carbonation": 0,
     "viscosity": 4,
     "extinction": 0.45,
-    "muddiness": 0.5,
+    "muddiness": 0.15,
     "neutral_glass_tint": true
   }
 ]

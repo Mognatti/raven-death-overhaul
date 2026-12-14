@@ -262,7 +262,8 @@ class GlassShell:
     VERTEX_DESC = 0x3b00007650408
     """Position, UV, normal, tangent and vertex color: the 32-byte layout DBL draws."""
     WHITE = (255, 255, 255, 255)
-    LIQUID_RGB = (62, 143, 90)
+    LIQUID_RGB = (0x6F, 0xD0, 0x8C)
+    LIQUID_HEX = "#6FD08C"
 
     def __init__(self, glass_polys):
         self.centers = np.array([p.center[:] for p in glass_polys])
@@ -363,9 +364,9 @@ class GlassShell:
         rings = [[round(float(z), 4), round(float(max(0.3, np.interp(z, self.prof_z, self.prof_r) - self.WALL)), 4)]
                  for z in np.linspace(z0 + 0.15, z1 - 0.6, 16)]
         linear = [round((c / 255) ** 2.2, 4) for c in self.LIQUID_RGB]
-        return [{"name": self.NAME, "rings": rings, "indices": len(self.tris) * 3, "hex": "#3E8F5A", "color": linear,
-                 "liquid_opacity": 0.85, "fixed_liquid_opacity": True, "glass_opacity": 0.28, "fill": 0.85,
-                 "agitation": 0.35, "carbonation": 0, "viscosity": 4, "extinction": 0.45, "muddiness": 0.5,
+        return [{"name": self.NAME, "rings": rings, "indices": len(self.tris) * 3, "hex": self.LIQUID_HEX, "color": linear,
+                 "liquid_opacity": 0.6, "fixed_liquid_opacity": True, "glass_opacity": 0.28, "fill": 0.85,
+                 "agitation": 0.35, "carbonation": 0, "viscosity": 4, "extinction": 0.45, "muddiness": 0.15,
                  "neutral_glass_tint": True}]
 
     def write_profile(self, out):
