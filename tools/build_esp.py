@@ -37,6 +37,12 @@ class FormIds:
     """Shaken's hidden second effect: slower Stamina regeneration."""
     SHAKEN = 0x0100080C
     """RavenShaken: the ability the alias script adds after a fall and takes away when it runs out."""
+    LOOT_CORPSE = 0x0100080D
+    """RavenLootCorpse: one Forgotten Death at 5%, added by the plugin to the draugr and warlock death items."""
+    LOOT_BOSS_CHEST = 0x0100080E
+    """RavenLootBossChest: one Forgotten Death at 25%, added by the plugin to draugr boss chests."""
+    LOOT_VENDOR = 0x0100080F
+    """RavenLootVendor: one Forgotten Death at 50%, added by the plugin to shady merchants' chests."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     CRAFTING_COOKPOT = 0x000A5CB3
@@ -132,7 +138,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 13, 0x80D)),
+            sub('HEDR', struct.pack('<fII', 1.71, 16, 0x810)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -338,6 +344,27 @@ class RavenPlugin(Writer):
                  sub('NAM1', struct.pack('<H', 1))]
         return self.record('COBJ', form_id, subs)
 
+    def loot_list(self, form_id, editor_id, chance_none):
+        """A leveled item list with one Forgotten Death at level 1.
+
+        chance_none is only the default: the plugin sets it from the loot settings at data load.
+        """
+        sub = self.sub
+        return self.record('LVLI', form_id, [
+            sub('EDID', self.zstring(editor_id)),
+            sub('OBND', struct.pack('<6h', 0, 0, 0, 0, 0, 0)),
+            sub('LVLD', struct.pack('<B', chance_none)),
+            sub('LVLF', struct.pack('<B', 0)),
+            sub('LLCT', struct.pack('<B', 1)),
+            sub('LVLO', struct.pack('<HHIHH', 1, 0, FormIds.FORGOTTEN_DEATH, 1, 0)),
+        ])
+
+    def loot_lists(self):
+        """The three lists the plugin hands out: corpses, boss chests, shady merchants."""
+        return [self.loot_list(FormIds.LOOT_CORPSE, 'RavenLootCorpse', 95),
+                self.loot_list(FormIds.LOOT_BOSS_CHEST, 'RavenLootBossChest', 75),
+                self.loot_list(FormIds.LOOT_VENDOR, 'RavenLootVendor', 50)]
+
     def build(self):
         """The whole plugin."""
         group = self.group
@@ -349,6 +376,7 @@ class RavenPlugin(Writer):
         body += group('ALCH', [self.forgotten_death()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_CAMPFIRE, 'RavenRecipeForgottenDeathCampfire')])
+        body += group('LVLI', self.loot_lists())
         body += group('QUST', [self.quest(), self.rescue_quest()])
         body += group('PACK', [self.rescue_package()])
         return self.header() + body

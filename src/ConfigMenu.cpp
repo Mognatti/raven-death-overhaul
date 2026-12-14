@@ -2,6 +2,7 @@
 #include "DownedMenu.h"
 #include "Keys.h"
 #include "ForgottenDeath.h"
+#include "Loot.h"
 #include "Log.h"
 #include "Notify.h"
 #include "Settings.h"
@@ -243,6 +244,16 @@ namespace Raven::ConfigMenu
 			for (const auto& station : stations) {
 				ImGuiMCP::BulletText("Craft it at: %s", station.c_str());
 			}
+
+			ImGuiMCP::SeparatorText("Where it turns up");
+			IntSliderSetting("Draugr and warlock corpses (%)", "iLootCorpseChance", 0, 100,
+				"Chance that a dead draugr, necromancer or conjurer carries one. 0 turns it off.");
+			IntSliderSetting("Draugr boss chests (%)", "iLootBossChestChance", 0, 100,
+				"Chance of one in the chest at the end of a draugr crypt. 0 turns it off.");
+			IntSliderSetting("Shady merchants (%)", "iLootVendorChance", 0, 100,
+				"Chance of one in stock each time these merchants restock: Babette, Grave Concoctions, The Hag's Cure, Falion, the orc wise women, Atub and the Khajiit caravans. 0 turns it off.");
+			Loot::ApplyChances();
+			SaveButton();
 		}
 
 		void __stdcall RenderFollowers()
