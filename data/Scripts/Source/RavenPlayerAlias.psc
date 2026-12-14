@@ -386,6 +386,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 	Float now = player.GetActorValue("Health")
 	Float most = RavenNative.GetMaxHealth(player)
 	Float target = most * share
+	RavenNative.Log("Getting up: health " + now + " of " + most + ", setting " + target, 1)
 	If target > now
 		player.RestoreActorValue("Health", target - now)
 	ElseIf now > target
