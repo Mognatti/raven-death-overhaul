@@ -6,6 +6,8 @@ namespace Raven::Settings
 	{
 		std::mutex                    g_lock;
 		std::map<std::string, double> g_values;
+		std::string                   g_lastSave;    ///< Result of the last Save, for the log and the menu.
+		std::string                   g_loadedFrom;  ///< The file Load read, empty when none was found.
 
 		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell.
 		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iTollDecayMode: 0 never, 1 while sleeping, 2 as time passes.
@@ -64,7 +66,18 @@ namespace Raven::Settings
 			{ "iLogLevel", 1 },
 		};
 
-		std::filesystem::path Path() { return std::filesystem::path("Data/SKSE/Plugins/Raven.ini"); }
+		/// @brief Data/SKSE/Plugins/Raven.ini next to the running SkyrimSE.exe, so the working folder does not matter.
+		/// Under MO2 a new file there lands in overwrite.
+		std::filesystem::path Path()
+		{
+			std::wstring exe(REX::W32::MAX_PATH, L'\0');
+			const auto length = REX::W32::GetModuleFileNameW(nullptr, exe.data(), static_cast<std::uint32_t>(exe.size()));
+			if (length == 0 || length >= exe.size()) {
+				return std::filesystem::path("Data/SKSE/Plugins/Raven.ini");
+			}
+			exe.resize(length);
+			return std::filesystem::path(exe).parent_path() / "Data" / "SKSE" / "Plugins" / "Raven.ini";
+		}
 
 		std::string Trim(std::string s)
 		{
@@ -84,6 +97,7 @@ namespace Raven::Settings
 			g_values[k] = v;
 		}
 		std::ifstream in(Path());
+		g_loadedFrom = in ? Path().string() : "";
 		std::string   line;
 		while (std::getline(in, line)) {
 			line = Trim(line);
@@ -106,15 +120,34 @@ namespace Raven::Settings
 	bool Save()
 	{
 		std::lock_guard lock(g_lock);
-		std::ofstream out(Path(), std::ios::trunc);
+		const auto      path = Path();
+		std::error_code error;
+		std::filesystem::create_directories(path.parent_path(), error);
+		std::ofstream out(path, std::ios::trunc);
 		if (!out) {
+			g_lastSave = "could not open " + path.string();
 			return false;
 		}
 		out << "; Raven - A Death Overhaul. Edit in game: SKSE Menu Framework > Raven.\n[Raven]\n";
 		for (auto& [k, v] : g_values) {
 			out << k << " = " << v << "\n";
 		}
-		return static_cast<bool>(out);
+		out.close();
+		const bool ok = !out.fail() && std::filesystem::exists(path, error);
+		g_lastSave = (ok ? "wrote " : "could not write ") + path.string();
+		return ok;
+	}
+
+	std::string LastSave()
+	{
+		std::lock_guard lock(g_lock);
+		return g_lastSave;
+	}
+
+	std::string LoadedFrom()
+	{
+		std::lock_guard lock(g_lock);
+		return g_loadedFrom;
 	}
 
 	double Get(const std::string& a_key)

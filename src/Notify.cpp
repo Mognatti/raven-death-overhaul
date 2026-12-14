@@ -63,7 +63,11 @@ namespace Raven
 	void Notify::Send(const std::string& a_title, const std::string& a_text, const std::string& a_kind)
 	{
 		const bool shown = Settings::GetBool("bNotifications") && Allowed(a_kind);
-		Log::Info("Notification" + std::string(shown ? "" : " (turned off)") + ": " + a_title + (a_text.empty() ? "" : " - " + a_text));
+		std::string why;
+		if (a_kind.starts_with("saved")) {
+			why = std::format(" [kind {}, iNotifySaved {}, iRespawnDestination {}]", a_kind, Settings::GetInt("iNotifySaved"), Settings::GetInt("iRespawnDestination"));
+		}
+		Log::Info("Notification" + std::string(shown ? "" : " (turned off)") + ": " + a_title + (a_text.empty() ? "" : " - " + a_text) + why);
 		if (!shown) {
 			return;
 		}

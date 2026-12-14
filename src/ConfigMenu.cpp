@@ -119,8 +119,9 @@ namespace Raven::ConfigMenu
 		{
 			ImGuiMCP::Spacing();
 			if (ImGuiMCP::Button("Save settings")) {
-				g_status = Settings::Save() ? "Saved." : "Could not write Data/SKSE/Plugins/Raven.ini";
-				Log::Info("Settings saved from the menu");
+				const bool saved = Settings::Save();
+				g_status = saved ? "Saved." : "Could not save: " + Settings::LastSave();
+				Log::Write(saved ? 1 : 3, "Settings save from the menu: " + Settings::LastSave());
 			}
 			Tip("Changes apply right away. Saving writes them to Data/SKSE/Plugins/Raven.ini so they stay after a restart.");
 			if (!g_status.empty()) {

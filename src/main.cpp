@@ -35,6 +35,8 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 	Raven::Settings::Load();
 	Raven::Log::Init();
 	Raven::Log::Info("Raven - A Death Overhaul " RAVEN_VERSION_STRING " loading");
+	const auto settingsFile = Raven::Settings::LoadedFrom();
+	Raven::Log::Info(settingsFile.empty() ? "Settings: no Raven.ini yet, using the defaults" : "Settings read from " + settingsFile);
 
 	SKSE::GetPapyrusInterface()->Register(Raven::Papyrus::Register);
 	SKSE::GetMessagingInterface()->RegisterListener(OnMessage);

@@ -5,6 +5,10 @@ namespace Raven::Settings
 	/// @brief Settings are numbers (bools 0/1), keyed by their Papyrus names (bEnabled, fTimerSeconds...).
 	void   Load();
 	bool   Save();
+	/// @brief What the last Save did ("wrote <path>" or why it failed).
+	std::string LastSave();
+	/// @brief The settings file read at startup, empty when there was none (all defaults).
+	std::string LoadedFrom();
 	double Get(const std::string& a_key);
 	void   Set(const std::string& a_key, double a_value);
 	bool   Has(const std::string& a_key);
