@@ -20,7 +20,7 @@ import bmesh
 import etcpak
 import numpy as np
 from mathutils import Vector
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 def i32(*a):
@@ -253,7 +253,7 @@ class GlassShell:
     NAME = "DBL_SSE_Raven_ForgottenDeath"
     VISIBLE_Z = (1.0, 10.4)
     """Glass seen between the base and the wax cap."""
-    ENDS_Z = (0.9, 10.7)
+    ENDS_Z = (0.9, 11.6)
     """The shell's ends, hidden in the base and under the cap."""
     STEP = 0.25
     SEGMENTS = 32
@@ -357,14 +357,16 @@ class GlassShell:
 
     def profile(self):
         """The DBL profile: 16 rings from just above the bottom to below the neck, inner radius one wall
-        thickness inside the shell."""
+        thickness inside the shell. liquid_opacity only counts with fixed_liquid_opacity on (DBL's
+        ReadLiquidCoverage); without it the liquid falls back to a faint extinction-based tint."""
         z0, z1 = self.ENDS_Z
         rings = [[round(float(z), 4), round(float(max(0.3, np.interp(z, self.prof_z, self.prof_r) - self.WALL)), 4)]
                  for z in np.linspace(z0 + 0.15, z1 - 0.6, 16)]
         linear = [round((c / 255) ** 2.2, 4) for c in self.LIQUID_RGB]
         return [{"name": self.NAME, "rings": rings, "indices": len(self.tris) * 3, "hex": "#3E8F5A", "color": linear,
-                 "liquid_opacity": 0.6, "glass_opacity": 0.25, "fill": 0.85, "agitation": 0.35, "carbonation": 0,
-                 "viscosity": 4, "extinction": 0.4, "muddiness": 0.35, "neutral_glass_tint": True}]
+                 "liquid_opacity": 0.85, "fixed_liquid_opacity": True, "glass_opacity": 0.28, "fill": 0.85,
+                 "agitation": 0.35, "carbonation": 0, "viscosity": 4, "extinction": 0.45, "muddiness": 0.5,
+                 "neutral_glass_tint": True}]
 
     def write_profile(self, out):
         """Writes the profile layer where DBL reads profiles.d."""
@@ -544,6 +546,56 @@ class Exporter:
         """A bake resized to the texture size."""
         return Image.open(os.path.join(self.work, name)).convert(mode).resize((size, size), Image.LANCZOS)
 
+    @staticmethod
+    def greenish(rgb):
+        """The glass test of glass_faces, per texel."""
+        return (rgb[..., 1] > rgb[..., 0] + 25) & (rgb[..., 1] > 60)
+
+    def uv_mask(self, faces, size):
+        """Texels covered by the given faces in UV space."""
+        img = Image.new("L", (size, size), 0)
+        draw = ImageDraw.Draw(img)
+        for p in faces:
+            draw.polygon([(self.uvs[li].uv.x * size, (1 - self.uvs[li].uv.y) * size) for li in p.loop_indices], fill=255)
+        return np.asarray(img) > 0
+
+    @staticmethod
+    def grow(mask, steps):
+        """mask widened by steps texels (4-neighbour)."""
+        out = mask.copy()
+        for _ in range(steps):
+            out[1:] |= out[:-1].copy(); out[:-1] |= out[1:].copy()
+            out[:, 1:] |= out[:, :-1].copy(); out[:, :-1] |= out[:, 1:].copy()
+        return out
+
+    def color_without_glass_bleed(self, size):
+        """The color bake with the green the bake caught from the glass taken off everything that is not glass
+        (rope and bead edges, the cap's rim), refilled from the nearest texels of the same part. Glass faces
+        keep their green, so the same texture serves the model with and without the DBL patch."""
+        img = np.asarray(Image.open(os.path.join(self.work, "bake_color.png")).convert("RGBA")).astype(np.float32)
+        res = img.shape[0]
+        glass = self.glass_faces()
+        glass_uv = self.uv_mask([p for p in self.mesh.polygons if p.index in glass], res)
+        solid_uv = self.uv_mask([p for p in self.mesh.polygons if p.index not in glass], res)
+        region = self.grow(solid_uv, max(2, res // 512)) & ~glass_uv
+        bad = region & self.greenish(img)
+        good = region & ~bad
+        print("glass bleed texels", int(bad.sum()))
+        for _ in range(res // 16):
+            if not bad.any():
+                break
+            total = np.zeros_like(img)
+            count = np.zeros(bad.shape, np.float32)
+            for axis, shift in ((0, 1), (0, -1), (1, 1), (1, -1)):
+                g = np.roll(good, shift, axis)
+                total += np.roll(img, shift, axis) * g[..., None]
+                count += g
+            fill = bad & (count > 0)
+            img[fill] = total[fill] / count[fill][:, None]
+            good |= fill
+            bad &= ~fill
+        return Image.fromarray(img.clip(0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
+
     def write_textures(self):
         """The bottle maps (pbr, vanilla) or the small glass maps (dbl)."""
         td = self.tex_dir
@@ -560,12 +612,12 @@ class Exporter:
         rough = np.asarray(self.load("bake_rough.png", size, "L"))
         metal = np.asarray(self.load("bake_metal.png", size, "L"))
         if self.pbr:
-            Dds.write(os.path.join(td, "fd.dds"), self.load("bake_color.png", size), True)
+            Dds.write(os.path.join(td, "fd.dds"), self.color_without_glass_bleed(size), True)
             Dds.write(os.path.join(td, "fd_n.dds"), Image.fromarray(nrm), False, normal=True)
             full = np.full_like(rough, 255)
             Dds.write(os.path.join(td, "fd_rmaos.dds"), Image.fromarray(np.stack([rough, metal, full, full], 2)), False)
         else:
-            Dds.write(os.path.join(td, "fd.dds"), self.load("bake_color.png", size), False)
+            Dds.write(os.path.join(td, "fd.dds"), self.color_without_glass_bleed(size), False)
             nrm[..., 3] = np.clip((1 - rough / 255.0) ** 1.5 * 255, 0, 255).astype(np.uint8)
             Dds.write(os.path.join(td, "fd_n.dds"), Image.fromarray(nrm), False, normal=True)
 
