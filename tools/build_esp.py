@@ -71,6 +71,10 @@ class FormIds:
     REVIVE_TOPIC = 0x01000823
     """RavenReviveLines: said by the follower who gets you up (Say from the alias script)."""
     REVIVE_LINES = (0x01000824, 0x01000825, 0x01000826, 0x01000827)
+    WOUND_EFFECTS = (0x01000828, 0x01000829, 0x0100082A)
+    """Lower maximum Health for each wound; the alias script sets the magnitude (a % of base Health)."""
+    WOUNDS = (0x0100082B, 0x0100082C, 0x0100082D)
+    """RavenWoundMinor / Major / Critical: Raven's Toll as an injury when Blade and Blunt is not there."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     CLASS_PRIEST = 0x00013276
@@ -201,7 +205,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 39, 0x828)),
+            sub('HEDR', struct.pack('<fII', 1.71, 60, 0x82E)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -387,6 +391,20 @@ class RavenPlugin(Writer):
     def price(self):
         """RavenPrice. 10 is a placeholder: the alias script sets the real magnitude before adding it."""
         return self.ability(FormIds.PRICE, 'RavenPrice', "The Raven's Price", [(FormIds.PRICE_HEALTH, 10.0)])
+
+    WOUND_NAMES = ('Minor Wound', 'Major Wound', 'Critical Wound')
+
+    def wound_effects(self):
+        """One effect per wound, like Blade and Blunt's injuries: lower maximum Health."""
+        return [self.ability_effect(form_id, f'RavenWound{name.split()[0]}Health', name, self.AV_HEALTH, False,
+                                    "Death's touch lingers: <mag> less maximum Health. It eases as Raven's Toll goes "
+                                    'down, with rest or an offering to a temple priest.')
+                for form_id, name in zip(FormIds.WOUND_EFFECTS, self.WOUND_NAMES)]
+
+    def wounds(self):
+        """The three wound abilities. 10 is a placeholder: the alias script sets the real magnitude."""
+        return [self.ability(spell, f'RavenWound{name.split()[0]}', name, [(effect, 10.0)])
+                for spell, effect, name in zip(FormIds.WOUNDS, FormIds.WOUND_EFFECTS, self.WOUND_NAMES)]
 
     def vengeance_effects(self):
         """Vengeance: more maximum Health (shown) and Stamina (hidden, told in the first one's description)."""
@@ -610,8 +628,8 @@ class RavenPlugin(Writer):
                                self.global_short(FormIds.DEBT, 'RavenDebt', 0, b'l'),
                                self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l')])
         body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects() + [self.price_effect()]
-                      + self.vengeance_effects())
-        body += group('SPEL', [self.shaken(), self.price(), self.vengeance()])
+                      + self.vengeance_effects() + self.wound_effects())
+        body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('CONT', [self.backpack()])
         body += group('ALCH', [self.forgotten_death()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT)])

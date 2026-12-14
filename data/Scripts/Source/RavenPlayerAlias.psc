@@ -51,6 +51,8 @@ Actor kLastAttacker = None
 Float fLastHitAt = 0.0
 Actor kFoe = None
 Float fVengeanceUntil = 0.0
+Int iWoundLevel = 0
+Float fWoundBase = 0.0
 
 Event OnInit()
 	Setup()
@@ -202,6 +204,7 @@ Event OnUpdate()
 	CheckPrice()
 	CheckBackpack()
 	CheckVengeance()
+	CheckWounds()
 
 	iTick += 1
 	Int every = (RavenNative.GetFloat("fSafeSpotInterval") / 2.0) as Int
@@ -905,5 +908,75 @@ Function Cheat(Int aiRequest)
 	ElseIf aiRequest == 15
 		player.AddItem(ForgottenDeath, 1)
 		RavenNative.Log("Cheat: Forgotten Death given", 1)
+	EndIf
+EndFunction
+
+Int Function WoundLevelFor(Int aiToll)
+{0 with no Toll, then 1 minor, 2 major, 3 critical: thirds of iTollLimit, critical at the limit.}
+	If aiToll <= 0
+		Return 0
+	EndIf
+	Int limit = RavenNative.GetInt("iTollLimit")
+	If limit < 1
+		limit = 3
+	EndIf
+	Int level = (3 * aiToll + limit - 1) / limit
+	If level > 3
+		level = 3
+	ElseIf level < 1
+		level = 1
+	EndIf
+	Return level
+EndFunction
+
+Function CheckWounds()
+{Keeps the wound that matches Raven's Toll (iTollWounds: 0 off, 1 only without Blade and Blunt, 2 always). The wound follows the Toll, so rest and a priest's offering heal it too.}
+	Int mode = RavenNative.GetInt("iTollWounds")
+	Bool on = mode == 2 || (mode == 1 && !RavenNative.IsPluginLoaded("BladeAndBlunt.esp"))
+	Int level = 0
+	If on
+		level = WoundLevelFor(TollGlobal.GetValueInt())
+	EndIf
+	Actor player = Game.GetPlayer()
+	Float base = player.GetBaseActorValue("Health")
+	If level == iWoundLevel && (level == 0 || base == fWoundBase)
+		Return
+	EndIf
+	Int i = 1
+	While i <= 3
+		Spell wound = Game.GetFormFromFile(0x82A + i, "Raven.esp") as Spell
+		If wound && player.HasSpell(wound)
+			player.RemoveSpell(wound)
+		EndIf
+		i += 1
+	EndWhile
+	Int before = iWoundLevel
+	iWoundLevel = level
+	fWoundBase = base
+	If level == 0
+		RavenNative.Log("Wounds healed", 1)
+		If before > 0
+			RavenNative.Notify("Your wounds have healed", "Raven's Toll is clear", "toll")
+		EndIf
+		Return
+	EndIf
+	Spell current = Game.GetFormFromFile(0x82A + level, "Raven.esp") as Spell
+	If !current
+		Return
+	EndIf
+	Float pct = RavenNative.GetFloat("fWoundMinor")
+	String name = "Minor Wound"
+	If level == 2
+		pct = RavenNative.GetFloat("fWoundMajor")
+		name = "Major Wound"
+	ElseIf level == 3
+		pct = RavenNative.GetFloat("fWoundCritical")
+		name = "Critical Wound"
+	EndIf
+	current.SetNthEffectMagnitude(0, base * pct / 100.0)
+	player.AddSpell(current, False)
+	RavenNative.Log(name + ": -" + pct + "% of base Health (" + base * pct / 100.0 + ")", 1)
+	If level > before
+		RavenNative.Notify(name, "-" + (pct as Int) + "% maximum Health until the Toll eases", "toll")
 	EndIf
 EndFunction

@@ -243,6 +243,20 @@ namespace Raven::ConfigMenu
 				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the Toll cannot be shown.");
 			}
 
+			ImGuiMCP::SeparatorText("Wounds");
+			static const char* const kWounds[] = { "Off", "Only without Blade and Blunt", "Always" };
+			ComboSetting("Toll leaves wounds", "iTollWounds", kWounds, 3,
+				"Each point of Raven's Toll weighs on you like an injury: minor, then major, then critical at the limit (lower maximum Health). It heals as the Toll eases, with rest or an offering to a temple priest. Blade and Blunt has its own injuries, so by default this stays off when it is installed.");
+			if (Settings::GetInt("iTollWounds") != 0) {
+				const bool bnb = Patches::PluginLoaded("BladeAndBlunt.esp");
+				if (Settings::GetInt("iTollWounds") == 1 && bnb) {
+					ImGuiMCP::TextDisabled("Blade and Blunt is installed, so wounds are off. Pick Always to use both.");
+				}
+				SliderSetting("Minor wound", "fWoundMinor", 0.0f, 50.0f, "%.0f%% Health", "Maximum Health lost at the first third of the limit.");
+				SliderSetting("Major wound", "fWoundMajor", 0.0f, 75.0f, "%.0f%% Health", "Maximum Health lost from the second third.");
+				SliderSetting("Critical wound", "fWoundCritical", 0.0f, 90.0f, "%.0f%% Health", "Maximum Health lost at the limit.");
+			}
+
 			ImGuiMCP::SeparatorText("Easing the Toll");
 			static const char* const kDecay[] = { "Never", "While sleeping", "As time passes" };
 			ComboSetting("The Toll eases", "iTollDecayMode", kDecay, 3,

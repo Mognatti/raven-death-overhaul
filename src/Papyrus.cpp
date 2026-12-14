@@ -69,6 +69,8 @@ namespace Raven::Papyrus
 
 		bool HasPatch(RE::StaticFunctionTag*, RE::BSFixedString a_id) { return Patches::Has(a_id.c_str()); }
 
+		bool IsPluginLoaded(RE::StaticFunctionTag*, RE::BSFixedString a_plugin) { return Patches::PluginLoaded(a_plugin.c_str()); }
+
 		bool IsMenuOpen(RE::StaticFunctionTag*, RE::BSFixedString a_menu)
 		{
 			auto* ui = RE::UI::GetSingleton();
@@ -98,6 +100,7 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
+		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}

@@ -53,3 +53,6 @@ Function SetBackpack(ObjectReference akBackpack) global native
 
 Bool Function HasPatch(String asId) global native
 {True when the FOMOD patch asId (smi, bnb) is installed and the mod it patches is loaded.}
+
+Bool Function IsPluginLoaded(String asPlugin) global native
+{True when the plugin (esp, esm or esl) is loaded.}

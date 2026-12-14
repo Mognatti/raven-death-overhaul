@@ -19,6 +19,9 @@ Framework).
 - **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
+- **Wounds**: without Blade and Blunt (or always, if you pick it), the Toll weighs on you like an injury: a
+  minor wound (-10% maximum Health), a major one (-25%) and a critical one at the limit (-50%), the same
+  steps as Blade and Blunt's injuries. They heal as the Toll eases: rest, or an offering to a temple priest.
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,

@@ -28,6 +28,9 @@ namespace Raven
 		/// @brief The display name of a patch, for the menu.
 		static std::string_view Name(std::string_view a_id);
 
+		/// @brief Whether a_plugin is loaded, as a full or a light plugin.
+		static bool PluginLoaded(std::string_view a_plugin);
+
 	private:
 		static constexpr std::array<Patch, 2> kPatches{ {
 			{ "smi", "Survival Mode Improved", "RavenPatchSMI.pex", "SurvivalModeImproved.esp" },
@@ -35,8 +38,5 @@ namespace Raven
 		} };
 
 		static inline std::array<bool, kPatches.size()> s_found{};
-
-		/// @brief Whether a_plugin is loaded, as a full or a light plugin.
-		static bool PluginLoaded(std::string_view a_plugin);
 	};
 }
