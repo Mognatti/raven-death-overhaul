@@ -58,7 +58,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Blade and Blunt">
-							<description>Removes Blade and Blunt's injuries when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when BladeAndBlunt.esp is active.</description>
+							<description>Compatibility with Blade and Blunt: Raven turns its own wounds off so Blade and Blunt's injuries keep working, and clears those injuries when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when BladeAndBlunt.esp is active.</description>
 							<files>
 								<folder source="bnb" destination="" priority="1" />
 							</files>
@@ -83,7 +83,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Survival Mode Improved">
-							<description>Fills hunger, cold and fatigue back up when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when SurvivalModeImproved.esp is active.</description>
+							<description>Compatibility with Survival Mode Improved (and Starfrost, which runs on it): hunger, cold and fatigue reset when you respawn (a setting on the menu's Respawn page). Only a script, no plugin. Selected by itself when SurvivalModeImproved.esp is active.</description>
 							<files>
 								<folder source="smi" destination="" priority="1" />
 							</files>

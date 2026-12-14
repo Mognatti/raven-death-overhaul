@@ -19,9 +19,9 @@ Framework).
 - **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
-- **Wounds**: without Blade and Blunt (or always, if you pick it), the Toll weighs on you like an injury: a
-  minor wound (-10% maximum Health), a major one (-25%) and a critical one at the limit (-50%), the same
-  steps as Blade and Blunt's injuries. They heal as the Toll eases: rest, or an offering to a temple priest.
+- **Wounds**: the Toll weighs on you like an injury: a minor wound (-10% maximum Health), a major one
+  (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, or an offering to a
+  temple priest.
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
@@ -48,9 +48,6 @@ the Toll, forgive the debt, remove Shaken, give Vengeance or a Forgotten Death, 
 - SKSE64, Address Library for SKSE Plugins
 - SKSE Menu Framework 3 (settings menu)
 - Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
-- Optional, each through its FOMOD patch: Survival Mode Improved (needs reset on respawn), Blade and Blunt (injuries
-  cleared on respawn), Campfire (the Forgotten Death recipe also shows in its survival crafting),
-  Needs Widget AIO 3 (shows Raven's Toll on the HUD; the icon file ships with Raven)
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
@@ -64,6 +61,15 @@ you changed it. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
 Campfire patch).
 
 ## Compatibility
+Raven is complete on its own. With the mods below it adapts, through the FOMOD patches:
+- **Blade and Blunt**: Raven turns its own wounds off so Blade and Blunt's injuries keep working, and
+  clears those injuries when you respawn. The menu can keep both, if you want.
+- **Survival Mode Improved** (and Starfrost, which runs on it): hunger, cold and fatigue reset when you respawn.
+- **Campfire**: the Forgotten Death recipe also shows in its survival crafting.
+- **Dynamic Bottle Liquids SE**: real glass on the Forgotten Death, filled with moving liquid.
+- **Ultimate Animated Potions NG**: the bottle in hand while you drink it.
+- **Needs Widget AIO 3**: shows Raven's Toll on the HUD (the icon file ships with Raven).
+
 Not compatible with other mods that replace death or defeat (death alternatives, defeat or
 bleedout overhauls). Use only one of them.
 

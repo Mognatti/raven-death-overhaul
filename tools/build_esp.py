@@ -74,7 +74,7 @@ class FormIds:
     WOUND_EFFECTS = (0x01000828, 0x01000829, 0x0100082A)
     """Lower maximum Health for each wound; the alias script sets the magnitude (a % of base Health)."""
     WOUNDS = (0x0100082B, 0x0100082C, 0x0100082D)
-    """RavenWoundMinor / Major / Critical: Raven's Toll as an injury when Blade and Blunt is not there."""
+    """RavenWoundMinor / Major / Critical: Raven's Toll as an injury. Turned off while Blade and Blunt is active, so its own injuries keep working."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     CLASS_PRIEST = 0x00013276
@@ -395,7 +395,7 @@ class RavenPlugin(Writer):
     WOUND_NAMES = ('Minor Wound', 'Major Wound', 'Critical Wound')
 
     def wound_effects(self):
-        """One effect per wound, like Blade and Blunt's injuries: lower maximum Health."""
+        """One effect per wound: lower maximum Health."""
         return [self.ability_effect(form_id, f'RavenWound{name.split()[0]}Health', name, self.AV_HEALTH, False,
                                     "Death's touch lingers: <mag> less maximum Health. It eases as Raven's Toll goes "
                                     'down, with rest or an offering to a temple priest.')

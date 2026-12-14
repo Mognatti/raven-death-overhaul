@@ -930,7 +930,7 @@ Int Function WoundLevelFor(Int aiToll)
 EndFunction
 
 Function CheckWounds()
-{Keeps the wound that matches Raven's Toll (iTollWounds: 0 off, 1 only without Blade and Blunt, 2 always). The wound follows the Toll, so rest and a priest's offering heal it too.}
+{Keeps the wound that matches Raven's Toll (iTollWounds: 0 off, 1 on but off while Blade and Blunt is active so its injuries keep working, 2 on also with Blade and Blunt). The wound follows the Toll, so rest and a priest's offering heal it too.}
 	Int mode = RavenNative.GetInt("iTollWounds")
 	Bool on = mode == 2 || (mode == 1 && !RavenNative.IsPluginLoaded("BladeAndBlunt.esp"))
 	Int level = 0
