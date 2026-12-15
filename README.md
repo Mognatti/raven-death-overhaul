@@ -66,8 +66,10 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
-FOMOD asks for the Forgotten Death model (default 2K, 4K True PBR for Community Shaders or a shader mod with its
-True PBR, such as Bottled Shaders V2, or a vanilla flask: the game's dark poison vial) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, Dynamic Bottle Liquids SE and Ultimate
+FOMOD asks for the Forgotten Death model (the Raven vial, the default: the game's square poison vial with
+see-through glass, green liquid, a black feather and Raven's label; the classic model in 2K, or in 4K True PBR for
+Community Shaders or a shader mod with its True PBR, such as Bottled Shaders V2; or a vanilla flask: the game's
+dark poison vial) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, Dynamic Bottle Liquids SE and Ultimate
 Animated Potions NG. The Blade and Blunt, Survival Mode Improved and Campfire patches are ticked by themselves when
 those mods are active (they have plugins). The other two,
 marked with ⚠, usually have to be ticked by hand: those mods are only a DLL, and MO2 looks for files other than
@@ -82,9 +84,9 @@ Raven is complete on its own. With the mods below it adapts, through the FOMOD p
 - **Survival Mode Improved** (and Starfrost, which runs on it): hunger, cold and fatigue reset when you respawn.
 - **Campfire**: the Forgotten Death recipe also shows in its survival crafting, and sitting down at a campfire
   sets your checkpoint for free (a setting on the Respawn page).
-- **Dynamic Bottle Liquids SE**: real glass on the Forgotten Death, filled with moving liquid. The vanilla flask
-  needs no patch: it uses the game's poison vial mesh, which Dynamic Bottle Liquids SE (and its patches for bottle
-  replacers) already fills, so the FOMOD turns this patch off with that model.
+- **Dynamic Bottle Liquids SE**: real glass on the classic Forgotten Death, filled with moving liquid. The Raven
+  vial needs no patch (it has its own glass and liquid), and neither does the vanilla flask: it uses the game's poison vial mesh, which Dynamic Bottle Liquids SE (and its patches for bottle
+  replacers) already fills, so the FOMOD turns this patch off with those two models.
 - **Ultimate Animated Potions NG**: the bottle in hand while you drink it. It finds that bottle by the model's file
   name, so the vanilla flask gets its own one too (`meshes/AnimObjects/PoisonDamageHealth05.nif`); without it the
   mod would show its generic potion bottle.
@@ -103,12 +105,16 @@ bleedout overhauls). Use only one of them.
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - `tools/model/`: turns the Forgotten Death source model into game files. `pbr_build.py` keeps one bottle,
   voxel-remeshes and decimates it to 12k triangles and bakes its maps; `pbr_export.py` writes the NIF and BC7
-  textures, either for the default shader (`vanilla`, 2K, in `data/`), for Community Shaders True PBR (`pbr`, 4K)
+  textures of the classic model, either for the default shader (`vanilla`, 2K, in `optional/Forgotten Death classic model/`), for Community Shaders True PBR (`pbr`, 4K)
   or for Dynamic Bottle Liquids SE (`dbl` over the default, `dbl-pbr` over the 4K PBR version). Each mode also writes the
   hand-held copy that [Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674) shows while drinking (`meshes/AnimObjects/`)
+- `tools/model/vial_build.py`: builds the Raven vial (the default model, in `data/`) from the game's own
+  `PoisonParalyze04.nif`, the feather of `PoisonDamageHealth05.nif` and the `PoisonBottle` textures: label and
+  feather recoloured, the glass split into an alpha-blended shape, a liquid shape added inside, and its hand-held
+  copy for Ultimate Animated Potions NG. It prints the OBND that `tools/build_esp.py` uses
 - `tools/model/anim_object.py`: makes that hand-held copy from a game mesh (used for the vanilla flask's vial)
-- `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as `pbr`
-  (4K True PBR), `vanilla` (the vanilla flask), `dbl` and `dbl-pbr` (the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)
+- `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as `classic`
+  (the classic model), `pbr` (its 4K True PBR version), `vanilla` (the vanilla flask), `dbl` and `dbl-pbr` (the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)
   patch over each model: the baked glass becomes a glass shell that DBL fills with moving liquid, set up by a profile
   layer in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`). The `meshes/AnimObjects/` of each one move to their
   own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
@@ -119,10 +125,12 @@ Raven's code (the SKSE plugin, Papyrus scripts, the ESP builder and the build pi
 with the help of an LLM, Claude (Anthropic), under the direction of the author, who designs the
 features, reviews the changes and tests them in game.
 
-The Forgotten Death model (default, optional 4K PBR and the Dynamic Bottle Liquids patch) is derived from a model generated with an AI
-3D-modeling tool and converted to game files by scripts written with Claude.
+The classic Forgotten Death model (2K, optional 4K PBR and the Dynamic Bottle Liquids patch) is derived from a model generated with an AI
+3D-modeling tool and converted to game files by scripts written with Claude. The Raven vial is the game's own
+meshes and textures, edited by a script written with Claude.
 
 ## Credits
+- The Raven vial is made from Skyrim's own meshes and textures (Bethesda Game Studios).
 - The vanilla flask's hand-held vial (Ultimate Animated Potions NG patch) is built from the fixed
   `PoisonDamageHealth05.nif` of [Assorted mesh fixes](https://www.nexusmods.com/skyrimspecialedition/mods/32117)
   by wankingSkeever, whose permissions allow use of its assets with credit.

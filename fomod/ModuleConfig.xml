@@ -9,13 +9,25 @@
 			<optionalFileGroups order="Explicit">
 				<group name="Textures" type="SelectExactlyOne">
 					<plugins order="Explicit">
-						<plugin name="Default (2K)">
-							<description>The Forgotten Death with 2K textures on the game's own shader. Works with any setup.</description>
+						<plugin name="Raven vial">
+							<description>The Forgotten Death as Raven's own vial: the game's square paralysis poison vial with see-through glass, green liquid inside, a black feather at the neck and a dark green label with Raven's raven. Made from the game's own meshes and textures, so it fits the vanilla look and works with any setup.</description>
 							<conditionFlags>
-								<flag name="model">default</flag>
+								<flag name="model">vial</flag>
 							</conditionFlags>
 							<typeDescriptor>
 								<type name="Recommended" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Classic model (2K)">
+							<description>The first Forgotten Death model (a round bottle with a skull), with 2K textures on the game's own shader. Works with any setup.</description>
+							<conditionFlags>
+								<flag name="model">classic</flag>
+							</conditionFlags>
+							<files>
+								<folder source="classic" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Vanilla flask">
@@ -31,7 +43,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="4K True PBR">
-							<description>4K True PBR textures. Needs Community Shaders, or a shader mod built on it with True PBR (Bottled Shaders V2 has it). Without one, pick Default.</description>
+							<description>The classic model with 4K True PBR textures. Needs Community Shaders, or a shader mod built on it with True PBR (Bottled Shaders V2 has it). Without one, pick another model.</description>
 							<conditionFlags>
 								<flag name="model">pbr</flag>
 							</conditionFlags>
@@ -51,7 +63,7 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="⚠ Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. Not needed with the vanilla flask, which Dynamic Bottle Liquids SE fills by itself. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid, for the classic model and its 4K PBR version. Not used with the Raven vial, which has its own liquid, nor with the vanilla flask, which Dynamic Bottle Liquids SE fills by itself. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -60,8 +72,9 @@
 									<defaultType name="Optional" />
 									<patterns>
 										<pattern>
-											<dependencies operator="And">
+											<dependencies operator="Or">
 												<flagDependency flag="model" value="vanilla" />
+												<flagDependency flag="model" value="vial" />
 											</dependencies>
 											<type name="NotUsable" />
 										</pattern>
@@ -151,7 +164,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ Ultimate Animated Potions NG">
-							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page, liquid and glass included. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>
@@ -179,7 +192,7 @@
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="default" />
+					<flagDependency flag="model" value="classic" />
 				</dependencies>
 				<files>
 					<folder source="dbl" destination="" priority="2" />
@@ -197,10 +210,19 @@
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="model" value="default" />
+					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="uap" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="model" value="classic" />
+				</dependencies>
+				<files>
+					<folder source="uap-classic" destination="" priority="3" />
 				</files>
 			</pattern>
 			<pattern>
@@ -225,7 +247,7 @@
 				<dependencies operator="And">
 					<flagDependency flag="uap" value="on" />
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="default" />
+					<flagDependency flag="model" value="classic" />
 				</dependencies>
 				<files>
 					<folder source="uap-dbl" destination="" priority="4" />

@@ -1,0 +1,488 @@
+"""Builds the Forgotten Death vial from the game's own poison vials.
+
+The vial is Skyrim.esm's PoisonParalyze04.nif (the square paralysis vial) with:
+- the feather of PoisonDamageHealth05.nif, moved to the corner of the neck and darkened to black;
+- a dark green label with Raven's icon (art/raven_skull.svg) in place of the swirl;
+- its glass cut out into a shape of its own, alpha-blended so the liquid inside shows;
+- a green liquid inside the body, which the vanilla vial does not have.
+
+Inputs are the vanilla files, extracted from Skyrim - Meshes0.bsa and Skyrim - Textures*.bsa into one folder
+with the game's layout (meshes/clutter/potions/..., textures/clutter/...). Writes the world mesh, the hand-held
+copy for Ultimate Animated Potions NG (meshes/AnimObjects, found by file name) and the textures:
+
+    python3 tools/model/vial_build.py <vanilla folder> <out folder>
+
+The repository ships the output in data/ (the default model).
+"""
+import argparse
+import os
+import pathlib
+import re
+import struct
+
+import etcpak
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+from anim_object import IDENTITY, ROOT_FLAGS, Nif
+
+TEXTURES = 'textures\\Raven\\ForgottenDeath\\'
+ICON = pathlib.Path(__file__).resolve().parents[2] / 'art' / 'raven_skull.svg'
+
+
+class Dds:
+    """BC7 DDS files with a DX10 header and a full mip chain (linear, for the game's default shader)."""
+
+    @staticmethod
+    def write(path, img):
+        """Compresses img and writes it to path."""
+        img = img.convert('RGBA')
+        mips, cur = [], img
+        while True:
+            a = np.asarray(cur, np.uint8)
+            pw, ph = max(4, (a.shape[1] + 3) // 4 * 4), max(4, (a.shape[0] + 3) // 4 * 4)
+            if (pw, ph) != (a.shape[1], a.shape[0]):
+                a = np.pad(a, ((0, ph - a.shape[0]), (0, pw - a.shape[1]), (0, 0)), mode='edge')
+            mips.append(etcpak.compress_bc7(np.ascontiguousarray(a).tobytes(), pw, ph))
+            if cur.size == (1, 1):
+                break
+            cur = cur.resize((max(1, cur.size[0] // 2), max(1, cur.size[1] // 2)), Image.LANCZOS)
+        w, h = img.size
+        u32 = lambda *v: struct.pack('<' + 'I' * len(v), *v)
+        head = b'DDS ' + u32(124, 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000, h, w, len(mips[0]), 0, len(mips))
+        head += u32(*([0] * 11)) + u32(32, 0x4) + b'DX10' + u32(0, 0, 0, 0, 0) + u32(0x1000 | 0x8 | 0x400000, 0, 0, 0, 0)
+        head += u32(98, 3, 0, 1, 0)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(head + b''.join(mips))
+
+
+class Shape:
+    """A BSTriShape (SSE, 32-byte vertices: position, bitangent x, half UV, normal, tangent, color)."""
+
+    def __init__(self, block):
+        """Reads the shape block: NiAVObject head, vertex desc, vertices and triangles."""
+        _, _, _, end = Nif.av_object(block)
+        self.head = bytes(block[:end])
+        p = end + 28
+        self.desc = struct.unpack_from('<Q', block, p)[0]
+        ntri, nv = struct.unpack_from('<HH', block, p + 8)
+        v0 = p + 16
+        self.verts = np.frombuffer(bytes(block[v0:v0 + nv * 32]), np.uint8).reshape(nv, 32).copy()
+        self.tris = np.frombuffer(bytes(block[v0 + nv * 32:v0 + nv * 32 + ntri * 6]), '<u2').reshape(ntri, 3).copy()
+
+    @property
+    def pos(self):
+        """Vertex positions (n, 3)."""
+        return self.verts[:, :12].copy().view('<f4').reshape(-1, 3)
+
+    @property
+    def uv(self):
+        """Vertex UVs (n, 2)."""
+        return self.verts[:, 16:20].copy().view('<f2').reshape(-1, 2).astype(np.float32)
+
+    def subset(self, mask):
+        """A copy with only the triangles in mask, its vertices compacted."""
+        sel = self.tris[mask]
+        idx = np.unique(sel)
+        remap = np.full(len(self.verts), -1)
+        remap[idx] = np.arange(len(idx))
+        out = object.__new__(Shape)
+        out.head, out.desc = self.head, self.desc
+        out.verts, out.tris = self.verts[idx].copy(), remap[sel].astype(np.uint16)
+        return out
+
+    def append(self, verts, tris):
+        """Adds vertices and triangles (indices local to verts)."""
+        self.tris = np.vstack([self.tris, tris + len(self.verts)]).astype(np.uint16)
+        self.verts = np.vstack([self.verts, verts])
+
+    def encode(self, name, shader, alpha):
+        """The block, with its name string index, shader and alpha refs and a bounding sphere around the vertices."""
+        if len(self.verts) > 65535 or len(self.tris) > 65535:
+            raise ValueError('a BSTriShape holds at most 65535 vertices and triangles')
+        head = bytearray(self.head)
+        struct.pack_into('<i', head, 0, name)
+        p = self.pos
+        c = (p.min(0) + p.max(0)) / 2
+        r = float(np.linalg.norm(p - c, axis=1).max())
+        return (bytes(head) + struct.pack('<4f3i', *c, r, -1, shader, alpha)
+                + struct.pack('<QHHI', self.desc, len(self.tris), len(self.verts), len(self.verts) * 32)
+                + self.verts.tobytes() + self.tris.astype('<u2').tobytes())
+
+
+class Vectors:
+    """Packing of normals, tangents and positions into the 32-byte vertex."""
+
+    @staticmethod
+    def unorm(x):
+        """[-1, 1] floats as bytes."""
+        return np.clip(np.round((np.asarray(x) + 1) * 127.5), 0, 255).astype(np.uint8)
+
+    @staticmethod
+    def normals(v, off):
+        """Normals or tangents at a byte offset, as floats."""
+        return v[:, off:off + 3].astype(np.float32) / 127.5 - 1.0
+
+    @classmethod
+    def rotate(cls, v, rot):
+        """Rotates the normal (20) and tangent (24) of every vertex."""
+        for off in (20, 24):
+            n = cls.normals(v, off) @ rot.T
+            v[:, off:off + 3] = cls.unorm(n / np.linalg.norm(n, axis=1, keepdims=True))
+
+    @classmethod
+    def make(cls, pos, nrm, uv):
+        """New vertices from positions, normals and UVs (tangents follow the outline, white vertex color)."""
+        tan = np.cross(nrm, [0, 0, 1])
+        tan[np.linalg.norm(tan, axis=1) < 1e-3] = (1, 0, 0)
+        tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+        bit = np.cross(nrm, tan)
+        v = np.zeros((len(pos), 32), np.uint8)
+        v[:, :12] = pos.astype('<f4').view(np.uint8).reshape(-1, 12)
+        v[:, 12:16] = bit[:, 0].astype('<f4').view(np.uint8).reshape(-1, 4)
+        v[:, 16:20] = uv.astype('<f2').view(np.uint8).reshape(-1, 4)
+        v[:, 20:23], v[:, 23] = cls.unorm(nrm), cls.unorm(bit[:, 1])
+        v[:, 24:27], v[:, 27] = cls.unorm(tan), cls.unorm(bit[:, 2])
+        v[:, 28:32] = 255
+        return v
+
+
+class Feather:
+    """The feather of PoisonDamageHealth05 (its shape's triangles in the feather part of the atlas)."""
+
+    def __init__(self, shape):
+        """shape: PoisonDamageHealth05's bottle shape."""
+        u = shape.uv
+        keep = np.array([all(u[k][0] > 0.6 and 0.6 < u[k][1] < 0.77 for k in t) for t in shape.tris])
+        self.part = shape.subset(keep)
+
+    @staticmethod
+    def rotation(axis, angle):
+        """Rotation matrix around a unit axis."""
+        k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+        return np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
+
+    def placed(self, base, tip, roll):
+        """Vertices and double-sided triangles with the quill at base, pointing at tip, turned by roll radians."""
+        v = self.part.verts.copy()
+        p = self.part.pos.astype(np.float64)
+        u = self.part.uv[:, 0]
+        quill, end = p[u < u.min() + 0.03].mean(0), p[u > u.max() - 0.03].mean(0)
+        a, b = (end - quill) / np.linalg.norm(end - quill), np.subtract(tip, base) / np.linalg.norm(np.subtract(tip, base))
+        cross, cos = np.cross(a, b), a @ b
+        k = np.array([[0, -cross[2], cross[1]], [cross[2], 0, -cross[0]], [-cross[1], cross[0], 0]])
+        rot = self.rotation(b, roll) @ (np.eye(3) + k + k @ k / (1 + cos))
+        scale = np.linalg.norm(np.subtract(tip, base)) / np.linalg.norm(end - quill)
+        v[:, :12] = ((p - quill) @ rot.T * scale + base).astype('<f4').view(np.uint8).reshape(-1, 12)
+        Vectors.rotate(v, rot)
+        return v, np.vstack([self.part.tris, self.part.tris[:, ::-1]])
+
+
+class Liquid:
+    """A closed liquid mesh following the inside of the glass body, up to a fill height."""
+
+    BOTTOM, FILL, WALL, SIDES = 0.75, 7.0, 0.45, 48
+
+    @staticmethod
+    def hull(pts):
+        """Convex hull of 2D points (monotone chain), counter-clockwise."""
+        pts = sorted({(float(x), float(y)) for x, y in pts})
+
+        def half(ps):
+            h = []
+            for p in ps:
+                while len(h) >= 2 and ((h[-1][0] - h[-2][0]) * (p[1] - h[-2][1])
+                                       - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0])) <= 0:
+                    h.pop()
+                h.append(p)
+            return h
+
+        return np.array(half(pts)[:-1] + half(pts[::-1])[:-1])
+
+    @classmethod
+    def build(cls, glass, template):
+        """A Shape for the liquid. glass: the glass Shape; template: a Shape whose head and vertex desc are reused.
+
+        UVs: the sides use the left half of the liquid texture (top of the liquid at v 0, bottom at 0.5), the
+        surface and the bottom a disc in the right half."""
+        p = glass.pos
+        h = cls.hull(p[p[:, 2] < 8.6][:, :2])
+        seg = np.linalg.norm(np.roll(h, -1, 0) - h, axis=1)
+        s = np.concatenate([[0], np.cumsum(seg)])
+        k = np.linspace(0, s[-1], cls.SIDES + 1)[:-1]
+        ring = np.stack([np.interp(k, s, np.append(h[:, i], h[0, i])) for i in (0, 1)], 1)
+        c = ring.mean(0)
+        d = ring - c
+        r = np.linalg.norm(d, axis=1, keepdims=True)
+        ring = c + d * (r - cls.WALL) / r
+        out = np.hstack([d / r, np.zeros((len(ring), 1))])
+        n = len(ring)
+        P, N, UV, T = [], [], [], []
+        for z, v in ((cls.BOTTOM, 0.5), (cls.FILL, 0.0)):
+            for i in range(n + 1):
+                P.append((*ring[i % n], z))
+                N.append(out[i % n])
+                UV.append((0.5 * i / n, v))
+        for i in range(n):
+            T += [(i, i + 1, n + 2 + i), (i, n + 2 + i, n + 1 + i)]
+        ext = np.abs(ring - c).max()
+        for z, nz, flip in ((cls.FILL, 1, False), (cls.BOTTOM, -1, True)):
+            base = len(P)
+            P.append((*c, z))
+            N.append((0, 0, nz))
+            UV.append((0.75, 0.25))
+            for j in range(n):
+                P.append((*ring[j], z))
+                N.append((0, 0, nz))
+                UV.append((0.75 + 0.24 * (ring[j][0] - c[0]) / ext, 0.25 + 0.24 * (ring[j][1] - c[1]) / ext))
+            for j in range(n):
+                t = (base, base + 1 + j, base + 1 + (j + 1) % n)
+                T.append(t[::-1] if flip else t)
+        shape = object.__new__(Shape)
+        shape.head, shape.desc = template.head, template.desc
+        shape.verts = Vectors.make(np.array(P, np.float32), np.array(N, np.float32), np.array(UV, np.float32))
+        shape.tris = np.array(T, np.uint16)
+        return shape
+
+
+class Textures:
+    """The vial's textures, made from the vanilla PoisonBottle atlas (upscaled to 1024)."""
+
+    SIZE = 1024
+    LABEL = (272, 14, 498, 164)      # the paralysis vial's label, at 512
+    FEATHER = (310, 312, 510, 392)   # the feather, at 512
+    PAPER = (278, 312)               # a clean strip of the label's paper, at 512
+    GREEN = np.array([38, 62, 40], np.float32)
+    BONE = np.array([214, 206, 184], np.float32)
+
+    def __init__(self, vanilla):
+        """vanilla: the folder with textures/clutter/poisonbottle.dds and poisonbottle_n.dds."""
+        tex = pathlib.Path(vanilla) / 'textures' / 'clutter'
+        self.atlas = self.load(tex / 'poisonbottle.dds')
+        self.normal = self.load(tex / 'poisonbottle_n.dds')
+
+    def load(self, path):
+        """An RGBA float array of a texture, at SIZE."""
+        return np.asarray(Image.open(path).convert('RGBA').resize((self.SIZE, self.SIZE), Image.LANCZOS)).astype(np.float32)
+
+    @staticmethod
+    def icon(size):
+        """Raven's icon as a mask: the SVG's path, its subpaths combined by XOR (even-odd fill)."""
+        d = re.search(r' d="([^"]*)"', ICON.read_text()).group(1)
+        mask = Image.new('1', (size, size), 0)
+        for sub in re.findall(r'M[^M]*', d):
+            pts = [(float(x) * size / 512, float(y) * size / 512) for x, y in re.findall(r'([-\d.]+)[ ,]([-\d.]+)', sub)]
+            if len(pts) >= 3:
+                one = Image.new('1', (size, size), 0)
+                ImageDraw.Draw(one).polygon(pts, fill=1)
+                mask = ImageChops.logical_xor(mask, one)
+        return mask.convert('L')
+
+    def box(self, r):
+        """A 512-scale rectangle at SIZE."""
+        s = self.SIZE // 512
+        return tuple(x * s for x in r)
+
+    def diffuse(self):
+        """The atlas with the green label and icon, and a black feather."""
+        a = self.atlas.copy()
+        x0, y0, x1, y1 = self.box(self.LABEL)
+        lab = a[y0:y1, x0:x1, :3]
+        sx0, sx1 = self.box(self.PAPER + (0, 0))[:2]
+        strip = a[y0:y1, sx0:sx1, :3]
+        tiles = [strip if i % 2 == 0 else strip[:, ::-1] for i in range((x1 - x0) // strip.shape[1] + 1)]
+        lum = np.concatenate(tiles, axis=1)[:, :x1 - x0].mean(2, keepdims=True) / 255
+        new = np.clip(self.GREEN * (0.55 + 0.9 * lum), 0, 255)
+        h, w = new.shape[:2]
+        edge = np.zeros((h, w, 1), np.float32)
+        bw = 7 * self.SIZE // 512
+        edge[:bw] = edge[-bw:] = edge[:, :bw] = edge[:, -bw:] = 1
+        dark = (lab.mean(2, keepdims=True) < 70) * edge
+        new = new * (1 - dark) + lab * dark
+        size = int(min(h, w) * 0.86)
+        mask = np.asarray(self.icon(size).filter(ImageFilter.GaussianBlur(0.6 * self.SIZE / 512))).astype(np.float32)[..., None] / 255
+        iy, ix = (h - size) // 2, (w - size) // 2
+        wear = 0.75 + 0.25 * lum[iy:iy + size, ix:ix + size]
+        reg = new[iy:iy + size, ix:ix + size]
+        new[iy:iy + size, ix:ix + size] = reg * (1 - mask) + self.BONE * wear * mask
+        a[y0:y1, x0:x1, :3] = new
+        fx0, fy0, fx1, fy1 = self.box(self.FEATHER)
+        a[fy0:fy1, fx0:fx1, :3] = a[fy0:fy1, fx0:fx1, :3].mean(2, keepdims=True) * 0.45 * np.array([1, 1, 1.05])
+        return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+    def normals(self):
+        """The atlas normal map with the label flattened (its swirl is gone)."""
+        n = self.normal.copy()
+        x0, y0, x1, y1 = self.box(self.LABEL)
+        n[y0:y1, x0:x1, :3] = (128, 128, 255)
+        return Image.fromarray(n.clip(0, 255).astype(np.uint8))
+
+    def glass(self, diffuse, alpha=0.30):
+        """Smoky, slightly green glass: the atlas grain kept in the colour and, a little, in the alpha."""
+        a = np.asarray(diffuse.convert('RGBA')).astype(np.float32)
+        lum = a[..., :3].mean(2, keepdims=True) / 255
+        rgb = np.array([150, 168, 156], np.float32) * (0.75 + 0.5 * lum)
+        al = np.clip(alpha + (0.35 - lum[..., 0]) * 0.35, 0.15, 0.6) * 255
+        return Image.fromarray(np.dstack([rgb, al]).clip(0, 255).astype(np.uint8))
+
+    @staticmethod
+    def liquid(size=128):
+        """Left half: the sides (light line at the surface, darker to the bottom). Right half: surface and bottom."""
+        img = np.zeros((size, size, 3), np.float32)
+        deep, mid, top = np.array([20, 70, 38]), np.array([55, 150, 85]), np.array([140, 230, 160])
+        half = size // 2
+        for y in range(half):
+            img[y, :half] = top if y < 3 else mid * (1 - y / half) + deep * (y / half)
+        img[half:, :half] = deep
+        yy, xx = np.mgrid[0:size, 0:half]
+        rr = np.hypot(xx - size / 4, (yy % half) - size / 4) / (size / 4)
+        img[:, half:] = mid * (1 - rr[..., None] * 0.4) + top * 0.15
+        return Image.fromarray(img.clip(0, 255).astype(np.uint8))
+
+    @staticmethod
+    def flat_normal(size=64, gloss=200):
+        """A flat normal map with the specular mask in its alpha."""
+        return Image.new('RGBA', (size, size), (128, 128, 255, gloss))
+
+
+class Vial:
+    """Assembles the world mesh and the hand-held copy from the vanilla vials."""
+
+    BODY_GLASS_UV = staticmethod(lambda u: ((u[:, 0] < 0.235) & (u[:, 1] > 0.34)) | ((u[:, 0] < 0.5) & (u[:, 1] < 0.33)))
+    FEATHER_AT = ((2.0, -1.4, 11.6), (7.2, -4.6, 18.6), 0.9)
+    ZBUFFER_WRITE = 0x1
+    ENV_MAP = 0x80
+    CAST_SHADOWS = 0x200
+    BLEND = 0x00ED  # blend on, source alpha / inverse source alpha
+
+    def __init__(self, vanilla):
+        """vanilla: the folder with meshes/clutter/potions/poisonparalyze04.nif and poisondamagehealth05.nif."""
+        potions = pathlib.Path(vanilla) / 'meshes' / 'clutter' / 'potions'
+        self.nif = Nif(potions / 'poisonparalyze04.nif')
+        b = self.nif.blocks
+        self.beads = Shape(b[6][1])          # the string, its beads and the neck band (GenericPotion01)
+        body = Shape(b[10][1])               # bottle, label, stopper (PoisonBottle atlas)
+        glass = self.BODY_GLASS_UV(body.uv[body.tris].mean(1))
+        self.glass, self.body = body.subset(glass), body.subset(~glass)
+        self.body.append(*Feather(Shape(Nif(potions / 'poisondamagehealth05.nif').blocks[6][1])).placed(*self.FEATHER_AT))
+        self.liquid = Liquid.build(self.glass, self.body)
+
+    @staticmethod
+    def texture_set(block, **slots):
+        """A copy of a BSShaderTextureSet block with some slots changed (slot0=..., slot4=...)."""
+        paths, p = [], 4
+        for _ in range(struct.unpack_from('<I', block, 0)[0]):
+            n = struct.unpack_from('<I', block, p)[0]
+            paths.append(bytes(block[p + 4:p + 4 + n]).decode())
+            p += 4 + n
+        for k, v in slots.items():
+            paths[int(k[4:])] = v
+        return struct.pack('<I', len(paths)) + b''.join(struct.pack('<I', len(x)) + x.encode() for x in paths)
+
+    @staticmethod
+    def shader(block, type_=None, flags1_clear=0, flags2_clear=0, emissive=None):
+        """A copy of a BSLightingShaderProperty with another type, flags and emissive colour."""
+        s = bytearray(block)
+        struct.pack_into('<i', s, 4, -1)
+        f1, f2 = struct.unpack_from('<II', s, 16)
+        struct.pack_into('<II', s, 16, f1 & ~flags1_clear, f2 & ~flags2_clear)
+        if emissive:
+            struct.pack_into('<4f', s, 44, *emissive)
+        if type_ is not None and type_ != struct.unpack_from('<I', s, 0)[0]:
+            struct.pack_into('<I', s, 0, type_)
+            s = s[:100]  # only the environment map type has the env map scale at the end
+        return bytes(s)
+
+    def parts(self):
+        """(name, Shape, shader, texture set, alpha (flags, threshold) or None) of every shape, opaque ones first."""
+        b = self.nif.blocks
+        shader, textures = bytes(b[11][1]), b[12][1]
+        return [
+            ('ForgottenDeathBeads', self.beads, bytes(b[7][1]), bytes(b[8][1]), (0x12EC, 128)),
+            ('ForgottenDeathVial', self.body, shader,
+             self.texture_set(textures, slot0=TEXTURES + 'vial.dds', slot1=TEXTURES + 'vial_n.dds'), (0x12EC, 80)),
+            ('ForgottenDeathLiquid', self.liquid,
+             self.shader(shader, type_=0, flags1_clear=self.ENV_MAP, emissive=(0.25, 0.75, 0.4, 0.3)),
+             self.texture_set(textures, slot0=TEXTURES + 'vial_liquid.dds', slot1=TEXTURES + 'vial_liquid_n.dds',
+                              slot4='', slot5=''), None),
+            ('ForgottenDeathGlass', self.glass,
+             self.shader(shader, flags1_clear=self.CAST_SHADOWS, flags2_clear=self.ZBUFFER_WRITE),
+             self.texture_set(textures, slot0=TEXTURES + 'vial_glass.dds', slot1=TEXTURES + 'vial_n.dds',
+                              slot4='textures\\cubemaps\\ShinyGlass_e.dds'), (self.BLEND, 0)),
+        ]
+
+    def blocks(self, first, name_index):
+        """Shape blocks starting at block index first; name_index maps a shape name to its string index."""
+        out, refs = [], []
+        for name, shape, shader, texset, alpha in self.parts():
+            i = first + len(out)
+            refs.append(i)
+            alpha_ref = i + 3 if alpha is not None else -1
+            out.append(('BSTriShape', shape.encode(name_index[name], i + 1, alpha_ref)))
+            sh = bytearray(shader)
+            struct.pack_into('<i', sh, 40, i + 2)
+            out.append(('BSLightingShaderProperty', bytes(sh)))
+            out.append(('BSShaderTextureSet', texset))
+            if alpha is not None:
+                out.append(('NiAlphaProperty', struct.pack('<iIiHB', -1, 0, -1, *alpha)))
+        return out, refs
+
+    def names(self, extra):
+        """String table: extra strings first, then the shape names."""
+        strings = list(extra) + [p[0] for p in self.parts()]
+        return strings, {s: i for i, s in enumerate(strings)}
+
+    def write_world(self, path):
+        """The world mesh: the vanilla root, BSX, inventory marker and collision, then the new shapes."""
+        b = self.nif.blocks
+        strings, index = self.names(['ForgottenDeath', 'BSX', 'INV'])
+        shapes, refs = self.blocks(6, index)
+        root = bytearray(b[0][1])
+        _, _, _, end = Nif.av_object(root)
+        root = bytes(root[:end]) + struct.pack('<I', len(refs)) + struct.pack(f'<{len(refs)}i', *refs) + struct.pack('<I', 0)
+        blocks = [(b[0][0], root)] + [(t, bytes(d)) for t, d in b[1:6]] + shapes
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.nif.write(path, blocks, strings)
+
+    def write_hand(self, path, drop=2.0):
+        """The hand-held copy for Ultimate Animated Potions NG: Scene Root with Prn = AnimObjectR, the shapes
+        lowered by drop units, no collision."""
+        strings, index = self.names(['Scene Root', 'Prn', 'AnimObjectR'])
+        shapes, refs = self.blocks(2, index)
+        for i in refs:
+            t, d = shapes[i - 2]
+            d = bytearray(d)
+            _, _, translation, _ = Nif.av_object(d)
+            struct.pack_into('<f', d, translation + 8, struct.unpack_from('<f', d, translation + 8)[0] - drop)
+            shapes[i - 2] = (t, bytes(d))
+        root = (struct.pack('<iIiiI', 0, 1, 1, -1, ROOT_FLAGS) + IDENTITY + struct.pack('<i', -1)
+                + struct.pack('<I', len(refs)) + struct.pack(f'<{len(refs)}i', *refs) + struct.pack('<I', 0))
+        blocks = [('BSFadeNode', root), ('NiStringExtraData', struct.pack('<ii', 1, 2))] + shapes
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.nif.write(path, blocks, strings)
+
+    def bounds(self):
+        """OBND of the world mesh, in whole game units (min x y z, max x y z)."""
+        p = np.vstack([s.pos for _, s, *_ in self.parts()])
+        return tuple(int(v) for v in np.floor(p.min(0))) + tuple(int(v) for v in np.ceil(p.max(0)))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('vanilla')
+    parser.add_argument('out')
+    args = parser.parse_args()
+    out = pathlib.Path(args.out)
+    vial = Vial(args.vanilla)
+    vial.write_world(out / 'meshes' / 'Raven' / 'ForgottenDeath.nif')
+    for hand in ('ForgottenDeath.nif', 'Raven/ForgottenDeath.nif'):
+        vial.write_hand(out / 'meshes' / 'AnimObjects' / hand)
+    tex = Textures(args.vanilla)
+    folder = out / 'textures' / 'Raven' / 'ForgottenDeath'
+    diffuse = tex.diffuse()
+    Dds.write(folder / 'vial.dds', diffuse)
+    Dds.write(folder / 'vial_n.dds', tex.normals())
+    Dds.write(folder / 'vial_glass.dds', tex.glass(diffuse))
+    Dds.write(folder / 'vial_liquid.dds', tex.liquid())
+    Dds.write(folder / 'vial_liquid_n.dds', tex.flat_normal())
+    print('OBND', vial.bounds())
