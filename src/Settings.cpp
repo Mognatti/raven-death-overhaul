@@ -53,6 +53,7 @@ namespace Raven::Settings
 			{ "bNotifyDebt", 1 },
 			{ "bNotifyVengeance", 1 },
 			{ "fVengeanceHours", 24 },
+			{ "iVengeanceAfter", 0 },
 			{ "fVengeanceGoldPerLevel", 10 },
 			{ "iLootCorpseChance", 5 },
 			{ "iLootBossChestChance", 25 },

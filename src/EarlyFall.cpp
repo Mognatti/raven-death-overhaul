@@ -1,4 +1,5 @@
 #include "EarlyFall.h"
+#include "Hands.h"
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "ForgottenDeath.h"
@@ -55,6 +56,7 @@ namespace Raven
 		if (!a_event || !player || a_event->actor.get() != player || !Settings::GetBool("bEnabled") || DownedMenu::IsVisible()) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
+		Hands::Remember();
 		const int  carried = ForgottenDeath::Carried();
 		const int  debt = Toll::Debt();
 		const bool canBeHelped = Settings::GetBool("bTollNoLimit") || Toll::Current() < Toll::Limit();

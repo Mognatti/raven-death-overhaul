@@ -75,6 +75,8 @@ class FormIds:
     """Lower maximum Health for each wound; the alias script sets the magnitude (a % of base Health)."""
     WOUNDS = (0x0100082B, 0x0100082C, 0x0100082D)
     """RavenWoundMinor / Major / Critical: Raven's Toll as an injury. Turned off while Blade and Blunt is active, so its own injuries keep working."""
+    VENGEANCE_QUEST = 0x0100082E
+    """RavenVengeanceQuest: Misc quest whose objective points at whoever killed you, until you take your vengeance."""
     """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
 
     CLASS_PRIEST = 0x00013276
@@ -178,7 +180,7 @@ class RavenPlugin(Writer):
         ('ForgottenDeathShader', FormIds.FD_SHADER), ('ForgottenDeathArt', FormIds.FD_ART),
         ('ForgottenDeathSound', FormIds.FD_MENU_SOUND), ('ShakenSpell', FormIds.SHAKEN),
         ('DebtGlobal', FormIds.DEBT), ('TollPriceGlobal', FormIds.TOLL_PRICE), ('PriceSpell', FormIds.PRICE),
-        ('BackpackBase', FormIds.BACKPACK), ('BackpackQuest', FormIds.BACKPACK_QUEST),
+        ('BackpackBase', FormIds.BACKPACK), ('BackpackQuest', FormIds.BACKPACK_QUEST), ('VengeanceQuest', FormIds.VENGEANCE_QUEST),
         ('VengeanceSpell', FormIds.VENGEANCE), ('ReviveTopic', FormIds.REVIVE_TOPIC),
     ]
     """Object properties of RavenPlayerAlias, filled from these Form IDs."""
@@ -205,7 +207,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 60, 0x82E)),
+            sub('HEDR', struct.pack('<fII', 1.71, 61, 0x82F)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -619,6 +621,26 @@ class RavenPlugin(Writer):
             sub('ALED', b''),
         ])
 
+    def vengeance_quest(self):
+        """RavenVengeanceQuest: Misc quest, started by the alias script after a death, objective 10 on the Foe alias."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        return self.record('QUST', FormIds.VENGEANCE_QUEST, [
+            sub('EDID', z('RavenVengeanceQuest')),
+            sub('FULL', z('The Raven\'s Vengeance')),
+            sub('DNAM', struct.pack('<HBBII', 0, 50, 0xff, 0, self.QUEST_TYPE_MISC)),
+            sub('NEXT', b''),
+            sub('QOBJ', struct.pack('<H', 10)),
+            sub('FNAM', u32(0)),
+            sub('NNAM', z('Take your vengeance on <Alias=Foe>')),
+            sub('QSTA', struct.pack('<iI', 0, 0)),
+            sub('ANAM', u32(1)),
+            sub('ALST', u32(0)),
+            sub('ALID', z('Foe')),
+            sub('FNAM', u32(self.ALIAS_OPTIONAL_RESERVED)),
+            sub('VTCK', u32(0)),
+            sub('ALED', b''),
+        ])
+
     def build(self):
         """The whole plugin."""
         group = self.group
@@ -636,7 +658,7 @@ class RavenPlugin(Writer):
         body += group('LVLI', self.loot_lists())
         branches, topics = self.priest_topics()
         body += group('DIAL', [topics, self.revive_topic()])
-        body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest()])
+        body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest(), self.vengeance_quest()])
         body += group('PACK', [self.rescue_package()])
         body += group('DLBR', branches)
         return self.header() + body

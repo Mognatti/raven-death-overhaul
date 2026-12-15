@@ -27,6 +27,8 @@ Container Property BackpackBase Auto
 {RavenBackpack: the satchel left where you fell when you respawn (bBackpack).}
 Quest Property BackpackQuest Auto
 {RavenBackpackQuest: Misc objective 10 points at its Backpack alias.}
+Quest Property VengeanceQuest Auto
+{RavenVengeanceQuest: Misc objective 10 points at its Foe alias, whoever killed you last.}
 Spell Property VengeanceSpell Auto
 {RavenVengeance: added for fVengeanceHours after you kill whoever brought you down (bVengeance).}
 Topic Property ReviveTopic Auto
@@ -50,6 +52,7 @@ ObjectReference kBackpack = None
 Actor kLastAttacker = None
 Float fLastHitAt = 0.0
 Actor kFoe = None
+Actor kFallFoe = None
 Float fVengeanceUntil = 0.0
 Int iWoundLevel = 0
 Float fWoundBase = 0.0
@@ -82,6 +85,9 @@ Function FillProperties()
 	EndIf
 	If !BackpackQuest
 		BackpackQuest = Game.GetFormFromFile(0x0000081F, "Raven.esp") as Quest
+	EndIf
+	If !VengeanceQuest
+		VengeanceQuest = Game.GetFormFromFile(0x0000082E, "Raven.esp") as Quest
 	EndIf
 	If !VengeanceSpell
 		VengeanceSpell = Game.GetFormFromFile(0x00000822, "Raven.esp") as Spell
@@ -555,6 +561,7 @@ Function DoRespawn(Int aiDest)
 		fadeHold.PopTo(fadeBack)
 	EndIf
 	RavenNative.Log("Respawned at " + LabelFor(aiDest), 1)
+	MarkFoe(True)
 	TollGlobal.SetValue(0)
 	fTollDecayHoursBanked = 0.0
 	RavenNative.EndBleedoutCamera()
@@ -722,6 +729,7 @@ Function PayThePrice(Int aiPrice)
 {Gets up where you fell. The gold becomes debt (it adds up), the Health penalty stays until the whole debt is paid. Works at the Toll limit, which it still raises.}
 	Int debt = DebtGlobal.GetValueInt() + aiPrice
 	DebtGlobal.SetValue(debt)
+	MarkFoe(True)
 	RavenNative.Log("Paid the price: " + aiPrice + " gold added, debt now " + debt, 1)
 	ApplyPrice()
 	GetUpWithHelp(None, "The Raven will collect its price")
@@ -788,10 +796,50 @@ Function PayDebtFromMenu()
 EndFunction
 
 Function RememberFoe()
-{The enemy that hit the player in the last 10 seconds becomes the one to take Vengeance on.}
+{The enemy that hit the player in the last 10 seconds is the one who brought you down. With iVengeanceAfter 1 every fall marks it at once; otherwise only a death does (MarkFoe from a respawn or the price).}
+	kFallFoe = None
 	If kLastAttacker && !kLastAttacker.IsDead() && Utility.GetCurrentRealTime() - fLastHitAt < 10.0
-		kFoe = kLastAttacker
-		RavenNative.Log("Brought down by " + kFoe.GetLeveledActorBase().GetName(), 1)
+		kFallFoe = kLastAttacker
+		RavenNative.Log("Brought down by " + kFallFoe.GetLeveledActorBase().GetName(), 1)
+	EndIf
+	If RavenNative.GetInt("iVengeanceAfter") == 1
+		MarkFoe(False)
+	EndIf
+EndFunction
+
+Function MarkFoe(Bool abDeath)
+{Makes the one who brought you down the target of Vengeance, with a tracked Misc marker on them. A death with no foe (a fall, drowning, a trap) clears the old target: an accident leaves no one to avenge.}
+	If !abDeath && !kFallFoe
+		Return
+	EndIf
+	kFoe = kFallFoe
+	kFallFoe = None
+	If !VengeanceQuest
+		Return
+	EndIf
+	If VengeanceQuest.IsRunning()
+		VengeanceQuest.Stop()
+	EndIf
+	If !kFoe || !RavenNative.GetBool("bVengeance")
+		If abDeath
+			RavenNative.Log("Vengeance: no one to blame for this death", 1)
+		EndIf
+		Return
+	EndIf
+	VengeanceQuest.Start()
+	(VengeanceQuest.GetAlias(0) as ReferenceAlias).ForceRefTo(kFoe)
+	VengeanceQuest.SetObjectiveDisplayed(10, True, True)
+	VengeanceQuest.SetActive(True)
+	RavenNative.Log("Vengeance: marked " + kFoe.GetLeveledActorBase().GetName(), 1)
+EndFunction
+
+Function EndVengeanceQuest(Bool abDone)
+{Takes the Vengeance marker away: completed when you took it, failed silently when the foe died some other way.}
+	If VengeanceQuest && VengeanceQuest.IsRunning()
+		If abDone
+			VengeanceQuest.SetObjectiveCompleted(10, True)
+		EndIf
+		VengeanceQuest.Stop()
 	EndIf
 EndFunction
 
@@ -809,8 +857,10 @@ Function CheckVengeance()
 	kFoe = None
 	If foe.GetKiller() != player || !RavenNative.GetBool("bVengeance") || !VengeanceSpell
 		RavenNative.Log("Foe died, not by your hand: no Vengeance", 1)
+		EndVengeanceQuest(False)
 		Return
 	EndIf
+	EndVengeanceQuest(True)
 	fVengeanceUntil = Utility.GetCurrentGameTime() + RavenNative.GetFloat("fVengeanceHours") / 24.0
 	If !player.HasSpell(VengeanceSpell)
 		player.AddSpell(VengeanceSpell, False)
@@ -852,6 +902,7 @@ Function DropBackpack()
 	BackpackQuest.Start()
 	(BackpackQuest.GetAlias(0) as ReferenceAlias).ForceRefTo(bag)
 	BackpackQuest.SetObjectiveDisplayed(10, True, True)
+	BackpackQuest.SetActive(True)
 	RavenNative.Log("Backpack: " + moved + " kind(s) of items left where you fell", 1)
 EndFunction
 

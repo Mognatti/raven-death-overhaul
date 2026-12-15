@@ -5,6 +5,54 @@
 
 namespace Raven::Hands
 {
+	namespace
+	{
+		/// @brief Form IDs of what was in the right [0] and left [1] hand at the fall; 0 for empty.
+		std::array<RE::FormID, 2> g_held{};
+
+		std::string NameOf(const RE::TESForm* a_form)
+		{
+			return a_form ? std::string(a_form->GetName()) : std::string("nothing");
+		}
+
+		/// @brief Puts a remembered spell, weapon or scroll back in its hand when the hand no longer holds it. A spell was known at the fall, so it is equipped again as is; an item only while it is still carried.
+		void GiveBack(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, const RE::BGSEquipSlot* a_slot, bool a_left, std::string& a_done)
+		{
+			auto* form = RE::TESForm::LookupByID(g_held[a_left ? 1 : 0]);
+			if (!form || a_player->GetEquippedObject(a_left) == form) {
+				return;
+			}
+			if (form->Is(RE::FormType::Spell)) {
+				auto* spell = form->As<RE::SpellItem>();
+				if (!spell) {
+					return;
+				}
+				a_equip->EquipSpell(a_player, spell, a_slot);
+			} else if (auto* item = form->As<RE::TESBoundObject>()) {
+				const auto counts = a_player->GetInventoryCounts([item](RE::TESBoundObject& a_item) { return &a_item == item; });
+				if (counts.empty() || counts.begin()->second <= 0) {
+					return;
+				}
+				a_equip->EquipObject(a_player, item, nullptr, 1, a_slot, false, false, false, true);
+			} else {
+				return;
+			}
+			a_done += std::string(a_done.empty() ? "" : ", ") + form->GetName() + (a_left ? " (left)" : " (right)");
+		}
+	}
+
+	void Remember()
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
+			return;
+		}
+		auto* right = player->GetEquippedObject(false);
+		auto* left = player->GetEquippedObject(true);
+		g_held = { right ? right->GetFormID() : 0, left ? left->GetFormID() : 0 };
+		Log::Info("Hands at the fall: right " + NameOf(right) + ", left " + NameOf(left));
+	}
+
 	void Refresh()
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -38,5 +86,12 @@ namespace Raven::Hands
 		if (!done.empty()) {
 			Log::Info("Re-equipped after getting up: " + done);
 		}
+		std::string given;
+		GiveBack(player, equip, defaults->GetObject<RE::BGSEquipSlot>(RE::BGSDefaultObjectManager::DefaultObject::kRightHandEquip), false, given);
+		GiveBack(player, equip, defaults->GetObject<RE::BGSEquipSlot>(RE::BGSDefaultObjectManager::DefaultObject::kLeftHandEquip), true, given);
+		if (!given.empty()) {
+			Log::Info("Given back after getting up: " + given);
+		}
+		g_held = {};
 	}
 }

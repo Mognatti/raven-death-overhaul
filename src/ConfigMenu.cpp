@@ -167,8 +167,11 @@ namespace Raven::ConfigMenu
 				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
 			}
 			CheckboxSetting("Vengeance", "bVengeance",
-				"Kill the enemy who brought you down: 25 more Health and Stamina for a while, and gold for its level.");
+				"Kill the enemy who killed you: 25 more Health and Stamina for a while, and gold for its level. A Misc marker points at them until you do. A new death moves it to the new culprit; an accident (a fall, a trap) leaves no one to avenge.");
 			if (Settings::GetBool("bVengeance")) {
+				static const char* const kAfter[] = { "Only after you die (respawn or pay the price)", "After every fall" };
+				ComboSetting("Vengeance after", "iVengeanceAfter", kAfter, 2,
+					"Only after you die: getting up with a Forgotten Death or a follower does not count, so you cannot fall, get up and cash in on the same enemy.");
 				SliderSetting("Vengeance lasts", "fVengeanceHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
 				SliderSetting("Vengeance gold per enemy level", "fVengeanceGoldPerLevel", 0.0f, 100.0f, "%.0f",
 					"Gold you get for the kill: the enemy's level times this.");
@@ -176,7 +179,7 @@ namespace Raven::ConfigMenu
 
 			ImGuiMCP::SeparatorText("Backpack");
 			CheckboxSetting("Leave your belongings where you fell", "bBackpack",
-				"On a respawn, a satchel stays where you fell with everything you are not wearing (never quest items) and part of your gold. A map marker shows it. Falling again before you get it back loses the old one. Getting up where you fell leaves nothing.");
+				"On a respawn, a satchel stays where you fell with everything you are not wearing (never quest items) and part of your gold. A tracked Misc marker shows it. Dying again before you get it back loses the old one. Getting up where you fell leaves nothing.");
 			if (Settings::GetBool("bBackpack")) {
 				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of the gold you carry that goes into the satchel.");
 			}

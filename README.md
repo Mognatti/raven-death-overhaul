@@ -34,12 +34,14 @@ Framework).
   class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold.
   The lines have no voice; Fuz Ro D-oh shows them for the right time.
 - **Backpack**: on a respawn, a satchel stays where you fell with everything you are not wearing
-  (never quest items) and 50% of your gold, marked by a Misc objective. Falling again before you
-  get it back loses the old one.
+  (never quest items) and 50% of your gold, marked by a tracked Misc objective. Dying again before
+  you get it back loses the old one.
 - **Shaken**: every time you get back up, 25 less Stamina and 20% slower Stamina regeneration for
   24 h.
-- **Vengeance**: kill the enemy who brought you down to get 25 more Health and Stamina for 24 h
-  and its level x 10 gold.
+- **Vengeance**: kill the enemy who killed you to get 25 more Health and Stamina for 24 h and its
+  level x 10 gold. A tracked Misc objective points at them. Only a death counts (respawn or pay the
+  price), not getting up with a Forgotten Death or a follower; the menu can make every fall count.
+  A new death moves the marker to the new culprit, and an accident (a fall, a trap) clears it.
 
 All numbers and switches are in the menu. Its Cheats page shows what your satchel holds and can give it back, clear
 the Toll, forgive the debt, remove Shaken, give Vengeance or a Forgotten Death, for testing or for anyone who wants it.
