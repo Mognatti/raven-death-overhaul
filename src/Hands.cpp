@@ -9,6 +9,25 @@ namespace Raven::Hands
 	{
 		/// @brief Form IDs of what was in the right [0] and left [1] hand at the fall; 0 for empty.
 		std::array<RE::FormID, 2> g_held{};
+		/// @brief Form ID of the shout or power in the voice slot at the fall; 0 for none.
+		RE::FormID g_power = 0;
+
+		/// @brief Puts the remembered shout or power back in the voice slot when the fall emptied or changed it.
+		void GiveBackPower(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, RE::BGSDefaultObjectManager* a_defaults, std::string& a_done)
+		{
+			auto* form = RE::TESForm::LookupByID(g_power);
+			if (!form || a_player->GetActorRuntimeData().selectedPower == form) {
+				return;
+			}
+			if (auto* shout = form->As<RE::TESShout>()) {
+				a_equip->EquipShout(a_player, shout);
+			} else if (auto* spell = form->As<RE::SpellItem>()) {
+				a_equip->EquipSpell(a_player, spell, a_defaults->GetObject<RE::BGSEquipSlot>(RE::BGSDefaultObjectManager::DefaultObject::kVoiceEquip));
+			} else {
+				return;
+			}
+			a_done += std::string(a_done.empty() ? "" : ", ") + form->GetName() + " (power)";
+		}
 
 		std::string NameOf(const RE::TESForm* a_form)
 		{
@@ -49,8 +68,10 @@ namespace Raven::Hands
 		}
 		auto* right = player->GetEquippedObject(false);
 		auto* left = player->GetEquippedObject(true);
+		auto* power = player->GetActorRuntimeData().selectedPower;
 		g_held = { right ? right->GetFormID() : 0, left ? left->GetFormID() : 0 };
-		Log::Info("Hands at the fall: right " + NameOf(right) + ", left " + NameOf(left));
+		g_power = power ? power->GetFormID() : 0;
+		Log::Info("Hands at the fall: right " + NameOf(right) + ", left " + NameOf(left) + ", power " + NameOf(power));
 	}
 
 	void Refresh()
@@ -89,9 +110,11 @@ namespace Raven::Hands
 		std::string given;
 		GiveBack(player, equip, defaults->GetObject<RE::BGSEquipSlot>(RE::BGSDefaultObjectManager::DefaultObject::kRightHandEquip), false, given);
 		GiveBack(player, equip, defaults->GetObject<RE::BGSEquipSlot>(RE::BGSDefaultObjectManager::DefaultObject::kLeftHandEquip), true, given);
+		GiveBackPower(player, equip, defaults, given);
 		if (!given.empty()) {
 			Log::Info("Given back after getting up: " + given);
 		}
 		g_held = {};
+		g_power = 0;
 	}
 }
