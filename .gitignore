@@ -2,3 +2,4 @@ build/
 out/
 vcpkg_installed/
 .vs/
+__pycache__/
