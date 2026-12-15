@@ -18,6 +18,18 @@
 								<type name="Recommended" />
 							</typeDescriptor>
 						</plugin>
+						<plugin name="Vanilla flask">
+							<description>The Forgotten Death drawn with one of the game's own bottles, the dark poison vial, instead of Raven's model. No new meshes or textures. Installs Raven - Vanilla Flask.esp (ESL), which must load after Raven.esp. The Dynamic Bottle Liquids and Ultimate Animated Potions files of the next page are only for Raven's model, so they are left out with this one.</description>
+							<conditionFlags>
+								<flag name="model">vanilla</flag>
+							</conditionFlags>
+							<files>
+								<folder source="vanilla" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
 						<plugin name="4K True PBR">
 							<description>4K True PBR textures. Needs Community Shaders, or a shader mod built on it with True PBR (Bottled Shaders V2 has it). Without one, pick Default.</description>
 							<conditionFlags>
@@ -39,7 +51,7 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="⚠ Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page (not used with the vanilla flask). ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -108,7 +120,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Campfire">
-							<description>Adds the Forgotten Death recipe to Campfire's "Create Item" power (Survival crafting). Installs Raven - Campfire.esp, which needs Campfire.esm. Selected by itself when Campfire is active.</description>
+							<description>Adds the Forgotten Death recipe to Campfire's "Create Item" power (Survival crafting), and sitting down at a campfire sets your checkpoint, like resting at a bonfire (a setting on the menu's Respawn page). Installs Raven - Campfire.esp, which needs Campfire.esm. Selected by itself when Campfire is active.</description>
 							<files>
 								<folder source="campfire" destination="" priority="1" />
 							</files>
@@ -133,7 +145,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ Ultimate Animated Potions NG">
-							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page (not used with the vanilla flask). Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>

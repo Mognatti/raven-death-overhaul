@@ -137,6 +137,7 @@ jobs:
           Copy-Item -Recurse "optional/Forgotten Death - Dynamic Bottle Liquids patch" "$out/dbl"
           Copy-Item -Recurse "optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch" "$out/dbl-pbr"
           Copy-Item -Recurse "optional/Campfire patch" "$out/campfire"
+          Copy-Item -Recurse "optional/Forgotten Death vanilla flask" "$out/vanilla"
           Copy-Item -Recurse "optional/Blade and Blunt patch" "$out/bnb"
           Copy-Item -Recurse "optional/Survival Mode Improved patch" "$out/smi"
           foreach ($pair in @(@("core", "uap"), @("pbr", "uap-pbr"), @("dbl", "uap-dbl"), @("dbl-pbr", "uap-dbl-pbr"))) {

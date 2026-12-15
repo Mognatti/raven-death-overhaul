@@ -66,21 +66,22 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
-FOMOD asks for the Forgotten Death model (default 2K, or 4K True PBR for Community Shaders or a shader mod with its
-True PBR, such as Bottled Shaders V2) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, Dynamic Bottle Liquids SE and Ultimate
+FOMOD asks for the Forgotten Death model (default 2K, 4K True PBR for Community Shaders or a shader mod with its
+True PBR, such as Bottled Shaders V2, or a vanilla flask: the game's dark poison vial) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, Dynamic Bottle Liquids SE and Ultimate
 Animated Potions NG. The Blade and Blunt, Survival Mode Improved and Campfire patches are ticked by themselves when
 those mods are active (they have plugins). The other two,
 marked with ⚠, usually have to be ticked by hand: those mods are only a DLL, and MO2 looks for files other than
 plugins only with "allow dependencies on any file" on in Settings > Plugins > Fomod Installer, which is off unless
 you changed it. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
-Campfire patch).
+Campfire patch, `Raven - Vanilla Flask.esp` with the vanilla flask, both after `Raven.esp`).
 
 ## Compatibility
 Raven is complete on its own. With the mods below it adapts, through the FOMOD patches:
 - **Blade and Blunt**: Raven turns its own wounds off so Blade and Blunt's injuries keep working, and
   clears those injuries when you respawn. The menu can keep both, if you want.
 - **Survival Mode Improved** (and Starfrost, which runs on it): hunger, cold and fatigue reset when you respawn.
-- **Campfire**: the Forgotten Death recipe also shows in its survival crafting.
+- **Campfire**: the Forgotten Death recipe also shows in its survival crafting, and sitting down at a campfire
+  sets your checkpoint for free (a setting on the Respawn page).
 - **Dynamic Bottle Liquids SE**: real glass on the Forgotten Death, filled with moving liquid.
 - **Ultimate Animated Potions NG**: the bottle in hand while you drink it.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (the icon file ships with Raven).

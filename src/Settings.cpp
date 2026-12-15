@@ -60,6 +60,7 @@ namespace Raven::Settings
 			{ "bNotifyEffects", 1 },
 			{ "iKeyCheckpoint", 0 },
 			{ "bCheckpointFree", 0 },
+			{ "bCampfireCheckpoint", 1 },
 			{ "bVengeance", 1 },
 			{ "bFollowerLines", 1 },
 			{ "bNotifyGetUp", 1 },

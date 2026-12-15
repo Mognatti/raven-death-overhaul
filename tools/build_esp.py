@@ -444,16 +444,21 @@ class RavenPlugin(Writer):
         return self.sub('CTDA', struct.pack('<B3xfHHIIIIi', self.OPERATOR_GREATER, 0.0, self.FUNCTION_GET_GLOBAL_VALUE,
                                             0, FormIds.TOLL, 0, 0, 0, -1))
 
-    def forgotten_death(self):
-        """The potion: manual value, medicine, vanilla potion sounds. OBND matches the model, in game units."""
+    FD_MODEL = 'Raven\\ForgottenDeath.nif'
+    FD_BOUNDS = (-4, -4, 0, 4, 4, 14)
+
+    def forgotten_death(self, model=FD_MODEL, bounds=FD_BOUNDS):
+        """The potion: manual value, medicine, vanilla potion sounds. OBND matches the model, in game units.
+
+        model and bounds are only changed by the vanilla flask option, which overrides this record."""
         sub, z, u32 = self.sub, self.zstring, self.u32
         return self.record('ALCH', FormIds.FORGOTTEN_DEATH, [
             sub('EDID', z('RavenForgottenDeath')),
-            sub('OBND', struct.pack('<6h', -4, -4, 0, 4, 4, 14)),
+            sub('OBND', struct.pack('<6h', *bounds)),
             sub('FULL', z('Forgotten Death')),
             sub('KSIZ', u32(1)),
             sub('KWDA', u32(FormIds.VENDOR_ITEM_POTION)),
-            sub('MODL', z('Raven\\ForgottenDeath.nif')),
+            sub('MODL', z(model)),
             sub('YNAM', u32(FormIds.ITM_POTION_UP)),
             sub('ZNAM', u32(FormIds.ITM_POTION_DOWN)),
             sub('DATA', struct.pack('<f', 0.5)),
@@ -752,10 +757,35 @@ class CampfirePatch(Writer):
         return header + self.group('COBJ', [recipe])
 
 
+class VanillaFlaskPatch(Writer):
+    """Raven - Vanilla Flask.esp (ESL): the Forgotten Death drawn with a vanilla model instead of Raven's own.
+
+    Masters: Skyrim.esm (00), Raven.esp (01). It overrides the whole ALCH record with only MODL and OBND changed,
+    so it must load after Raven.esp, which its master list makes sure of. The model is the dark poison vial of
+    Skyrim.esm (CW01BWraithPoison 0xE2D3D uses it), with its OBND from there.
+    """
+
+    MODEL = 'Clutter\\Potions\\PoisonDamageHealth05.nif'
+    BOUNDS = (-4, -6, 0, 5, 7, 19)
+
+    def build(self):
+        """The whole option plugin."""
+        sub, z = self.sub, self.zstring
+        header = self.record('TES4', 0, [
+            sub('HEDR', struct.pack('<fII', 1.71, 2, 0x800)),
+            sub('CNAM', z('Mognatti')),
+            sub('SNAM', z('Raven - A Death Overhaul: the Forgotten Death with a vanilla flask')),
+            sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
+            sub('MAST', z('Raven.esp')), sub('DATA', struct.pack('<Q', 0)),
+        ], flags=0x200)
+        return header + self.group('ALCH', [RavenPlugin().forgotten_death(self.MODEL, self.BOUNDS)])
+
+
 if __name__ == '__main__':
     root = pathlib.Path(__file__).resolve().parent.parent
     for plugin, out in ((RavenPlugin(), root / 'data' / 'Raven.esp'),
-                        (CampfirePatch(), root / 'optional' / 'Campfire patch' / 'Raven - Campfire.esp')):
+                        (CampfirePatch(), root / 'optional' / 'Campfire patch' / 'Raven - Campfire.esp'),
+                        (VanillaFlaskPatch(), root / 'optional' / 'Forgotten Death vanilla flask' / 'Raven - Vanilla Flask.esp')):
         out.parent.mkdir(parents=True, exist_ok=True)
         data = plugin.build()
         out.write_bytes(data)
