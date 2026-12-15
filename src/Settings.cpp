@@ -9,7 +9,7 @@ namespace Raven::Settings
 		std::string                   g_lastSave;    ///< Result of the last Save, for the log and the menu.
 		std::string                   g_loadedFrom;  ///< The file Load read, empty when none was found.
 
-		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell.
+		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.
 		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iTollDecayMode: 0 never, 1 while sleeping, 2 as time passes.
 		/// iKey*: DirectInput codes.
 		const std::vector<std::pair<std::string, double>> kDefaults = {
@@ -20,7 +20,6 @@ namespace Raven::Settings
 			{ "bAllowRespawnWhereFell", 0 },
 			{ "bRestoreNeeds", 1 },
 			{ "bClearInjuries", 1 },
-			{ "fSafeSpotInterval", 10 },
 			{ "bNotifications", 1 },
 			{ "iDownedMusic", 1 },
 			{ "iTollLimit", 3 },
@@ -45,6 +44,22 @@ namespace Raven::Settings
 			{ "fTollPriestGoldPerLevel", 25 },
 			{ "bBackpack", 1 },
 			{ "fBackpackGoldPercent", 50 },
+			{ "bBackpackWeapons", 1 },
+			{ "bBackpackArmor", 1 },
+			{ "bBackpackAmmo", 1 },
+			{ "bBackpackPotions", 1 },
+			{ "bBackpackIngredients", 1 },
+			{ "bBackpackBooks", 1 },
+			{ "bBackpackSoulGems", 1 },
+			{ "bBackpackKeys", 1 },
+			{ "bBackpackMisc", 1 },
+			{ "bBackpackKeepFavorites", 1 },
+			{ "bBackpackGlow", 1 },
+			{ "fBlameSeconds", 3 },
+			{ "fEffectNotifyEvery", 0 },
+			{ "bNotifyEffects", 1 },
+			{ "iKeyCheckpoint", 0 },
+			{ "bCheckpointFree", 0 },
 			{ "bVengeance", 1 },
 			{ "bFollowerLines", 1 },
 			{ "bNotifyGetUp", 1 },

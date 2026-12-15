@@ -5,7 +5,7 @@ menu opens (the game keeps running) where you choose how to get back up: spend a
 respawn at a safe place, or respawn where you fell and pay the price.
 
 Status: **phase 4** (downed state, downed menu with timer, respawn at last bed / last location /
-last inn / where you fell, followers who win the fight or run to get you up, Forgotten Death,
+last inn / where you fell / a checkpoint you set, followers who win the fight or run to get you up, Forgotten Death,
 Raven's Toll, pay the price, backpack, Shaken and Vengeance, settings and debug log in SKSE Menu
 Framework).
 
@@ -23,6 +23,14 @@ Framework).
   (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, an offering to a
   temple priest, or a Forgotten Death drunk while standing (one step down).
 
+## Respawn destinations
+- **Last bed**, **last inn**: where you last slept, and the last inn you walked into.
+- **Last location**: where you stood before entering the place you are in now, such as the door of a
+  dungeon or the edge of a town. Arriving somewhere by fast travel or carriage saves the arrival point.
+- **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
+  cooking pot) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
+  a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
+
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
   Toll at its limit or a debt). You get up where you fell; your level x 50 gold becomes a debt and
@@ -33,18 +41,23 @@ Framework).
   ("I want to pay the Raven's price", the whole debt). Priests in temples (LocTypeTemple, Priest
   class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold.
   The lines have no voice; Fuz Ro D-oh shows them for the right time.
-- **Backpack**: on a respawn, a satchel stays where you fell with everything you are not wearing
-  (never quest items) and 50% of your gold, marked by a tracked Misc objective. Dying again before
-  you get it back loses the old one.
+- **Backpack**: on a respawn, a larger, glowing satchel stays where you fell with what you are not wearing
+  (never quest items) and 50% of your gold, marked by a tracked Misc objective until you take something
+  from it. Which kinds of items go in (weapons, armor, potions, ingredients, books, keys...) and whether
+  favorites stay with you are set in the menu's Death page. Dying again before you empty it loses the old one.
 - **Shaken**: every time you get back up, 25 less Stamina and 20% slower Stamina regeneration for
   24 h.
+- **Timers**: Shaken and Vengeance are abilities, so the game's Active Effects list shows no time left.
+  The menu's Death page shows a countdown, and Raven can remind you every few game hours.
 - **Vengeance**: kill the enemy who killed you to get 25 more Health and Stamina for 24 h and its
   level x 10 gold. A tracked Misc objective points at them. Only a death counts (respawn or pay the
   price), not getting up with a Forgotten Death or a follower; the menu can make every fall count.
-  A new death moves the marker to the new culprit, and an accident (a fall, a trap) clears it.
+  The one to blame is the enemy who hit you in the last 3 seconds before you fell (set in the menu);
+  with no hit that recent, no one is. A new death moves the marker to the new culprit, and an accident
+  (a fall, a trap) clears it.
 
 All numbers and switches are in the menu. Its Cheats page shows what your satchel holds and can give it back, clear
-the Toll, forgive the debt, remove Shaken, give Vengeance or a Forgotten Death, for testing or for anyone who wants it.
+the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or a Raven Retreat, for testing or for anyone who wants it.
 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins

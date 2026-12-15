@@ -1,6 +1,6 @@
 Scriptname RavenPlayerAlias extends ReferenceAlias
 {Raven - A Death Overhaul. Downed state and respawn. Lives on the essential PlayerRef alias of RavenQuest.
-Destination indexes (Markers, HasMarker): 0 last bed, 1 last location, 2 last inn, 3 where you fell.}
+Destination indexes (Markers, HasMarker): 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.}
 
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
@@ -33,6 +33,10 @@ Spell Property VengeanceSpell Auto
 {RavenVengeance: added for fVengeanceHours after you kill whoever brought you down (bVengeance).}
 Topic Property ReviveTopic Auto
 {RavenReviveLines: a random line said by the follower who gets you up (bFollowerLines).}
+Potion Property RavenRetreat Auto
+{RavenRetreat: used, it marks where you stand as the Checkpoint destination. The checkpoint key uses one up too, unless bCheckpointFree.}
+EffectShader Property BackpackGlow Auto
+{A vanilla glow played on the satchel (bBackpackGlow) until something is taken from it.}
 
 ObjectReference[] Markers
 Bool[] HasMarker
@@ -49,6 +53,11 @@ Float fLastDecayCheck = 0.0
 Float fShakenUntil = 0.0
 Float fPricedHealthBase = 0.0
 ObjectReference kBackpack = None
+Int iBackpackStart = 0
+ObjectReference kRecentSpot = None
+Bool bWasInterior = False
+Bool bRecentSpotSet = False
+Bool bRespawning = False
 Actor kLastAttacker = None
 Float fLastHitAt = 0.0
 Actor kFoe = None
@@ -95,6 +104,12 @@ Function FillProperties()
 	If !ReviveTopic
 		ReviveTopic = Game.GetFormFromFile(0x00000823, "Raven.esp") as Topic
 	EndIf
+	If !RavenRetreat
+		RavenRetreat = Game.GetFormFromFile(0x00000831, "Raven.esp") as Potion
+	EndIf
+	If !BackpackGlow
+		BackpackGlow = Game.GetFormFromFile(0x0010BEAD, "Skyrim.esm") as EffectShader
+	EndIf
 	RavenNative.Log("Properties: Shaken " + (ShakenSpell != None) + ", price " + (PriceSpell != None) + ", debt " + (DebtGlobal != None) + ", backpack " + (BackpackQuest != None) + ", vengeance " + (VengeanceSpell != None) + ", lines " + (ReviveTopic != None), 0)
 EndFunction
 
@@ -105,22 +120,22 @@ Function Setup()
 		Return
 	EndIf
 	bSettingUp = True
-	If Markers.Length != 4
-		ObjectReference[] newMarkers = new ObjectReference[4]
-		Markers = newMarkers
-	EndIf
-	If HasMarker.Length != 4
-		Bool[] newFlags = new Bool[4]
-		HasMarker = newFlags
-	EndIf
+	GrowDestinations()
 	Int i = 0
-	While i < 4
+	While i < 5
 		If !Markers[i]
 			Markers[i] = player.PlaceAtMe(XMarker, 1, True, False)
 		EndIf
 		i += 1
 	EndWhile
+	If !kRecentSpot
+		kRecentSpot = player.PlaceAtMe(XMarker, 1, True, False)
+	EndIf
+	bWasInterior = player.IsInInterior()
+	RegisterForModEvent("Raven_Checkpoint", "OnCheckpointKey")
+	TrackEffects()
 	RavenNative.SetBackpack(kBackpack)
+	CheckBackpackOnLoad()
 	If bDowned && !player.IsBleedingOut()
 		RavenNative.Log("Loaded a save with a stale downed state; cleaning up", 2)
 		ExitDowned(False)
@@ -142,6 +157,63 @@ Function Setup()
 	RavenNative.Log("Setup done", 1)
 EndFunction
 
+Function GrowDestinations()
+{Saves from before the checkpoint had 4 destinations: the arrays grow to 5 and keep the places already saved.}
+	If Markers.Length == 5 && HasMarker.Length == 5
+		Return
+	EndIf
+	ObjectReference[] newMarkers = new ObjectReference[5]
+	Bool[] newFlags = new Bool[5]
+	Int i = 0
+	While i < 5
+		If i < Markers.Length
+			newMarkers[i] = Markers[i]
+		EndIf
+		If i < HasMarker.Length
+			newFlags[i] = HasMarker[i]
+		EndIf
+		i += 1
+	EndWhile
+	Markers = newMarkers
+	HasMarker = newFlags
+	RavenNative.Log("Respawn destinations: room made for the checkpoint", 1)
+EndFunction
+
+Function CheckBackpackOnLoad()
+{Older saves: a satchel quest left running with no satchel is ended, a satchel from before the count was kept gets it now, and the glow (not saved by the game) is played again.}
+	If !BackpackQuest
+		Return
+	EndIf
+	If !kBackpack
+		If BackpackQuest.IsRunning()
+			RavenNative.Log("Backpack: quest running without a satchel; ending it", 2)
+			EndBackpackQuest(False)
+		EndIf
+		Return
+	EndIf
+	If iBackpackStart <= 0
+		iBackpackStart = RavenNative.CountItems(kBackpack)
+	EndIf
+	If BackpackQuest.IsRunning() && BackpackGlow && RavenNative.GetBool("bBackpackGlow")
+		BackpackGlow.Play(kBackpack, -1.0)
+	EndIf
+EndFunction
+
+Function TrackEffects()
+{Gives the plugin the end time of Shaken and Vengeance after a load, for the countdown in the menu.}
+	Actor player = Game.GetPlayer()
+	If ShakenSpell && player.HasSpell(ShakenSpell)
+		RavenNative.TrackEffect("Shaken", fShakenUntil)
+	Else
+		RavenNative.TrackEffect("Shaken", 0.0)
+	EndIf
+	If VengeanceSpell && player.HasSpell(VengeanceSpell)
+		RavenNative.TrackEffect("Vengeance", fVengeanceUntil)
+	Else
+		RavenNative.TrackEffect("Vengeance", 0.0)
+	EndIf
+EndFunction
+
 Event OnSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime)
 	fSleepStartedAt = Utility.GetCurrentGameTime()
 	Markers[0].MoveTo(Game.GetPlayer())
@@ -160,6 +232,12 @@ Event OnSleepStop(Bool abInterrupted)
 EndEvent
 
 Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
+	If akBaseObject && RavenRetreat && akBaseObject == RavenRetreat
+		If !SetCheckpoint()
+			Game.GetPlayer().AddItem(RavenRetreat, 1, True)
+		EndIf
+		Return
+	EndIf
 	If akBaseObject && akBaseObject == ForgottenDeath && !bDowned
 		Int toll = TollGlobal.GetValueInt()
 		If toll <= 0
@@ -175,7 +253,72 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 	EndIf
 EndEvent
 
+Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form akSender)
+{The checkpoint key (iKeyCheckpoint): uses up a Raven Retreat, or nothing with bCheckpointFree.}
+	Actor player = Game.GetPlayer()
+	Bool free = RavenNative.GetBool("bCheckpointFree")
+	If !free && (!RavenRetreat || player.GetItemCount(RavenRetreat) <= 0)
+		RavenNative.Notify("No Raven Retreat", "You need one to set a checkpoint", "checkpoint")
+		Return
+	EndIf
+	If SetCheckpoint() && !free
+		player.RemoveItem(RavenRetreat, 1, True)
+	EndIf
+EndEvent
+
+Bool Function SetCheckpoint()
+{Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. True when it was saved.}
+	Actor player = Game.GetPlayer()
+	If bDowned || player.IsBleedingOut() || player.IsDead()
+		Return False
+	EndIf
+	If player.IsInCombat()
+		RavenNative.Notify("Not now", "The Raven will not mark a place while you fight", "checkpoint")
+		Return False
+	EndIf
+	If player.IsOnMount()
+		RavenNative.Notify("Not now", "Get off your horse first", "checkpoint")
+		Return False
+	EndIf
+	Markers[4].MoveTo(player)
+	HasMarker[4] = True
+	UpdateLabel(4)
+	RavenNative.Log("Checkpoint set: " + LabelFor(4), 1)
+	RavenNative.Notify("Checkpoint set", LabelFor(4), "checkpoint")
+	Return True
+EndFunction
+
+Function SaveLastLocation(String asWhy)
+{Last location is where the player stood before entering the place they are in now: the last safe spot outside (kRecentSpot), copied when the location changes or when going indoors. Arriving outside far from that spot (fast travel, a carriage) saves the arrival point instead. A respawn's own move saves nothing.}
+	Actor player = Game.GetPlayer()
+	If !kRecentSpot || bRespawning || bDowned
+		Return
+	EndIf
+	ObjectReference source = kRecentSpot
+	If !player.IsInInterior() && (!bRecentSpotSet || kRecentSpot.GetWorldSpace() != player.GetWorldSpace() || kRecentSpot.GetDistance(player) > 4096.0)
+		If player.IsInCombat()
+			Return
+		EndIf
+		source = player
+		asWhy += ", arrived from far away"
+	ElseIf !bRecentSpotSet
+		Return
+	EndIf
+	String before = ""
+	If HasMarker[1]
+		before = LabelFor(1)
+	EndIf
+	Markers[1].MoveTo(source)
+	HasMarker[1] = True
+	UpdateLabel(1)
+	RavenNative.Log("Saved last location (" + asWhy + "): " + LabelFor(1), 1)
+	If LabelFor(1) != before
+		NotifySaved(1)
+	EndIf
+EndFunction
+
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
+	SaveLastLocation("new location")
 	If akNewLoc && LocTypeInn && akNewLoc.HasKeyword(LocTypeInn)
 		Markers[2].MoveTo(Game.GetPlayer())
 		HasMarker[2] = True
@@ -193,7 +336,7 @@ Event OnUpdate()
 		player.DamageActorValue("Health", player.GetActorValue("Health") + 10.0)
 	ElseIf request == 2
 		Int i = 0
-		While i < 4
+		While i < 5
 			HasMarker[i] = False
 			i += 1
 		EndWhile
@@ -205,6 +348,7 @@ Event OnUpdate()
 		Cheat(request)
 	EndIf
 
+	RavenNative.TickEffects()
 	CheckTimeDecay()
 	CheckShaken()
 	CheckPrice()
@@ -212,25 +356,14 @@ Event OnUpdate()
 	CheckVengeance()
 	CheckWounds()
 
-	iTick += 1
-	Int every = (RavenNative.GetFloat("fSafeSpotInterval") / 2.0) as Int
-	If every < 1
-		every = 1
+	Bool inside = player.IsInInterior()
+	If inside && !bWasInterior
+		SaveLastLocation("went indoors")
 	EndIf
-	If iTick >= every
-		iTick = 0
-		If !bDowned && !player.IsInCombat() && !player.IsBleedingOut() && !player.IsDead() && !player.IsOnMount() && player.Is3DLoaded()
-			String before = ""
-			If HasMarker[1]
-				before = LabelFor(1)
-			EndIf
-			Markers[1].MoveTo(player)
-			HasMarker[1] = True
-			UpdateLabel(1)
-			If LabelFor(1) != before
-				NotifySaved(1)
-			EndIf
-		EndIf
+	bWasInterior = inside
+	If !inside && !bDowned && !player.IsInCombat() && !player.IsBleedingOut() && !player.IsDead() && !player.IsOnMount() && player.Is3DLoaded()
+		kRecentSpot.MoveTo(player)
+		bRecentSpotSet = True
 	EndIf
 	RegisterForSingleUpdate(2.0)
 EndEvent
@@ -511,10 +644,12 @@ Int Function PickDestination()
 	If primary == 3 && !RavenNative.GetBool("bAllowRespawnWhereFell")
 		primary = 0
 	EndIf
-	If primary >= 0 && primary < 4 && HasMarker[primary]
+	If primary >= 0 && primary < 5 && HasMarker[primary]
 		Return primary
 	EndIf
-	If HasMarker[0]
+	If HasMarker[4]
+		Return 4
+	ElseIf HasMarker[0]
 		Return 0
 	ElseIf HasMarker[2]
 		Return 2
@@ -544,9 +679,12 @@ Function DoRespawn(Int aiDest)
 		Utility.Wait(0.2)
 		waited += 1
 	EndWhile
-	If aiDest >= 0 && aiDest < 3
+	If aiDest >= 0 && aiDest != 3 && aiDest < 5
 		DropBackpack()
+		bRespawning = True
 		player.MoveTo(Markers[aiDest])
+		bRecentSpotSet = False
+		bWasInterior = player.IsInInterior()
 	EndIf
 
 	If RavenNative.GetBool("bRestoreNeeds") && RavenNative.HasPatch("smi")
@@ -557,6 +695,7 @@ Function DoRespawn(Int aiDest)
 	EndIf
 
 	Utility.Wait(1.0)
+	bRespawning = False
 	If fadeHold
 		fadeHold.PopTo(fadeBack)
 	EndIf
@@ -581,6 +720,7 @@ Function ApplyShaken()
 	If !player.HasSpell(ShakenSpell)
 		player.AddSpell(ShakenSpell, False)
 	EndIf
+	RavenNative.TrackEffect("Shaken", fShakenUntil)
 	RavenNative.Log("Shaken for " + hours + " h", 1)
 EndFunction
 
@@ -593,6 +733,7 @@ Function CheckShaken()
 	If player.HasSpell(ShakenSpell) && (Utility.GetCurrentGameTime() >= fShakenUntil || !RavenNative.GetBool("bShaken"))
 		player.RemoveSpell(ShakenSpell)
 		fShakenUntil = 0.0
+		RavenNative.TrackEffect("Shaken", 0.0)
 		RavenNative.Log("Shaken wore off", 1)
 	EndIf
 EndFunction
@@ -665,7 +806,7 @@ Function NotifySaved(Int aiIndex)
 EndFunction
 
 String Function LabelFor(Int aiIndex)
-	If aiIndex < 0 || aiIndex > 3
+	If aiIndex < 0 || aiIndex > 4
 		Return "Where you fell"
 	EndIf
 	String prefix = "Where you fell"
@@ -675,6 +816,8 @@ String Function LabelFor(Int aiIndex)
 		prefix = "Last location"
 	ElseIf aiIndex == 2
 		prefix = "Last inn"
+	ElseIf aiIndex == 4
+		prefix = "Checkpoint"
 	EndIf
 	ObjectReference marker = Markers[aiIndex]
 	String place = ""
@@ -706,7 +849,7 @@ EndFunction
 
 Function UpdateLabels()
 	Int i = 0
-	While i < 4
+	While i < 5
 		UpdateLabel(i)
 		i += 1
 	EndWhile
@@ -796,11 +939,13 @@ Function PayDebtFromMenu()
 EndFunction
 
 Function RememberFoe()
-{The enemy that hit the player in the last 10 seconds is the one who brought you down. With iVengeanceAfter 1 every fall marks it at once; otherwise only a death does (MarkFoe from a respawn or the price).}
+{The enemy that hit the player in the last fBlameSeconds (real time) is the one who brought you down; with no hit that recent (a fall, drowning, a trap) no one is. With iVengeanceAfter 1 every fall marks it at once; otherwise only a death does (MarkFoe from a respawn or the price).}
 	kFallFoe = None
-	If kLastAttacker && !kLastAttacker.IsDead() && Utility.GetCurrentRealTime() - fLastHitAt < 10.0
+	If kLastAttacker && !kLastAttacker.IsDead() && Utility.GetCurrentRealTime() - fLastHitAt <= RavenNative.GetFloat("fBlameSeconds")
 		kFallFoe = kLastAttacker
 		RavenNative.Log("Brought down by " + kFallFoe.GetLeveledActorBase().GetName(), 1)
+	ElseIf kLastAttacker
+		RavenNative.Log("No one to blame: the last hit was " + (Utility.GetCurrentRealTime() - fLastHitAt) as Int + " s before the fall", 1)
 	EndIf
 	If RavenNative.GetInt("iVengeanceAfter") == 1
 		MarkFoe(False)
@@ -848,6 +993,7 @@ Function CheckVengeance()
 	Actor player = Game.GetPlayer()
 	If VengeanceSpell && player.HasSpell(VengeanceSpell) && (Utility.GetCurrentGameTime() >= fVengeanceUntil || !RavenNative.GetBool("bVengeance"))
 		player.RemoveSpell(VengeanceSpell)
+		RavenNative.TrackEffect("Vengeance", 0.0)
 		RavenNative.Log("Vengeance wore off", 1)
 	EndIf
 	If !kFoe || !kFoe.IsDead()
@@ -865,6 +1011,7 @@ Function CheckVengeance()
 	If !player.HasSpell(VengeanceSpell)
 		player.AddSpell(VengeanceSpell, False)
 	EndIf
+	RavenNative.TrackEffect("Vengeance", fVengeanceUntil)
 	Int reward = (foe.GetLevel() * RavenNative.GetFloat("fVengeanceGoldPerLevel")) as Int
 	If reward > 0
 		player.AddItem(Game.GetFormFromFile(0x0000000F, "Skyrim.esm"), reward, True)
@@ -875,7 +1022,7 @@ Function CheckVengeance()
 EndFunction
 
 Function DropBackpack()
-{Leaves a satchel where you fell with the items you are not wearing and fBackpackGoldPercent % of your gold (never quest items). An older satchel is lost. A Misc objective marks it.}
+{Leaves a satchel where you fell with the items you are not wearing whose kind is turned on in the Death page, and fBackpackGoldPercent % of your gold (never quest items). An older satchel is lost. A Misc objective marks it until something is taken from it. The satchel is drawn larger, with a glow (bBackpackGlow), so it is easy to spot.}
 	If !RavenNative.GetBool("bBackpack") || !BackpackBase || !BackpackQuest
 		Return
 	EndIf
@@ -894,36 +1041,65 @@ Function DropBackpack()
 		Return
 	EndIf
 	kBackpack = bag
+	iBackpackStart = RavenNative.CountItems(bag)
 	RavenNative.SetBackpack(bag)
-	If BackpackQuest.IsRunning()
-		BackpackQuest.Stop()
-		Utility.Wait(0.1)
+	bag.SetScale(1.75)
+	If BackpackGlow && RavenNative.GetBool("bBackpackGlow")
+		BackpackGlow.Play(bag, -1.0)
 	EndIf
+	EndBackpackQuest(False)
 	BackpackQuest.Start()
 	(BackpackQuest.GetAlias(0) as ReferenceAlias).ForceRefTo(bag)
 	BackpackQuest.SetObjectiveDisplayed(10, True, True)
 	BackpackQuest.SetActive(True)
-	RavenNative.Log("Backpack: " + moved + " kind(s) of items left where you fell", 1)
+	RavenNative.Log("Backpack: " + moved + " kind(s) of items (" + iBackpackStart + " in all) left where you fell, quest running " + BackpackQuest.IsRunning(), 1)
+EndFunction
+
+Function EndBackpackQuest(Bool abRecovered)
+{Takes the satchel's objective out of the journal and stops its quest, waiting until it has stopped so a new satchel can start it again.}
+	If !BackpackQuest || !BackpackQuest.IsRunning()
+		Return
+	EndIf
+	If abRecovered
+		BackpackQuest.SetObjectiveCompleted(10, True)
+	EndIf
+	BackpackQuest.SetObjectiveDisplayed(10, False)
+	(BackpackQuest.GetAlias(0) as ReferenceAlias).Clear()
+	BackpackQuest.Stop()
+	Int waited = 0
+	While !BackpackQuest.IsStopped() && waited < 20
+		Utility.Wait(0.1)
+		waited += 1
+	EndWhile
+	RavenNative.Log("Backpack: quest stopped " + BackpackQuest.IsStopped(), 1)
 EndFunction
 
 Function CheckBackpack()
-{Once the satchel is empty and its menu closed: objective done, quest stopped, satchel removed.}
-	If !kBackpack || RavenNative.IsMenuOpen("ContainerMenu")
+{Once anything is taken from the satchel: objective done and out of the journal, glow gone. Once it is empty and its menu closed: satchel removed.}
+	If !kBackpack
 		Return
 	EndIf
-	If RavenNative.CountItems(kBackpack) > 0
+	Int left = RavenNative.CountItems(kBackpack)
+	If left < iBackpackStart && BackpackQuest.IsRunning()
+		RavenNative.Log("Backpack: " + (iBackpackStart - left) + " item(s) taken, " + left + " left: belongings recovered", 1)
+		If BackpackGlow
+			BackpackGlow.Stop(kBackpack)
+		EndIf
+		EndBackpackQuest(True)
+	EndIf
+	If left > 0 || RavenNative.IsMenuOpen("ContainerMenu")
 		Return
 	EndIf
-	BackpackQuest.SetObjectiveCompleted(10, True)
-	BackpackQuest.Stop()
+	EndBackpackQuest(True)
 	kBackpack.Delete()
 	kBackpack = None
+	iBackpackStart = 0
 	RavenNative.SetBackpack(None)
-	RavenNative.Log("Backpack: recovered", 1)
+	RavenNative.Log("Backpack: empty, satchel removed", 1)
 EndFunction
 
 Function Cheat(Int aiRequest)
-{Runs a button from the Cheats page of the menu: 10 satchel back, 11 Toll to 0, 12 debt forgiven, 13 Shaken removed, 14 Vengeance given, 15 one Forgotten Death given.}
+{Runs a button from the Cheats page of the menu: 10 satchel back, 11 Toll to 0, 12 debt forgiven, 13 Shaken removed, 14 Vengeance given, 15 one Forgotten Death given, 16 one Raven Retreat given.}
 	Actor player = Game.GetPlayer()
 	If aiRequest == 10
 		If kBackpack
@@ -946,6 +1122,7 @@ Function Cheat(Int aiRequest)
 		If ShakenSpell && player.HasSpell(ShakenSpell)
 			player.RemoveSpell(ShakenSpell)
 			fShakenUntil = 0.0
+			RavenNative.TrackEffect("Shaken", 0.0)
 			RavenNative.Log("Cheat: Shaken removed", 1)
 		EndIf
 	ElseIf aiRequest == 14
@@ -954,11 +1131,15 @@ Function Cheat(Int aiRequest)
 			If !player.HasSpell(VengeanceSpell)
 				player.AddSpell(VengeanceSpell, False)
 			EndIf
+			RavenNative.TrackEffect("Vengeance", fVengeanceUntil)
 			RavenNative.Log("Cheat: Vengeance given", 1)
 		EndIf
 	ElseIf aiRequest == 15
 		player.AddItem(ForgottenDeath, 1)
 		RavenNative.Log("Cheat: Forgotten Death given", 1)
+	ElseIf aiRequest == 16 && RavenRetreat
+		player.AddItem(RavenRetreat, 1)
+		RavenNative.Log("Cheat: Raven Retreat given", 1)
 	EndIf
 EndFunction
 

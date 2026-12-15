@@ -25,13 +25,13 @@ namespace Raven
 			primary = 0;
 		}
 		const auto known = [](int a_index) { return !ConfigMenu::DestinationLabel(a_index).empty(); };
-		if (primary >= 0 && primary < 3 && known(primary)) {
+		if ((primary >= 0 && primary < 3 || primary == 4) && known(primary)) {
 			return primary;
 		}
 		if (primary == 3) {
 			return 3;
 		}
-		for (const int index : { 0, 2, 1 }) {
+		for (const int index : { 4, 0, 2, 1 }) {
 			if (known(index)) {
 				return index;
 			}
@@ -42,7 +42,7 @@ namespace Raven
 	std::string EarlyFall::RespawnLabel(RE::PlayerCharacter* a_player)
 	{
 		const int dest = PickDestination();
-		if (dest < 3) {
+		if (dest != 3) {
 			return ConfigMenu::DestinationLabel(dest);
 		}
 		const auto* location = a_player->GetCurrentLocation();

@@ -77,7 +77,12 @@ class FormIds:
     """RavenWoundMinor / Major / Critical: Raven's Toll as an injury. Turned off while Blade and Blunt is active, so its own injuries keep working."""
     VENGEANCE_QUEST = 0x0100082E
     """RavenVengeanceQuest: Misc quest whose objective points at whoever killed you, until you take your vengeance."""
-    """The plugin sets its station to Campfire's _Camp_CraftingSurvival, if installed."""
+    RETREAT_EFFECT = 0x01000830
+    """Raven Retreat's effect: shows the description and the sound, the alias script saves the checkpoint."""
+    RAVEN_RETREAT = 0x01000831
+    """RavenRetreat: a hagraven feather that marks a checkpoint when used."""
+    RECIPE_RETREAT = 0x01000832
+    """Raven Retreat at the cooking pot, beside the Forgotten Death."""
 
     CLASS_PRIEST = 0x00013276
     CLASS_CHILD = 0x00013279
@@ -100,6 +105,10 @@ class FormIds:
     CHARRED_SKEEVER_HIDE = 0x00052695
     MUDCRAB_CHITIN = 0x0006BC00
     HAWK_FEATHERS = 0x000E7ED0
+    HAGRAVEN_FEATHERS = 0x0003AD66
+    CHARCOAL = 0x00033760
+    HAGRAVEN_FEATHERS_MODEL = 'Clutter\\Ingredients\\HagFeathers.nif'
+    """Model of the vanilla Hagraven Feathers ingredient, read from Skyrim.esm (INGR 0x3AD66, OBND -9 -11 -1 9 11 1)."""
     LOC_TYPE_INN = 0x0001CB87
     XMARKER = 0x0000003B
     PLAYER_REF = 0x00000014
@@ -182,10 +191,12 @@ class RavenPlugin(Writer):
         ('DebtGlobal', FormIds.DEBT), ('TollPriceGlobal', FormIds.TOLL_PRICE), ('PriceSpell', FormIds.PRICE),
         ('BackpackBase', FormIds.BACKPACK), ('BackpackQuest', FormIds.BACKPACK_QUEST), ('VengeanceQuest', FormIds.VENGEANCE_QUEST),
         ('VengeanceSpell', FormIds.VENGEANCE), ('ReviveTopic', FormIds.REVIVE_TOPIC),
+        ('RavenRetreat', FormIds.RAVEN_RETREAT), ('BackpackGlow', FormIds.FD_SHADER),
     ]
     """Object properties of RavenPlayerAlias, filled from these Form IDs."""
 
     RECIPE_ITEMS = [(FormIds.CHARRED_SKEEVER_HIDE, 1), (FormIds.MUDCRAB_CHITIN, 1), (FormIds.HAWK_FEATHERS, 1)]
+    RETREAT_RECIPE_ITEMS = [(FormIds.HAGRAVEN_FEATHERS, 1), (FormIds.CHARCOAL, 1)]
     ALIAS_ESSENTIAL = 0x40
     ALIAS_OPTIONAL_RESERVED = 0x0202
     ALIAS_FORCED_PLAYER = 0x14
@@ -207,7 +218,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 61, 0x82F)),
+            sub('HEDR', struct.pack('<fII', 1.71, 64, 0x833)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -452,12 +463,55 @@ class RavenPlugin(Writer):
             self.toll_above_zero(),
         ])
 
-    def recipe(self, form_id, editor_id, bench=FormIds.NO_BENCH):
+    def retreat_effect(self):
+        """Script effect with no script, like the Forgotten Death's: self, fire and forget, with the soul trap sound."""
+        data = bytearray(152)
+        layout = [
+            ('flags: no duration, magnitude, area', '<I', 0x00, 0x200 | 0x400 | 0x800),
+            ('magic skill', '<i', 0x0C, -1),
+            ('resistance', '<i', 0x10, -1),
+            ('archetype: script', '<I', 0x40, 1),
+            ('primary actor value', '<i', 0x44, -1),
+            ('casting: fire and forget', '<I', 0x50, 1),
+            ('delivery: self', '<I', 0x54, 0),
+            ('second actor value', '<i', 0x58, -1),
+            ('dual cast scale', '<f', 0x70, 1.0),
+        ]
+        for _field, fmt, offset, value in layout:
+            struct.pack_into(fmt, data, offset, value)
+        sub, z = self.sub, self.zstring
+        return self.record('MGEF', FormIds.RETREAT_EFFECT, [
+            sub('EDID', z('RavenRetreatEffect')),
+            sub('FULL', z('Raven Retreat')),
+            sub('DATA', bytes(data)),
+            sub('SNDD', struct.pack('<II', 5, FormIds.FD_HIT_SOUND)),
+            sub('DNAM', z('Marks this place as your checkpoint: when you respawn there, the Raven brings you back here. '
+                          'Not while you fight.')),
+        ])
+
+    def raven_retreat(self):
+        """The checkpoint item: the vanilla Hagraven Feathers model, no new textures. Used like a potion."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        return self.record('ALCH', FormIds.RAVEN_RETREAT, [
+            sub('EDID', z('RavenRetreat')),
+            sub('OBND', struct.pack('<6h', -9, -11, -1, 9, 11, 1)),
+            sub('FULL', z('Raven Retreat')),
+            sub('MODL', z(FormIds.HAGRAVEN_FEATHERS_MODEL)),
+            sub('YNAM', u32(FormIds.ITM_POTION_UP)),
+            sub('ZNAM', u32(FormIds.ITM_POTION_DOWN)),
+            sub('DATA', struct.pack('<f', 0.1)),
+            sub('ENIT', struct.pack('<IIIII', 50, 0x00001, 0, 0, 0)),
+            sub('EFID', u32(FormIds.RETREAT_EFFECT)),
+            sub('EFIT', struct.pack('<fII', 0.0, 0, 0)),
+        ])
+
+    def recipe(self, form_id, editor_id, bench=FormIds.NO_BENCH, items=None, product=FormIds.FORGOTTEN_DEATH):
         """A Forgotten Death recipe made at the station with keyword bench (the placeholder by default)."""
         sub, u32 = self.sub, self.u32
-        subs = [sub('EDID', self.zstring(editor_id)), sub('COCT', u32(len(self.RECIPE_ITEMS)))]
-        subs += [sub('CNTO', struct.pack('<II', item, count)) for item, count in self.RECIPE_ITEMS]
-        subs += [sub('CNAM', u32(FormIds.FORGOTTEN_DEATH)), sub('BNAM', u32(bench)),
+        items = items or self.RECIPE_ITEMS
+        subs = [sub('EDID', self.zstring(editor_id)), sub('COCT', u32(len(items)))]
+        subs += [sub('CNTO', struct.pack('<II', item, count)) for item, count in items]
+        subs += [sub('CNAM', u32(product)), sub('BNAM', u32(bench)),
                  sub('NAM1', struct.pack('<H', 1))]
         return self.record('COBJ', form_id, subs)
 
@@ -650,11 +704,13 @@ class RavenPlugin(Writer):
                                self.global_short(FormIds.DEBT, 'RavenDebt', 0, b'l'),
                                self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l')])
         body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects() + [self.price_effect()]
-                      + self.vengeance_effects() + self.wound_effects())
+                      + self.vengeance_effects() + self.wound_effects() + [self.retreat_effect()])
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('CONT', [self.backpack()])
-        body += group('ALCH', [self.forgotten_death()])
-        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT)])
+        body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
+        body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
+                               self.recipe(FormIds.RECIPE_RETREAT, 'RavenRecipeRavenRetreatCookpot', FormIds.CRAFTING_COOKPOT,
+                                           self.RETREAT_RECIPE_ITEMS, FormIds.RAVEN_RETREAT)])
         body += group('LVLI', self.loot_lists())
         branches, topics = self.priest_topics()
         body += group('DIAL', [topics, self.revive_topic()])

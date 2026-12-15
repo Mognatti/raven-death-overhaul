@@ -1,3 +1,4 @@
+#include "Checkpoint.h"
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
 #include "EarlyFall.h"
@@ -22,6 +23,7 @@ namespace
 			Raven::Patches::Detect();
 			Raven::EarlyFall::Register();
 			Raven::Notify::Register();
+			Raven::Checkpoint::Register();
 			Raven::Log::Info("Data loaded");
 		} else if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) {
 			Raven::Toll::SyncLimit();
