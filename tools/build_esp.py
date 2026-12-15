@@ -445,7 +445,7 @@ class RavenPlugin(Writer):
                                             0, FormIds.TOLL, 0, 0, 0, -1))
 
     FD_MODEL = 'Raven\\ForgottenDeath.nif'
-    FD_BOUNDS = (-5, -8, 0, 9, 7, 20)  # the Raven vial (tools/model/vial_build.py prints it)
+    FD_BOUNDS = (-6, -8, 0, 8, 7, 21)  # the Raven vial (tools/model/vial_build.py prints it)
 
     def forgotten_death(self, model=FD_MODEL, bounds=FD_BOUNDS):
         """The potion: manual value, medicine, vanilla potion sounds. OBND matches the model, in game units.

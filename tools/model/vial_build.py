@@ -353,7 +353,9 @@ class Vial:
     """Assembles the world mesh and the hand-held copy from the vanilla vials."""
 
     BODY_GLASS_UV = staticmethod(lambda u: ((u[:, 0] < 0.235) & (u[:, 1] > 0.34)) | ((u[:, 0] < 0.5) & (u[:, 1] < 0.33)))
-    FEATHER_AT = ((2.0, -1.4, 11.6), (7.2, -4.6, 18.6), 0.9)
+    FEATHER_AT = ((1.28, -0.78, 12.3), (6.48, -3.98, 19.3), 0.9)  # quill tucked under the neck band (z 11.8-13.8)
+    LABEL_UV = (272 / 512, 14 / 512, 498 / 512, 164 / 512)
+    LABEL_LIFT = 0.12  # the vanilla label sits 0.03 units off the glass: too close once the glass is see-through
     ZBUFFER_WRITE = 0x1
     ENV_MAP = 0x80
     CAST_SHADOWS = 0x200
@@ -368,8 +370,19 @@ class Vial:
         body = Shape(b[10][1])               # bottle, label, stopper (PoisonBottle atlas)
         glass = self.BODY_GLASS_UV(body.uv[body.tris].mean(1))
         self.glass, self.body = body.subset(glass), body.subset(~glass)
+        self.lift_label()
         self.body.append(*Feather(Shape(Nif(potions / 'poisondamagehealth05.nif').blocks[6][1])).placed(*self.FEATHER_AT))
         self.liquid = Liquid.build(self.glass, self.body)
+
+    def lift_label(self):
+        """Moves the label off the glass along its normals, so the two do not z-fight in game."""
+        u0, v0, u1, v1 = self.LABEL_UV
+        c = self.body.uv[self.body.tris].mean(1)
+        on = (c[:, 0] > u0) & (c[:, 0] < u1) & (c[:, 1] > v0) & (c[:, 1] < v1)
+        idx = np.unique(self.body.tris[on])
+        p = self.body.pos
+        p[idx] += Vectors.normals(self.body.verts[idx], 20) * self.LABEL_LIFT
+        self.body.verts[:, :12] = p.astype('<f4').view(np.uint8).reshape(-1, 12)
 
     @staticmethod
     def texture_set(block, **slots):
