@@ -97,7 +97,10 @@ class Shape:
         self.verts = np.vstack([self.verts, verts])
 
     def encode(self, name, shader, alpha):
-        """The block, with its name string index, shader and alpha refs and a bounding sphere around the vertices."""
+        """The block, with its name string index, shader and alpha refs and a bounding sphere around the vertices.
+
+        Its data size counts the vertices and the triangles, and the block ends with the (empty) particle data
+        size: without them the game reads the next block from the wrong place."""
         if len(self.verts) > 65535 or len(self.tris) > 65535:
             raise ValueError('a BSTriShape holds at most 65535 vertices and triangles')
         head = bytearray(self.head)
@@ -106,8 +109,9 @@ class Shape:
         c = (p.min(0) + p.max(0)) / 2
         r = float(np.linalg.norm(p - c, axis=1).max())
         return (bytes(head) + struct.pack('<4f3i', *c, r, -1, shader, alpha)
-                + struct.pack('<QHHI', self.desc, len(self.tris), len(self.verts), len(self.verts) * 32)
-                + self.verts.tobytes() + self.tris.astype('<u2').tobytes())
+                + struct.pack('<QHHI', self.desc, len(self.tris), len(self.verts), len(self.verts) * 32 + len(self.tris) * 6)
+                + self.verts.tobytes() + self.tris.astype('<u2').tobytes()
+                + struct.pack('<I', 0))  # particle data size (SSE), none
 
 
 class Vectors:
