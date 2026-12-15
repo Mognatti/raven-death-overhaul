@@ -14,7 +14,7 @@ namespace Raven
 
 		/// @param a_title Main line.
 		/// @param a_text Smaller line under it; may be empty.
-		/// @param a_kind getup, respawn, toll, saved0..saved3 (respawn destination index), debt, vengeance; empty
+		/// @param a_kind getup, respawn, toll, saved0..saved4 (respawn destination index), debt, vengeance, effects (timers of Shaken and Vengeance); empty
 		/// for messages that are always shown.
 		static void Send(const std::string& a_title, const std::string& a_text, const std::string& a_rawKind = "");
 

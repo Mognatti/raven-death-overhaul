@@ -6,8 +6,9 @@ namespace Raven
 	class Backpack
 	{
 	public:
-		/// @brief Moves into a_backpack every playable item the player is not wearing and that is not a quest item,
-		/// plus a_goldPercent % of the gold. Items with any worn copy stay, so nothing equipped is touched.
+		/// @brief Moves into a_backpack the playable items the player is not wearing, that are not quest items and whose
+		/// kind is turned on in the Death page (bBackpackWeapons, bBackpackPotions...), plus a_goldPercent % of the gold.
+		/// Items with any worn copy stay, so nothing equipped is touched; favorites stay with bBackpackKeepFavorites.
 		/// @return How many kinds of items were moved (gold counts as one).
 		static int Fill(RE::TESObjectREFR* a_backpack, float a_goldPercent);
 
@@ -32,7 +33,10 @@ namespace Raven
 
 	private:
 		/// @brief Whether an inventory entry must stay with the player.
-		static bool Keep(const RE::InventoryEntryData& a_entry);
+		static bool Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry);
+
+		/// @brief The bBackpack* setting that decides whether this kind of item goes into the satchel.
+		static const char* CategorySetting(const RE::TESBoundObject& a_object);
 
 		/// @brief Rebuilds the cached contents on the game thread.
 		static void Refresh();

@@ -41,6 +41,9 @@ namespace Raven
 		if (a_kind == "vengeance") {
 			return Settings::GetBool("bNotifyVengeance");
 		}
+		if (a_kind == "effects") {
+			return Settings::GetBool("bNotifyEffects");
+		}
 		return true;
 	}
 

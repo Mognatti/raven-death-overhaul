@@ -1,6 +1,7 @@
 #include "ConfigMenu.h"
 #include "Backpack.h"
 #include "DownedMenu.h"
+#include "Effects.h"
 #include "Keys.h"
 #include "ForgottenDeath.h"
 #include "Loot.h"
@@ -11,12 +12,14 @@
 #include "SKSEMenuFramework.h"
 #include "Toll.h"
 
+#include <cmath>
+
 namespace Raven::ConfigMenu
 {
 	namespace
 	{
 		std::mutex       g_lock;
-		std::string      g_labels[4];
+		std::string      g_labels[5];
 		std::atomic<int> g_debugRequest{ 0 };
 		std::string      g_status;
 		std::string      g_cheatStatus;  ///< Last cheat asked for, shown on the Cheats page.
@@ -160,12 +163,46 @@ namespace Raven::ConfigMenu
 			CheckboxSetting("Clear lingering sounds when you get up", "bClearSoundsOnGetUp",
 				"Stops every sound still playing at the moment you get up, such as a heartbeat that keeps looping. Ambient sounds and music come back on their own.");
 
-			ImGuiMCP::SeparatorText("After a fall");
+			SaveButton();
+		}
+
+		/// @brief Countdown of Raven's timed effects (Shaken, Vengeance), which the game's Active Effects list cannot show.
+		void EffectTimers()
+		{
+			const auto timers = Effects::Running();
+			if (timers.empty()) {
+				ImGuiMCP::TextDisabled("No timed effect right now.");
+			}
+			for (const auto& timer : timers) {
+				const int minutes = static_cast<int>(std::lround(timer.hoursLeft * 60.0f));
+				const int real = static_cast<int>(std::ceil(timer.realMinutesLeft));
+				ImGuiMCP::BulletText("%s: %d h %02d min left (about %d real min)", timer.name.c_str(), minutes / 60, minutes % 60, real);
+			}
+			if (Toll::Available() && Toll::Debt() > 0) {
+				ImGuiMCP::BulletText("The Raven's Price: until you pay the %d gold you owe", Toll::Debt());
+			}
+			ImGuiMCP::TextDisabled("Game hours. Raven's wounds follow the Toll and have no timer.");
+			SliderSetting("Remind me every", "fEffectNotifyEvery", 0.0f, 24.0f, "%.0f h",
+				"A notification every this many game hours while Shaken or Vengeance lasts, with the time left. 0 turns the reminders off; the message when one wears off follows Notifications > Timed effects.");
+		}
+
+		void __stdcall RenderDeath()
+		{
+			ImGuiMCP::SeparatorText("Timed effects");
+			EffectTimers();
+
+			ImGuiMCP::SeparatorText("Fall");
+			ImGuiMCP::TextWrapped("Every time you go down and get back up, whatever got you up (Forgotten Death, followers or a respawn).");
 			CheckboxSetting("Shaken", "bShaken",
-				"Every time you get back up (Forgotten Death, followers or respawn): 25 less Stamina and 20% slower Stamina regeneration for a while. A new fall starts the time again; it never stacks.");
+				"Every time you get back up: 25 less Stamina and 20% slower Stamina regeneration for a while. A new fall starts the time again; it never stacks.");
 			if (Settings::GetBool("bShaken")) {
 				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
 			}
+			SliderSetting("Who brought you down: last hit within", "fBlameSeconds", 1.0f, 15.0f, "%.0f s",
+				"The enemy who hit you this many real seconds before you fell is the one to blame (Vengeance). No hit in that time, such as a fall from a cliff, drowning or a trap, means no one is blamed.");
+
+			ImGuiMCP::SeparatorText("Death");
+			ImGuiMCP::TextWrapped("When you respawn or pay the price, Death took you.");
 			CheckboxSetting("Vengeance", "bVengeance",
 				"Kill the enemy who killed you: 25 more Health and Stamina for a while, and gold for its level. A Misc marker points at them until you do. A new death moves it to the new culprit; an accident (a fall, a trap) leaves no one to avenge.");
 			if (Settings::GetBool("bVengeance")) {
@@ -177,11 +214,28 @@ namespace Raven::ConfigMenu
 					"Gold you get for the kill: the enemy's level times this.");
 			}
 
-			ImGuiMCP::SeparatorText("Backpack");
 			CheckboxSetting("Leave your belongings where you fell", "bBackpack",
-				"On a respawn, a satchel stays where you fell with everything you are not wearing (never quest items) and part of your gold. A tracked Misc marker shows it. Dying again before you get it back loses the old one. Getting up where you fell leaves nothing.");
+				"On a respawn, a satchel stays where you fell with the kinds of items picked below that you are not wearing (never quest items) and part of your gold. A Misc marker shows it until you take something from it. Dying again before you empty it loses the old one. Getting up where you fell leaves nothing.");
 			if (Settings::GetBool("bBackpack")) {
 				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of the gold you carry that goes into the satchel.");
+				Label("What goes into the satchel", "Items you wear or hold always stay with you, and so do quest items.");
+				CheckboxSetting("Weapons", "bBackpackWeapons", "Weapons you are not holding.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Armor and clothes", "bBackpackArmor", "Armor, clothes and jewelry you are not wearing.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Arrows and bolts", "bBackpackAmmo", "Ammunition you do not have equipped.");
+				CheckboxSetting("Potions and food", "bBackpackPotions", "Potions, poisons, food and drinks. Forgotten Deaths and Raven Retreats too.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Ingredients", "bBackpackIngredients", "Alchemy ingredients.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Books and scrolls", "bBackpackBooks", "Books, notes, spell tomes and scrolls.");
+				CheckboxSetting("Soul gems", "bBackpackSoulGems", "Empty and filled soul gems.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Keys", "bBackpackKeys", "Keys that are not quest items.");
+				ImGuiMCP::SameLine();
+				CheckboxSetting("Everything else", "bBackpackMisc", "Loot, ore, gems, pelts, tools, torches and anything not listed above.");
+				CheckboxSetting("Keep favorites", "bBackpackKeepFavorites", "Items marked as favorites stay with you, whatever their kind.");
+				CheckboxSetting("Make the satchel glow", "bBackpackGlow", "A faint glow on the satchel so it is easier to spot. It goes once you take something from it.");
 			}
 			SaveButton();
 		}
@@ -205,6 +259,7 @@ namespace Raven::ConfigMenu
 				"\"Only the place you respawn at\" follows Respawn > Respawn at: with Last location chosen, each new location is announced and new beds or inns are not; with Last bed, the bed is announced when you wake up.");
 			CheckboxSetting("Debt", "bNotifyDebt", "What you owe after paying the price, payments and the debt being cleared.");
 			CheckboxSetting("Vengeance", "bNotifyVengeance", "Killing the enemy who brought you down.");
+			CheckboxSetting("Timed effects", "bNotifyEffects", "Shaken and Vengeance wearing off, and the reminders set in Death > Timed effects.");
 			if (ImGuiMCP::Button("Test notification")) {
 				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
@@ -429,6 +484,8 @@ namespace Raven::ConfigMenu
 			CheatButton("Gain Vengeance", 14, "Gives you Vengeance for the usual time (fVengeanceHours), with no gold.");
 			ImGuiMCP::SameLine();
 			CheatButton("Give a Forgotten Death", 15, "Adds one Forgotten Death to your inventory.");
+			ImGuiMCP::SameLine();
+			CheatButton("Give a Raven Retreat", 16, "Adds one Raven Retreat to your inventory.");
 
 			if (!g_cheatStatus.empty()) {
 				ImGuiMCP::TextDisabled("%s", g_cheatStatus.c_str());
@@ -437,14 +494,17 @@ namespace Raven::ConfigMenu
 
 		void __stdcall RenderRespawn()
 		{
-			static const char* const kItems[] = { "Last bed", "Last location", "Last inn", "Where you fell" };
+			static const char* const kItems[] = { "Last bed", "Last location", "Last inn", "Where you fell", "Checkpoint" };
 			ImGuiMCP::SeparatorText("Destination");
 			CheckboxSetting("Allow respawning where you fell", "bAllowRespawnWhereFell",
 				"Lets \"Where you fell\" be picked below. Off: it is only used when no other place is known.");
-			ComboSetting("Respawn at", "iRespawnDestination", kItems, 4,
-				"Where Respawn takes you. If that place is not known yet: last bed, then last inn, then last location.");
-			SliderSetting("Save last location every", "fSafeSpotInterval", 2.0f, 60.0f, "%.0f s",
-				"How often your position is saved as \"Last location\" while you are out of combat.");
+			ComboSetting("Respawn at", "iRespawnDestination", kItems, 5,
+				"Where Respawn takes you. Last location is where you stood before entering the place you are in now, such as the door of a dungeon. If the chosen place is not known yet: checkpoint, then last bed, last inn and last location.");
+
+			ImGuiMCP::SeparatorText("Checkpoint");
+			ImGuiMCP::TextWrapped("Use a Raven Retreat (a hagraven feather, made at a cooking pot) or press the key below to mark where you stand as your checkpoint. Not while in combat or down.");
+			KeySetting("Set a checkpoint", "iKeyCheckpoint", "Click, then press the key you want. Esc cancels. The key uses up a Raven Retreat unless checkpoints are free.");
+			CheckboxSetting("Free checkpoints", "bCheckpointFree", "The key sets a checkpoint without using up a Raven Retreat.");
 
 			ImGuiMCP::SeparatorText("On respawn");
 			PatchSetting("smi", "Reset hunger, cold and fatigue", "bRestoreNeeds", "Fills your needs back up when you respawn.");
@@ -453,7 +513,7 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::SeparatorText("Saved places");
 			{
 				std::lock_guard lock(g_lock);
-				for (int i = 0; i < 4; ++i) {
+				for (int i = 0; i < 5; ++i) {
 					if (g_labels[i].empty()) {
 						ImGuiMCP::TextDisabled("%s: not known yet", kItems[i]);
 					} else {
@@ -481,7 +541,7 @@ namespace Raven::ConfigMenu
 			if (ImGuiMCP::Button("Clear saved places")) {
 				g_debugRequest = 2;
 			}
-			Tip("Forgets the last bed, last location, last inn and where you fell.");
+			Tip("Forgets the last bed, last location, last inn, where you fell and the checkpoint.");
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Test notification")) {
 				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
@@ -510,6 +570,7 @@ namespace Raven::ConfigMenu
 		}
 		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
+		SKSEMenuFramework::AddSectionItem("Death", RenderDeath);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
 		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);
 		SKSEMenuFramework::AddSectionItem("Pay the price", RenderPayThePrice);
@@ -524,7 +585,7 @@ namespace Raven::ConfigMenu
 
 	void SetDestinationLabel(int a_index, std::string a_label)
 	{
-		if (a_index < 0 || a_index > 3) {
+		if (a_index < 0 || a_index > 4) {
 			return;
 		}
 		std::lock_guard lock(g_lock);
@@ -533,7 +594,7 @@ namespace Raven::ConfigMenu
 
 	std::string DestinationLabel(int a_index)
 	{
-		if (a_index < 0 || a_index > 3) {
+		if (a_index < 0 || a_index > 4) {
 			return {};
 		}
 		std::lock_guard lock(g_lock);

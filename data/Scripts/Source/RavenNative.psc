@@ -16,10 +16,10 @@ Int Function PollDownedChoice() global native
 {-1 nothing yet, 0 Use Forgotten Death, 1 Respawn, 2 timer ran out, 3 Respawn here and pay the price.}
 
 Function Notify(String asTitle, String asText = "", String asKind = "") global native
-{Prisma UI toast, or the vanilla corner message without Prisma UI. asText may be empty. asKind (getup, respawn, toll, saved0..saved3, debt, vengeance) lets the Notifications settings filter it; messages wait while the sleep or level up menu is open.}
+{Prisma UI toast, or the vanilla corner message without Prisma UI. asText may be empty. asKind (getup, respawn, toll, saved0..saved4, debt, vengeance, effects, checkpoint) lets the Notifications settings filter it; messages wait while the sleep or level up menu is open.}
 
 Function SetDestinationLabel(Int aiIndex, String asLabel) global native
-{aiIndex: 0 last bed, 1 last location, 2 last inn, 3 where you fell.}
+{aiIndex: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.}
 
 Int Function ConsumeDebugRequest() global native
 {Request from the debug page: 0 none, 1 simulate a fall, 2 clear saved destinations.}
@@ -56,3 +56,9 @@ Bool Function HasPatch(String asId) global native
 
 Bool Function IsPluginLoaded(String asPlugin) global native
 {True when the plugin (esp, esm or esl) is loaded.}
+
+Function TrackEffect(String asName, Float afUntil) global native
+{Tells the plugin when a timed ability (Shaken, Vengeance) ends, in game days as Utility.GetCurrentGameTime gives them, for the countdown in the menu and the reminders. 0 forgets it.}
+
+Function TickEffects() global native
+{Sends the reminders that are due (fEffectNotifyEvery) and the "wore off" messages. Call it before taking expired abilities away.}

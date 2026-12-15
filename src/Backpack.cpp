@@ -1,11 +1,43 @@
 #include "Backpack.h"
 #include "Log.h"
+#include "Settings.h"
 
 namespace Raven
 {
-	bool Backpack::Keep(const RE::InventoryEntryData& a_entry)
+	const char* Backpack::CategorySetting(const RE::TESBoundObject& a_object)
 	{
-		return a_entry.IsWorn() || a_entry.IsQuestObject();
+		switch (a_object.GetFormType()) {
+		case RE::FormType::Weapon:
+			return "bBackpackWeapons";
+		case RE::FormType::Armor:
+			return "bBackpackArmor";
+		case RE::FormType::Ammo:
+			return "bBackpackAmmo";
+		case RE::FormType::AlchemyItem:
+			return "bBackpackPotions";
+		case RE::FormType::Ingredient:
+			return "bBackpackIngredients";
+		case RE::FormType::Book:
+		case RE::FormType::Scroll:
+			return "bBackpackBooks";
+		case RE::FormType::SoulGem:
+			return "bBackpackSoulGems";
+		case RE::FormType::KeyMaster:
+			return "bBackpackKeys";
+		default:
+			return "bBackpackMisc";
+		}
+	}
+
+	bool Backpack::Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry)
+	{
+		if (a_entry.IsWorn() || a_entry.IsQuestObject()) {
+			return true;
+		}
+		if (Settings::GetBool("bBackpackKeepFavorites") && a_entry.IsFavorited()) {
+			return true;
+		}
+		return !Settings::GetBool(CategorySetting(a_object));
 	}
 
 	int Backpack::Fill(RE::TESObjectREFR* a_backpack, float a_goldPercent)
@@ -26,7 +58,7 @@ namespace Raven
 			if (!object || count <= 0 || !entry || object == gold || !object->GetPlayable()) {
 				continue;
 			}
-			if (Keep(*entry)) {
+			if (Keep(*object, *entry)) {
 				continue;
 			}
 			moves.push_back({ object, count });

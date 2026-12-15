@@ -2,6 +2,7 @@
 #include "Backpack.h"
 #include "ConfigMenu.h"
 #include "DownedMenu.h"
+#include "Effects.h"
 #include "Followers.h"
 #include "Hands.h"
 #include "Log.h"
@@ -71,6 +72,10 @@ namespace Raven::Papyrus
 
 		bool IsPluginLoaded(RE::StaticFunctionTag*, RE::BSFixedString a_plugin) { return Patches::PluginLoaded(a_plugin.c_str()); }
 
+		void TrackEffect(RE::StaticFunctionTag*, RE::BSFixedString a_name, float a_until) { Effects::Track(a_name.c_str(), a_until); }
+
+		void TickEffects(RE::StaticFunctionTag*) { Effects::Tick(); }
+
 		bool IsMenuOpen(RE::StaticFunctionTag*, RE::BSFixedString a_menu)
 		{
 			auto* ui = RE::UI::GetSingleton();
@@ -101,6 +106,8 @@ namespace Raven::Papyrus
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);
+		a_vm->RegisterFunction("TrackEffect"sv, kClass, TrackEffect, true);
+		a_vm->RegisterFunction("TickEffects"sv, kClass, TickEffects);
 		Log::Info("Papyrus functions registered");
 		return true;
 	}
