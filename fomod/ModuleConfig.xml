@@ -19,7 +19,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Vanilla flask">
-							<description>The Forgotten Death drawn with one of the game's own bottles, the dark poison vial, instead of Raven's model. No new meshes or textures. Installs Raven - Vanilla Flask.esp (ESL), which must load after Raven.esp. The Dynamic Bottle Liquids and Ultimate Animated Potions files of the next page are only for Raven's model, so they are left out with this one.</description>
+							<description>The Forgotten Death drawn with one of the game's own bottles, the dark poison vial, instead of Raven's model. No new textures: the vial uses the game's own mesh (Clutter\Potions\PoisonDamageHealth05.nif), so any replacer of that bottle also changes it. Installs Raven - Vanilla Flask.esp (ESL), which must load after Raven.esp. Dynamic Bottle Liquids SE already fills this vial by itself (its core ships the mesh), so its patch on the next page is turned off with this model.</description>
 							<conditionFlags>
 								<flag name="model">vanilla</flag>
 							</conditionFlags>
@@ -51,7 +51,7 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="⚠ Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page (not used with the vanilla flask). ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Matches the model picked on the previous page. Not needed with the vanilla flask, which Dynamic Bottle Liquids SE fills by itself. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -59,6 +59,12 @@
 								<dependencyType>
 									<defaultType name="Optional" />
 									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<flagDependency flag="model" value="vanilla" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
 										<pattern>
 											<dependencies operator="And">
 												<fileDependency file="SKSE\Plugins\DynamicBottleLiquidsSE.dll" state="Active" />
@@ -145,7 +151,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ Ultimate Animated Potions NG">
-							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page (not used with the vanilla flask). Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>
@@ -204,6 +210,15 @@
 				</dependencies>
 				<files>
 					<folder source="uap-pbr" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="uap" value="on" />
+					<flagDependency flag="model" value="vanilla" />
+				</dependencies>
+				<files>
+					<folder source="uap-vanilla" destination="" priority="3" />
 				</files>
 			</pattern>
 			<pattern>

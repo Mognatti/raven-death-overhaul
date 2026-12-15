@@ -140,7 +140,7 @@ jobs:
           Copy-Item -Recurse "optional/Forgotten Death vanilla flask" "$out/vanilla"
           Copy-Item -Recurse "optional/Blade and Blunt patch" "$out/bnb"
           Copy-Item -Recurse "optional/Survival Mode Improved patch" "$out/smi"
-          foreach ($pair in @(@("core", "uap"), @("pbr", "uap-pbr"), @("dbl", "uap-dbl"), @("dbl-pbr", "uap-dbl-pbr"))) {
+          foreach ($pair in @(@("core", "uap"), @("pbr", "uap-pbr"), @("dbl", "uap-dbl"), @("dbl-pbr", "uap-dbl-pbr"), @("vanilla", "uap-vanilla"))) {
             New-Item -ItemType Directory -Force -Path "$out/$($pair[1])/meshes" | Out-Null
             Move-Item "$out/$($pair[0])/meshes/AnimObjects" "$out/$($pair[1])/meshes/AnimObjects"
           }
