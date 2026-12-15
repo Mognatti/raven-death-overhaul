@@ -1,5 +1,6 @@
 #include "Checkpoint.h"
 #include "Log.h"
+#include "Patches.h"
 #include "Settings.h"
 
 namespace Raven
@@ -8,8 +9,11 @@ namespace Raven
 	{
 		static Checkpoint sink;
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
-			input->AddEventSink(&sink);
+			input->AddEventSink<RE::InputEvent*>(&sink);
 			Log::Info("Checkpoint key registered");
+		}
+		if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+			holder->AddEventSink<RE::TESFurnitureEvent>(&sink);
 		}
 	}
 
@@ -23,15 +27,37 @@ namespace Raven
 		return !controls || controls->IsMovementControlsEnabled();
 	}
 
-	void Checkpoint::Request()
+	void Checkpoint::Request(const char* a_source)
 	{
-		SKSE::GetTaskInterface()->AddTask([] {
-			SKSE::ModCallbackEvent event{ "Raven_Checkpoint", "", 0.0f, nullptr };
+		SKSE::GetTaskInterface()->AddTask([a_source] {
+			SKSE::ModCallbackEvent event{ "Raven_Checkpoint", a_source, 0.0f, nullptr };
 			if (auto* source = SKSE::GetModCallbackEventSource()) {
 				source->SendEvent(&event);
-				Log::Info("Checkpoint key pressed");
+				Log::Info(std::string("Checkpoint requested: ") + a_source);
 			}
 		});
+	}
+
+	bool Checkpoint::IsCampfireSeat(const RE::TESForm* a_base)
+	{
+		auto* data = RE::TESDataHandler::GetSingleton();
+		if (!a_base || !data) {
+			return false;
+		}
+		constexpr std::array<RE::FormID, 2> kSeats{ 0x0536E7, 0x07BEA2 };  ///< Campfire.esm: _Camp_CampfireSitMarkerPlayer, ..PlayerVR
+		return std::ranges::any_of(kSeats, [&](RE::FormID a_local) { return data->LookupForm(a_local, "Campfire.esm") == a_base; });
+	}
+
+	RE::BSEventNotifyControl Checkpoint::ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*)
+	{
+		if (!a_event || a_event->type.get() != RE::TESFurnitureEvent::FurnitureEventType::kEnter || !a_event->actor || !a_event->actor->IsPlayerRef() ||
+			!a_event->targetFurniture || !Settings::GetBool("bCampfireCheckpoint") || !Patches::Has("campfire")) {
+			return RE::BSEventNotifyControl::kContinue;
+		}
+		if (IsCampfireSeat(a_event->targetFurniture->GetBaseObject())) {
+			Request("campfire");
+		}
+		return RE::BSEventNotifyControl::kContinue;
 	}
 
 	RE::BSEventNotifyControl Checkpoint::ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*)
@@ -46,7 +72,7 @@ namespace Raven
 			}
 			auto* button = event->AsButtonEvent();
 			if (button && button->IsDown() && static_cast<int>(button->GetIDCode()) == key && CanUseKey()) {
-				Request();
+				Request("key");
 			}
 		}
 		return RE::BSEventNotifyControl::kContinue;

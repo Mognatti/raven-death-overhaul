@@ -254,8 +254,12 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 EndEvent
 
 Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form akSender)
-{The checkpoint key (iKeyCheckpoint): uses up a Raven Retreat, or nothing with bCheckpointFree.}
+{From the plugin: asStrArg "key" is the checkpoint key (iKeyCheckpoint), which uses up a Raven Retreat, or nothing with bCheckpointFree; "campfire" is sitting at a campfire with the Campfire patch, always free.}
 	Actor player = Game.GetPlayer()
+	If asStrArg == "campfire"
+		SetCheckpoint("Resting at the campfire")
+		Return
+	EndIf
 	Bool free = RavenNative.GetBool("bCheckpointFree")
 	If !free && (!RavenRetreat || player.GetItemCount(RavenRetreat) <= 0)
 		RavenNative.Notify("No Raven Retreat", "You need one to set a checkpoint", "checkpoint")
@@ -266,7 +270,7 @@ Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form 
 	EndIf
 EndEvent
 
-Bool Function SetCheckpoint()
+Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 {Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. True when it was saved.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut() || player.IsDead()
@@ -284,7 +288,7 @@ Bool Function SetCheckpoint()
 	HasMarker[4] = True
 	UpdateLabel(4)
 	RavenNative.Log("Checkpoint set: " + LabelFor(4), 1)
-	RavenNative.Notify("Checkpoint set", LabelFor(4), "checkpoint")
+	RavenNative.Notify(asTitle, LabelFor(4), "checkpoint")
 	Return True
 EndFunction
 

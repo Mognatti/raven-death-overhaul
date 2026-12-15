@@ -14,10 +14,10 @@ namespace Raven
 		for (std::size_t i = 0; i < kPatches.size(); ++i) {
 			const auto& patch = kPatches[i];
 			std::error_code error;
-			const bool script = std::filesystem::exists(std::filesystem::path("Data/Scripts") / patch.script, error);
+			const bool script = patch.script.empty() || std::filesystem::exists(std::filesystem::path("Data/Scripts") / patch.script, error);
 			const bool plugin = PluginLoaded(patch.plugin);
 			s_found[i] = script && plugin;
-			Log::Info(std::format("Patch {}: script {}, {} {}", patch.name, script ? "found" : "missing", patch.plugin,
+			Log::Info(std::format("Patch {}: script {}, {} {}", patch.name, patch.script.empty() ? "not needed" : (script ? "found" : "missing"), patch.plugin,
 				plugin ? "loaded" : "not loaded"));
 		}
 	}

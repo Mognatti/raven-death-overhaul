@@ -505,6 +505,8 @@ namespace Raven::ConfigMenu
 			ImGuiMCP::TextWrapped("Use a Raven Retreat (a hagraven feather, made at a cooking pot) or press the key below to mark where you stand as your checkpoint. Not while in combat or down.");
 			KeySetting("Set a checkpoint", "iKeyCheckpoint", "Click, then press the key you want. Esc cancels. The key uses up a Raven Retreat unless checkpoints are free.");
 			CheckboxSetting("Free checkpoints", "bCheckpointFree", "The key sets a checkpoint without using up a Raven Retreat.");
+			PatchSetting("campfire", "Sitting at a campfire sets a checkpoint", "bCampfireCheckpoint",
+				"Sit down at a campfire (Campfire's \"Sit\" option) to make it your checkpoint, for free, like resting at a bonfire.");
 
 			ImGuiMCP::SeparatorText("On respawn");
 			PatchSetting("smi", "Reset hunger, cold and fatigue", "bRestoreNeeds", "Fills your needs back up when you respawn.");
