@@ -10,7 +10,7 @@
 				<group name="Textures" type="SelectExactlyOne">
 					<plugins order="Explicit">
 						<plugin name="Raven vial">
-							<description>The Forgotten Death as Raven's own vial: the game's square paralysis poison vial with see-through glass, green liquid inside, a black feather at the neck and a dark green label with Raven's raven. Made from the game's own meshes and textures, so it fits the vanilla look and works with any setup.</description>
+							<description>The Forgotten Death as Raven's own vial: the game's square paralysis poison vial with see-through glass, green liquid inside, a black feather at the neck and a dark green label with Raven's raven. Made from the game's own meshes and textures, so it fits the vanilla look and works with any setup. Patches on the next page: Ultimate Animated Potions NG works with it. Dynamic Bottle Liquids SE is not available: this vial already has its own glass and liquid, and Dynamic Bottle Liquids SE only fills bottles made for it.</description>
 							<conditionFlags>
 								<flag name="model">vial</flag>
 							</conditionFlags>
@@ -19,7 +19,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Classic model (2K)">
-							<description>The first Forgotten Death model (a round bottle with a skull), with 2K textures on the game's own shader. Works with any setup.</description>
+							<description>The first Forgotten Death model (a round bottle with a skull), with 2K textures on the game's own shader. Works with any setup. Patches on the next page: all of them work with it.</description>
 							<conditionFlags>
 								<flag name="model">classic</flag>
 							</conditionFlags>
@@ -31,7 +31,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Vanilla flask">
-							<description>The Forgotten Death drawn with one of the game's own bottles, the dark poison vial, instead of Raven's model. No new textures: the vial uses the game's own mesh (Clutter\Potions\PoisonDamageHealth05.nif), so any replacer of that bottle also changes it. Installs Raven - Vanilla Flask.esp (ESL), which must load after Raven.esp. Dynamic Bottle Liquids SE already fills this vial by itself (its core ships the mesh), so its patch on the next page is turned off with this model.</description>
+							<description>The Forgotten Death drawn with one of the game's own bottles, the dark poison vial, instead of Raven's model. No new textures: the vial uses the game's own mesh (Clutter\Potions\PoisonDamageHealth05.nif), so any replacer of that bottle also changes it. Installs Raven - Vanilla Flask.esp (ESL), which must load after Raven.esp. Patches on the next page: Ultimate Animated Potions NG works with it. Dynamic Bottle Liquids SE is not available, because it is not needed: that mod already fills this vial by itself (its core ships the mesh).</description>
 							<conditionFlags>
 								<flag name="model">vanilla</flag>
 							</conditionFlags>
@@ -43,7 +43,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="4K True PBR">
-							<description>The classic model with 4K True PBR textures. Needs Community Shaders, or a shader mod built on it with True PBR (Bottled Shaders V2 has it). Without one, pick another model.</description>
+							<description>The classic model with 4K True PBR textures. Needs Community Shaders, or a shader mod built on it with True PBR (Bottled Shaders V2 has it). Without one, pick another model. Patches on the next page: all of them work with it.</description>
 							<conditionFlags>
 								<flag name="model">pbr</flag>
 							</conditionFlags>
@@ -62,8 +62,8 @@
 			<optionalFileGroups order="Explicit">
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
-						<plugin name="⚠ Dynamic Bottle Liquids SE">
-							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid, for the classic model and its 4K PBR version. Not used with the Raven vial, which has its own liquid, nor with the vanilla flask, which Dynamic Bottle Liquids SE fills by itself. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+						<plugin name="⚠ Dynamic Bottle Liquids SE (classic and 4K PBR models only)">
+							<description>Real glass on the Forgotten Death that Dynamic Bottle Liquids SE fills with moving liquid. Available only with the Classic model (2K) and 4K True PBR, and greyed out with the other two models: the Raven vial already has its own glass and liquid, and Dynamic Bottle Liquids SE only fills bottles made for it; the vanilla flask needs no patch, because Dynamic Bottle Liquids SE already fills that vial by itself. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -163,8 +163,8 @@
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
-						<plugin name="⚠ Ultimate Animated Potions NG">
-							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Matches the model picked on the previous page, liquid and glass included. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+						<plugin name="⚠ Ultimate Animated Potions NG (all models)">
+							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Available with every model, and matches the one picked on the previous page, liquid and glass included. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>

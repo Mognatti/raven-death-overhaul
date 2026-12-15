@@ -86,7 +86,8 @@ Raven is complete on its own. With the mods below it adapts, through the FOMOD p
   sets your checkpoint for free (a setting on the Respawn page).
 - **Dynamic Bottle Liquids SE**: real glass on the classic Forgotten Death, filled with moving liquid. The Raven
   vial needs no patch (it has its own glass and liquid), and neither does the vanilla flask: it uses the game's poison vial mesh, which Dynamic Bottle Liquids SE (and its patches for bottle
-  replacers) already fills, so the FOMOD turns this patch off with those two models.
+  replacers) already fills, so the FOMOD greys this patch out with those two models. Each model's description in the FOMOD
+  lists which patches work with it and why the others do not.
 - **Ultimate Animated Potions NG**: the bottle in hand while you drink it. It finds that bottle by the model's file
   name, so the vanilla flask gets its own one too (`meshes/AnimObjects/PoisonDamageHealth05.nif`); without it the
   mod would show its generic potion bottle.
