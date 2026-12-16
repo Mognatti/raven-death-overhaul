@@ -65,39 +65,23 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 - Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
 
 ## Install
-Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2: its
-FOMOD asks for the Forgotten Death model (the Raven vial, the default: the game's square poison vial with
-see-through glass, green liquid, a black feather and Raven's label; the classic model in 2K, or in 4K True PBR for
-Community Shaders or a shader mod with its True PBR, such as Bottled Shaders V2; or a vanilla flask: the game's
-dark poison vial) and which patches to add: Blade and Blunt, Survival Mode Improved, Campfire, My Precious...es, Dynamic Bottle Liquids SE and
-Ultimate Animated Potions NG. The Blade and Blunt, Survival Mode Improved and Campfire patches are ticked by themselves when
-those mods are active (they have plugins). The other three,
-marked with ⚠, usually have to be ticked by hand: those mods are only a DLL, and MO2 looks for files other than
-plugins only with "allow dependencies on any file" on in Settings > Plugins > Fomod Installer, which is off unless
-you changed it. Then enable `Raven.esp` (and `Raven - Campfire.esp` with the
-Campfire patch, `Raven - Vanilla Flask.esp` with the vanilla flask, both after `Raven.esp`).
+Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2.
+The FOMOD asks for the Forgotten Death model and the patches. Patches marked ⚠ are for DLL-only mods: tick them by
+hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` or `Raven - Vanilla Flask.esp` if installed (after `Raven.esp`).
+
+Models: Raven vial (default), Classic (2K), Classic 4K True PBR (Community Shaders), Vanilla flask.
 
 ## Compatibility
-Raven is complete on its own. With the mods below it adapts, through the FOMOD patches:
-- **Blade and Blunt**: Raven turns its own wounds off so Blade and Blunt's injuries keep working, and
-  clears those injuries when you respawn. The menu can keep both, if you want.
-- **Survival Mode Improved** (and Starfrost, which runs on it): hunger, cold and fatigue reset when you respawn.
-- **My Precious...es - Multiple Rings SKSE**: every ring stays with you when you fall. My Precious wears rings
-  on extra fingers that the game does not count as worn and has no way to ask which ones they are, so Raven keeps
-  all rings out of the satchel (spare ones too) instead of taking them off your fingers.
-- **Campfire**: the Forgotten Death recipe also shows in its survival crafting, and sitting down at a campfire
-  sets your checkpoint for free (a setting on the Respawn page).
-- **Dynamic Bottle Liquids SE**: real glass on the classic Forgotten Death, filled with moving liquid. The Raven
-  vial needs no patch (it has its own glass and liquid), and neither does the vanilla flask: it uses the game's poison vial mesh, which Dynamic Bottle Liquids SE (and its patches for bottle
-  replacers) already fills, so the FOMOD greys this patch out with those two models. Each model's description in the FOMOD
-  lists which patches work with it and why the others do not.
-- **Ultimate Animated Potions NG**: the bottle in hand while you drink it. It finds that bottle by the model's file
-  name, so the vanilla flask gets its own one too (`meshes/AnimObjects/PoisonDamageHealth05.nif`); without it the
-  mod would show its generic potion bottle.
-- **Needs Widget AIO 3**: shows Raven's Toll on the HUD (the icon file ships with Raven).
+Raven works alone. FOMOD patches:
+- **Blade and Blunt**: keeps its injuries working and clears them on respawn.
+- **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
+- **Campfire**: Forgotten Death recipe in its crafting; sitting at a campfire sets your checkpoint.
+- **My Precious...es**: keeps all rings when you fall (it can't tell Raven which are worn).
+- **Dynamic Bottle Liquids SE**: moving liquid in the classic bottles. Not needed for the vial or the vanilla flask.
+- **Ultimate Animated Potions NG**: the bottle in your hand while drinking.
+- **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).
 
-Not compatible with other mods that replace death or defeat (death alternatives, defeat or
-bleedout overhauls). Use only one of them.
+Not compatible with other death, defeat or bleedout overhauls.
 
 ## Layout
 - `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
