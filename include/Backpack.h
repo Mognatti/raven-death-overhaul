@@ -9,6 +9,8 @@ namespace Raven
 		/// @brief Moves into a_backpack the playable items the player is not wearing, that are not quest items and whose
 		/// kind is turned on in the Death page (bBackpackWeapons, bBackpackPotions...), plus a_goldPercent % of the gold.
 		/// Items with any worn copy stay, so nothing equipped is touched; favorites stay with bBackpackKeepFavorites.
+		/// With the My Precious patch every ring stays too: that mod wears rings on nine extra fingers that the game
+		/// does not see as worn, and offers no way to ask which rings those are.
 		/// @return How many kinds of items were moved (gold counts as one).
 		static int Fill(RE::TESObjectREFR* a_backpack, float a_goldPercent);
 
@@ -34,6 +36,10 @@ namespace Raven
 	private:
 		/// @brief Whether an inventory entry must stay with the player.
 		static bool Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry);
+
+		/// @brief Whether a_object is a ring the way My Precious counts them: an armor in body slot 36 (Ring) or with
+		/// the ClothingRing keyword.
+		static bool IsRing(const RE::TESBoundObject& a_object);
 
 		/// @brief The bBackpack* setting that decides whether this kind of item goes into the satchel.
 		static const char* CategorySetting(const RE::TESBoundObject& a_object);

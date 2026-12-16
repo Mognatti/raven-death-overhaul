@@ -163,6 +163,25 @@
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
+						<plugin name="⚠ My Precious...es - Multiple Rings SKSE">
+							<description>Keeps your rings when you fall. My Precious lets you wear a ring on every finger, but only the right index ring is worn as far as the game knows: the others live in My Precious' own data, so Raven saw them as spare rings and put them in the satchel, and My Precious took them off your fingers. My Precious has no way to ask which rings are on which finger, so with this patch every ring stays with you, spare ones included. Without the mod this patch does nothing. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
+							<files>
+								<folder source="myprecious" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SKSE\Plugins\MyPreciouses.dll" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
 						<plugin name="⚠ Ultimate Animated Potions NG (all models)">
 							<description>The bottle in hand while you drink it, for Ultimate Animated Potions NG. Available with every model, and matches the one picked on the previous page, liquid and glass included. With the vanilla flask it is the same dark vial (built from Assorted Mesh Fixes' fixed copy): Ultimate Animated Potions NG finds the bottle to hold by the model's file name, and with no match it shows its generic potion bottle instead. Without that mod these files do nothing, so leaving it on does no harm. ⚠ Tick this yourself if you have the mod: most installers will not tick it for you. The mod is only a DLL, and MO2 looks for files other than plugins only when "use_any_file" (allow dependencies on any file) is on in Settings > Plugins > Fomod Installer, which is off unless you changed it.</description>
 							<conditionFlags>

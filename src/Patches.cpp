@@ -9,15 +9,25 @@ namespace Raven
 		return data && (data->LookupLoadedModByName(a_plugin) || data->LookupLoadedLightModByName(a_plugin));
 	}
 
+	bool Patches::DllLoaded(std::string_view a_dll)
+	{
+		auto stem = a_dll;
+		if (stem.ends_with(".dll")) {
+			stem.remove_suffix(4);
+		}
+		const std::string name(stem);  // SKSE reads the name as a C string
+		return SKSE::GetPluginInfo(name) != nullptr;
+	}
+
 	void Patches::Detect()
 	{
 		for (std::size_t i = 0; i < kPatches.size(); ++i) {
 			const auto& patch = kPatches[i];
 			std::error_code error;
-			const bool script = patch.script.empty() || std::filesystem::exists(std::filesystem::path("Data/Scripts") / patch.script, error);
-			const bool plugin = PluginLoaded(patch.plugin);
-			s_found[i] = script && plugin;
-			Log::Info(std::format("Patch {}: script {}, {} {}", patch.name, patch.script.empty() ? "not needed" : (script ? "found" : "missing"), patch.plugin,
+			const bool file = patch.file.empty() || std::filesystem::exists(std::filesystem::path("Data") / patch.file, error);
+			const bool plugin = patch.plugin.ends_with(".dll") ? DllLoaded(patch.plugin) : PluginLoaded(patch.plugin);
+			s_found[i] = file && plugin;
+			Log::Info(std::format("Patch {}: file {}, {} {}", patch.name, patch.file.empty() ? "not needed" : (file ? "found" : "missing"), patch.plugin,
 				plugin ? "loaded" : "not loaded"));
 		}
 	}

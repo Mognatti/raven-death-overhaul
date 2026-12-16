@@ -221,7 +221,9 @@ namespace Raven::ConfigMenu
 				Label("What goes into the satchel", "Items you wear or hold always stay with you, and so do quest items.");
 				CheckboxSetting("Weapons", "bBackpackWeapons", "Weapons you are not holding.");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Armor and clothes", "bBackpackArmor", "Armor, clothes and jewelry you are not wearing.");
+				CheckboxSetting("Armor and clothes", "bBackpackArmor",
+					Patches::Has("myprecious") ? "Armor, clothes and jewelry you are not wearing. Rings always stay with you (My Precious patch)."
+											   : "Armor, clothes and jewelry you are not wearing.");
 				ImGuiMCP::SameLine();
 				CheckboxSetting("Arrows and bolts", "bBackpackAmmo", "Ammunition you do not have equipped.");
 				CheckboxSetting("Potions and food", "bBackpackPotions", "Potions, poisons, food and drinks. Forgotten Deaths and Raven Retreats too.");

@@ -1,5 +1,6 @@
 #include "Backpack.h"
 #include "Log.h"
+#include "Patches.h"
 #include "Settings.h"
 
 namespace Raven
@@ -29,9 +30,21 @@ namespace Raven
 		}
 	}
 
+	bool Backpack::IsRing(const RE::TESBoundObject& a_object)
+	{
+		const auto* armor = a_object.As<RE::TESObjectARMO>();
+		if (!armor) {
+			return false;
+		}
+		return armor->HasPartOf(RE::BGSBipedObjectForm::BipedObjectSlot::kRing) || armor->HasKeywordString("ClothingRing");
+	}
+
 	bool Backpack::Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry)
 	{
 		if (a_entry.IsWorn() || a_entry.IsQuestObject()) {
+			return true;
+		}
+		if (Patches::Has("myprecious") && IsRing(a_object)) {
 			return true;
 		}
 		if (Settings::GetBool("bBackpackKeepFavorites") && a_entry.IsFavorited()) {
