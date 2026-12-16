@@ -334,7 +334,7 @@ class RavenPlugin(Writer):
             sub('FULL', z('Forgotten Death')),
             sub('DATA', bytes(data)),
             sub('SNDD', struct.pack('<II', 5, FormIds.FD_HIT_SOUND)),
-            sub('DNAM', z("Eases the Raven's Toll by 1. While you are down, it lets you get back up.")),
+            sub('DNAM', z("Gets you up while down. Standing: eases the Toll by 1.")),
         ])
 
     SHAKEN_STAMINA_LOSS = 25.0
@@ -374,8 +374,7 @@ class RavenPlugin(Writer):
         first one's description)."""
         return [
             self.ability_effect(FormIds.SHAKEN_STAMINA, 'RavenShakenStamina', 'Shaken', self.AV_STAMINA, False,
-                               'Death let you go, but not unmarked: <mag> less Stamina, and it recovers '
-                               f'{self.SHAKEN_RATE_LOSS:.0f}% slower.'),
+                               f'<mag> less Stamina, {self.SHAKEN_RATE_LOSS:.0f}% slower regeneration.'),
             self.ability_effect(FormIds.SHAKEN_STAMINA_RATE, 'RavenShakenStaminaRate', 'Shaken', self.AV_STAMINA_RATE_MULT, True,
                                '<mag>% slower Stamina regeneration.'),
         ]
@@ -398,8 +397,7 @@ class RavenPlugin(Writer):
     def price_effect(self):
         """The price: lower maximum Health until the debt is paid."""
         return self.ability_effect(FormIds.PRICE_HEALTH, 'RavenPriceHealth', "The Raven's Price", self.AV_HEALTH,
-                                   False, '<mag> less maximum Health until you pay the debt you owe to Death, '
-                                          'in the Raven menu or to a temple priest.')
+                                   False, '<mag> less maximum Health until your debt is paid.')
 
     def price(self):
         """RavenPrice. 10 is a placeholder: the alias script sets the real magnitude before adding it."""
@@ -410,8 +408,7 @@ class RavenPlugin(Writer):
     def wound_effects(self):
         """One effect per wound: lower maximum Health."""
         return [self.ability_effect(form_id, f'RavenWound{name.split()[0]}Health', name, self.AV_HEALTH, False,
-                                    "Death's touch lingers: <mag> less maximum Health. It eases as Raven's Toll goes "
-                                    'down, with rest or an offering to a temple priest.')
+                                    "<mag> less maximum Health. Eases with the Toll.")
                 for form_id, name in zip(FormIds.WOUND_EFFECTS, self.WOUND_NAMES)]
 
     def wounds(self):
@@ -423,8 +420,7 @@ class RavenPlugin(Writer):
         """Vengeance: more maximum Health (shown) and Stamina (hidden, told in the first one's description)."""
         return [
             self.ability_effect(FormIds.VENGEANCE_HEALTH, 'RavenVengeanceHealth', 'Vengeance', self.AV_HEALTH, False,
-                                'You killed the one who brought you down: <mag> more Health and '
-                                f'{self.VENGEANCE_STAMINA_GAIN:.0f} more Stamina.', detrimental=False),
+                                f'<mag> more Health and {self.VENGEANCE_STAMINA_GAIN:.0f} more Stamina.', detrimental=False),
             self.ability_effect(FormIds.VENGEANCE_STAMINA, 'RavenVengeanceStamina', 'Vengeance', self.AV_STAMINA, True,
                                 '<mag> more Stamina.', detrimental=False),
         ]
@@ -490,8 +486,7 @@ class RavenPlugin(Writer):
             sub('FULL', z('Raven Retreat')),
             sub('DATA', bytes(data)),
             sub('SNDD', struct.pack('<II', 5, FormIds.FD_HIT_SOUND)),
-            sub('DNAM', z('Marks this place as your checkpoint: when you respawn there, the Raven brings you back here. '
-                          'Not while you fight.')),
+            sub('DNAM', z('Marks this place as your checkpoint. Not in combat.')),
         ])
 
     def raven_retreat(self):

@@ -126,7 +126,7 @@ namespace Raven::ConfigMenu
 				g_status = saved ? "Saved." : "Could not save: " + Settings::LastSave();
 				Log::Write(saved ? 1 : 3, "Settings save from the menu: " + Settings::LastSave());
 			}
-			Tip("Changes apply right away. Saving writes them to Data/SKSE/Plugins/Raven.ini so they stay after a restart.");
+			Tip("Changes apply now. Save keeps them after a restart.");
 			if (!g_status.empty()) {
 				ImGuiMCP::SameLine();
 				ImGuiMCP::TextDisabled("%s", g_status.c_str());
@@ -136,32 +136,32 @@ namespace Raven::ConfigMenu
 		void __stdcall RenderGeneral()
 		{
 			ImGuiMCP::SeparatorText("General");
-			CheckboxSetting("Enable Raven", "bEnabled", "Turn the whole mod on or off. When off, death works as usual.");
+			CheckboxSetting("Enable Raven", "bEnabled", "Off: vanilla death.");
 
 			ImGuiMCP::SeparatorText("Downed screen");
-			CheckboxSetting("Use a timer", "bTimerEnabled", "When the time runs out you respawn on your own. Off: the screen waits for your choice.");
+			CheckboxSetting("Use a timer", "bTimerEnabled", "Respawn on your own when time runs out.");
 			if (Settings::GetBool("bTimerEnabled")) {
-				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s", "How long the downed screen waits before respawning you.");
+				SliderSetting("Seconds until respawn", "fTimerSeconds", 5.0f, 600.0f, "%.0f s", "Time before the automatic respawn.");
 			}
 			static const char* const kMusic[] = { "None", "Death sting (MUSSpecialDeath)", "Dread (MUSDread)" };
 			ComboSetting("Music when you fall", "iDownedMusic", kMusic, 3,
-				"Vanilla music played while you are down. The death sting is short; Dread keeps playing until you get up.");
+				"Vanilla music while down. Dread loops until you get up.");
 
 			ImGuiMCP::SeparatorText("Keys");
 			CheckboxSetting("Use keys on the downed screen", "bHotkeysEnabled",
-				"Extra shortcuts for the options. The mouse, arrows/W-S with Enter/E and the gamepad always work.");
+				"Shortcut keys. Mouse, arrows and gamepad always work.");
 			if (Settings::GetBool("bHotkeysEnabled")) {
-				constexpr auto kKeyTip = "Click, then press the key you want. Esc cancels.";
+				constexpr auto kKeyTip = "Click, then press a key. Esc cancels.";
 				KeySetting("Use Forgotten Death", "iKeyForgottenDeath", kKeyTip);
 				KeySetting("Respawn", "iKeyRespawn", kKeyTip);
 				KeySetting("Respawn here and pay the price", "iKeyPayThePrice", kKeyTip);
 			}
 			KeySetting("Hold to look around", "iKeyLook",
-				"Hold while downed to free the camera and watch the fight. Release to get the screen back. Needs Prisma UI.");
-			SliderSetting("Look sensitivity", "fLookSensitivity", 0.2f, 3.0f, "%.1fx", "How fast the mouse turns the camera while the look key is held.");
-			CheckboxSetting("Invert vertical look", "bLookInvertY", "Flip up and down while looking around.");
+				"Hold while down to free the camera. Needs Prisma UI.");
+			SliderSetting("Look sensitivity", "fLookSensitivity", 0.2f, 3.0f, "%.1fx", "Camera speed while looking around.");
+			CheckboxSetting("Invert vertical look", "bLookInvertY", "Flip up and down.");
 			CheckboxSetting("Clear lingering sounds when you get up", "bClearSoundsOnGetUp",
-				"Stops every sound still playing at the moment you get up, such as a heartbeat that keeps looping. Ambient sounds and music come back on their own.");
+				"Stops stuck sounds (like a looping heartbeat) when you get up.");
 
 			SaveButton();
 		}
@@ -181,9 +181,9 @@ namespace Raven::ConfigMenu
 			if (Toll::Available() && Toll::Debt() > 0) {
 				ImGuiMCP::BulletText("The Raven's Price: until you pay the %d gold you owe", Toll::Debt());
 			}
-			ImGuiMCP::TextDisabled("Game hours. Raven's wounds follow the Toll and have no timer.");
+			ImGuiMCP::TextDisabled("Game hours.");
 			SliderSetting("Remind me every", "fEffectNotifyEvery", 0.0f, 24.0f, "%.0f h",
-				"A notification every this many game hours while Shaken or Vengeance lasts, with the time left. 0 turns the reminders off; the message when one wears off follows Notifications > Timed effects.");
+				"Game hours between time-left reminders. 0: off.");
 		}
 
 		void __stdcall RenderDeath()
@@ -192,52 +192,52 @@ namespace Raven::ConfigMenu
 			EffectTimers();
 
 			ImGuiMCP::SeparatorText("Fall");
-			ImGuiMCP::TextWrapped("Every time you go down and get back up, whatever got you up (Forgotten Death, followers or a respawn).");
+			ImGuiMCP::TextWrapped("Every time you go down.");
 			CheckboxSetting("Shaken", "bShaken",
-				"Every time you get back up: 25 less Stamina and 20% slower Stamina regeneration for a while. A new fall starts the time again; it never stacks.");
+				"After getting up: -25 Stamina, -20% Stamina regen. Doesn't stack.");
 			if (Settings::GetBool("bShaken")) {
-				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
+				SliderSetting("Shaken lasts", "fShakenHours", 1.0f, 72.0f, "%.0f h", "Game hours.");
 			}
 			SliderSetting("Who brought you down: last hit within", "fBlameSeconds", 1.0f, 15.0f, "%.0f s",
-				"The enemy who hit you this many real seconds before you fell is the one to blame (Vengeance). No hit in that time, such as a fall from a cliff, drowning or a trap, means no one is blamed.");
+				"Real seconds. No hit in this time (falls, traps): no one to blame.");
 
 			ImGuiMCP::SeparatorText("Death");
-			ImGuiMCP::TextWrapped("When you respawn or pay the price, Death took you.");
+			ImGuiMCP::TextWrapped("When you respawn or pay the price.");
 			CheckboxSetting("Vengeance", "bVengeance",
-				"Kill the enemy who killed you: 25 more Health and Stamina for a while, and gold for its level. A Misc marker points at them until you do. A new death moves it to the new culprit; an accident (a fall, a trap) leaves no one to avenge.");
+				"Kill your killer: +25 Health and Stamina, plus gold. A marker shows them.");
 			if (Settings::GetBool("bVengeance")) {
 				static const char* const kAfter[] = { "Only after you die (respawn or pay the price)", "After every fall" };
 				ComboSetting("Vengeance after", "iVengeanceAfter", kAfter, 2,
-					"Only after you die: getting up with a Forgotten Death or a follower does not count, so you cannot fall, get up and cash in on the same enemy.");
-				SliderSetting("Vengeance lasts", "fVengeanceHours", 1.0f, 72.0f, "%.0f h", "In game hours.");
+					"Only after you die: stops farming the same enemy.");
+				SliderSetting("Vengeance lasts", "fVengeanceHours", 1.0f, 72.0f, "%.0f h", "Game hours.");
 				SliderSetting("Vengeance gold per enemy level", "fVengeanceGoldPerLevel", 0.0f, 100.0f, "%.0f",
-					"Gold you get for the kill: the enemy's level times this.");
+					"Enemy level x this.");
 			}
 
 			CheckboxSetting("Leave your belongings where you fell", "bBackpack",
-				"On a respawn, a satchel stays where you fell with the kinds of items picked below that you are not wearing (never quest items) and part of your gold. A Misc marker shows it until you take something from it. Dying again before you empty it loses the old one. Getting up where you fell leaves nothing.");
+				"On respawn, a satchel with the items below and some gold stays where you fell. Dying again loses it.");
 			if (Settings::GetBool("bBackpack")) {
-				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of the gold you carry that goes into the satchel.");
-				Label("What goes into the satchel", "Items you wear or hold always stay with you, and so do quest items.");
-				CheckboxSetting("Weapons", "bBackpackWeapons", "Weapons you are not holding.");
+				SliderSetting("Gold left in it", "fBackpackGoldPercent", 0.0f, 100.0f, "%.0f%%", "Share of your gold.");
+				Label("What goes into the satchel", "Worn items and quest items always stay.");
+				CheckboxSetting("Weapons", "bBackpackWeapons", "Not held.");
 				ImGuiMCP::SameLine();
 				CheckboxSetting("Armor and clothes", "bBackpackArmor",
-					Patches::Has("myprecious") ? "Armor, clothes and jewelry you are not wearing. Rings always stay with you (My Precious patch)."
-											   : "Armor, clothes and jewelry you are not wearing.");
+					Patches::Has("myprecious") ? "Not worn. Rings stay (My Precious patch)."
+											   : "Not worn, jewelry included.");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Arrows and bolts", "bBackpackAmmo", "Ammunition you do not have equipped.");
-				CheckboxSetting("Potions and food", "bBackpackPotions", "Potions, poisons, food and drinks. Forgotten Deaths and Raven Retreats too.");
+				CheckboxSetting("Arrows and bolts", "bBackpackAmmo", "Not equipped.");
+				CheckboxSetting("Potions and food", "bBackpackPotions", "Potions, poisons, food, drinks.");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Ingredients", "bBackpackIngredients", "Alchemy ingredients.");
+				CheckboxSetting("Ingredients", "bBackpackIngredients", "");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Books and scrolls", "bBackpackBooks", "Books, notes, spell tomes and scrolls.");
-				CheckboxSetting("Soul gems", "bBackpackSoulGems", "Empty and filled soul gems.");
+				CheckboxSetting("Books and scrolls", "bBackpackBooks", "Books, notes, tomes, scrolls.");
+				CheckboxSetting("Soul gems", "bBackpackSoulGems", "");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Keys", "bBackpackKeys", "Keys that are not quest items.");
+				CheckboxSetting("Keys", "bBackpackKeys", "");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Everything else", "bBackpackMisc", "Loot, ore, gems, pelts, tools, torches and anything not listed above.");
-				CheckboxSetting("Keep favorites", "bBackpackKeepFavorites", "Items marked as favorites stay with you, whatever their kind.");
-				CheckboxSetting("Make the satchel glow", "bBackpackGlow", "A faint glow on the satchel so it is easier to spot. It goes once you take something from it.");
+				CheckboxSetting("Everything else", "bBackpackMisc", "Anything not listed above.");
+				CheckboxSetting("Keep favorites", "bBackpackKeepFavorites", "Favorites stay with you.");
+				CheckboxSetting("Make the satchel glow", "bBackpackGlow", "Easier to spot. Ends when you loot it.");
 			}
 			SaveButton();
 		}
@@ -245,23 +245,23 @@ namespace Raven::ConfigMenu
 		void __stdcall RenderNotifications()
 		{
 			ImGuiMCP::SeparatorText("Notifications");
-			CheckboxSetting("Show notifications", "bNotifications", "Short messages when you respawn, get back up and similar events.");
+			CheckboxSetting("Show notifications", "bNotifications", "Short messages on screen.");
 			if (!Settings::GetBool("bNotifications")) {
 				SaveButton();
 				return;
 			}
-			SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "How long each notification stays on screen.");
-			ImGuiMCP::TextWrapped("Messages wait while the sleep, level up or stats menu is open, and show once it closes.");
+			SliderSetting("Notification time", "fNotificationSeconds", 2.0f, 15.0f, "%.0f s", "");
+			ImGuiMCP::TextWrapped("Wait while sleep, level up or stats menus are open.");
 
 			ImGuiMCP::SeparatorText("What to show");
-			CheckboxSetting("Getting up and respawning", "bNotifyGetUp", "Who or what got you up, the Toll after it, and where the Raven carried you.");
-			CheckboxSetting("Raven's Toll easing", "bNotifyToll", "The Toll going down while you sleep, as time passes or with a Forgotten Death.");
+			CheckboxSetting("Getting up and respawning", "bNotifyGetUp", "Who got you up, Toll and destination.");
+			CheckboxSetting("Raven's Toll easing", "bNotifyToll", "When the Toll goes down.");
 			static const char* const kSaved[] = { "Never", "Only the place you respawn at", "Every place" };
 			ComboSetting("Respawn point saved", "iNotifySaved", kSaved, 3,
-				"\"Only the place you respawn at\" follows Respawn > Respawn at: with Last location chosen, each new location is announced and new beds or inns are not; with Last bed, the bed is announced when you wake up.");
-			CheckboxSetting("Debt", "bNotifyDebt", "What you owe after paying the price, payments and the debt being cleared.");
-			CheckboxSetting("Vengeance", "bNotifyVengeance", "Killing the enemy who brought you down.");
-			CheckboxSetting("Timed effects", "bNotifyEffects", "Shaken and Vengeance wearing off, and the reminders set in Death > Timed effects.");
+				"\"Only the place you respawn at\" follows Respawn > Respawn at.");
+			CheckboxSetting("Debt", "bNotifyDebt", "New debt, payments, debt cleared.");
+			CheckboxSetting("Vengeance", "bNotifyVengeance", "Avenging yourself.");
+			CheckboxSetting("Timed effects", "bNotifyEffects", "Effects ending, and reminders.");
 			if (ImGuiMCP::Button("Test notification")) {
 				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
@@ -284,45 +284,45 @@ namespace Raven::ConfigMenu
 		{
 			ImGuiMCP::SeparatorText("Raven's Toll");
 			CheckboxSetting("No limit", "bTollNoLimit",
-				"Followers and Forgotten Deaths can always get you up. The Toll still counts, but reaching the limit changes nothing. Off by default.");
+				"The limit never blocks getting up.");
 			IntSliderSetting("Get-ups before a respawn", "iTollLimit", 1, 10,
-				"Each get-up with help (followers or a Forgotten Death) adds 1 to Raven's Toll. At the limit only respawning is left. Respawning resets it.");
+				"Each helped get-up adds 1. At the limit you must respawn.");
 			Toll::SyncLimit();
 			if (Toll::Available()) {
 				const int  toll = Toll::Current();
 				const int  limit = Toll::Limit();
 				const auto overlay = std::format("{} / {}", toll, limit);
-				Label("Current Toll", "Get-ups with help since your last respawn. Needs Widget AIO can show it on the HUD.");
+				Label("Current Toll", "Helped get-ups since your last respawn.");
 				ImGuiMCP::ProgressBar(std::clamp(static_cast<float>(toll) / static_cast<float>(limit), 0.0f, 1.0f),
 					ImGuiMCP::ImVec2{ -1.0f, 0.0f }, overlay.c_str());
-				Tip("Get-ups with help since your last respawn. Needs Widget AIO can show it on the HUD.");
+				Tip("Helped get-ups since your last respawn.");
 				if (toll >= limit && !Settings::GetBool("bTollNoLimit")) {
-					ImGuiMCP::TextDisabled("At the limit: nothing can get you up until you respawn or the Toll eases.");
+					ImGuiMCP::TextDisabled("At the limit: respawn or wait for the Toll to ease.");
 				}
 			} else {
-				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the Toll cannot be shown.");
+				ImGuiMCP::TextDisabled("Raven.esp not loaded.");
 			}
 
 			ImGuiMCP::SeparatorText("Wounds");
 			static const char* const kWounds[] = { "Off", "On (Blade and Blunt's injuries take over)", "On, also with Blade and Blunt" };
 			ComboSetting("Raven's wounds", "iTollWounds", kWounds, 3,
-				"Each point of Raven's Toll weighs on you like an injury: minor, then major, then critical at the limit (lower maximum Health). It heals as the Toll eases: rest, an offering to a temple priest, or a Forgotten Death drunk while standing (one step down). With Blade and Blunt active, Raven turns its wounds off so Blade and Blunt's own injuries keep working, unless you pick the last option.");
+				"The Toll lowers your max Health in 3 steps. Heals as the Toll eases.");
 			if (Settings::GetInt("iTollWounds") != 0) {
 				if (Settings::GetInt("iTollWounds") == 1 && Patches::PluginLoaded("BladeAndBlunt.esp")) {
-					ImGuiMCP::TextDisabled("Blade and Blunt is active: its injuries are used and Raven's wounds are off.");
+					ImGuiMCP::TextDisabled("Blade and Blunt active: Raven's wounds are off.");
 				}
-				SliderSetting("Minor wound", "fWoundMinor", 0.0f, 50.0f, "%.0f%% Health", "Maximum Health lost at the first third of the limit.");
-				SliderSetting("Major wound", "fWoundMajor", 0.0f, 75.0f, "%.0f%% Health", "Maximum Health lost from the second third.");
-				SliderSetting("Critical wound", "fWoundCritical", 0.0f, 90.0f, "%.0f%% Health", "Maximum Health lost at the limit.");
+				SliderSetting("Minor wound", "fWoundMinor", 0.0f, 50.0f, "%.0f%% Health", "Max Health lost, first third of the limit.");
+				SliderSetting("Major wound", "fWoundMajor", 0.0f, 75.0f, "%.0f%% Health", "Max Health lost, second third.");
+				SliderSetting("Critical wound", "fWoundCritical", 0.0f, 90.0f, "%.0f%% Health", "Max Health lost at the limit.");
 			}
 
 			ImGuiMCP::SeparatorText("Easing the Toll");
 			static const char* const kDecay[] = { "Never", "While sleeping", "As time passes" };
 			ComboSetting("The Toll eases", "iTollDecayMode", kDecay, 3,
-				"How the Toll goes down by itself, 1 at a time. Drinking a Forgotten Death while standing also eases it by 1.");
+				"How the Toll drops by itself, 1 at a time.");
 			if (Settings::GetInt("iTollDecayMode") != 0) {
 				SliderSetting("Hours for each point", "fTollDecayHours", 1.0f, 48.0f, "%.0f h",
-					"In-game hours (of sleep, or of time passing) that ease the Toll by 1.");
+					"Game hours per point.");
 			}
 
 			SaveButton();
@@ -332,10 +332,10 @@ namespace Raven::ConfigMenu
 		{
 			ImGuiMCP::SeparatorText("Respawn here and pay the price");
 			CheckboxSetting("Offer it on the downed screen", "bPayThePrice",
-				"Shown when a Forgotten Death cannot get you up (none left, Toll at its limit or a debt). You get up where you fell, the gold becomes debt and your maximum Health drops until the whole debt is paid. It still adds 1 to the Toll, even at the limit.");
-			SliderSetting("Gold per player level", "fPriceGoldPerLevel", 10.0f, 200.0f, "%.0f", "The price: your level times this. It adds up with any debt you already have.");
+				"When nothing else gets you up: get up here, owe gold and lose max Health until paid.");
+			SliderSetting("Gold per player level", "fPriceGoldPerLevel", 10.0f, 200.0f, "%.0f", "Your level x this. Adds to your debt.");
 			SliderSetting("Health lost while in debt", "fPriceHealthPercent", 5.0f, 50.0f, "%.0f%%",
-				"Share of your base Health. It applies once and never stacks; sleep and time do not remove it.");
+				"Of base Health. Doesn't stack.");
 
 			ImGuiMCP::SeparatorText("Your debt");
 			if (Toll::Available()) {
@@ -346,18 +346,18 @@ namespace Raven::ConfigMenu
 						g_debugRequest = 3;
 						Log::Info("Pay debt requested from the menu (runs within 2 s after closing the menu)");
 					}
-					Tip("Pays as much as the gold you carry allows, right after you close this menu. A temple priest takes only the whole debt.");
+					Tip("Pays what you can when the menu closes.");
 				} else {
 					ImGuiMCP::TextDisabled("You owe nothing.");
 				}
 			} else {
-				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the debt cannot be shown.");
+				ImGuiMCP::TextDisabled("Raven.esp not loaded.");
 			}
 
 			ImGuiMCP::SeparatorText("Temple priests");
-			ImGuiMCP::TextWrapped("Priests in temples take your debt (\"I want to pay the Raven's price\") and, for an offering, ease Raven's Toll to 0 (\"Can you ease the Raven's Toll?\").");
+			ImGuiMCP::TextWrapped("Temple priests take your debt and, for an offering, clear the Toll.");
 			SliderSetting("Offering per Toll point and level", "fTollPriestGoldPerLevel", 0.0f, 100.0f, "%.0f",
-				"The offering: Toll x your level x this.");
+				"Toll x your level x this.");
 			if (Toll::Available() && Toll::Current() > 0) {
 				ImGuiMCP::Text("Easing your Toll now costs %d gold.", Toll::PriestPrice());
 			}
@@ -367,13 +367,13 @@ namespace Raven::ConfigMenu
 		void __stdcall RenderForgottenDeath()
 		{
 			ImGuiMCP::SeparatorText("Forgotten Death");
-			ImGuiMCP::TextWrapped("While you are down, a Forgotten Death gets you back up (adds 1 to the Toll). Drunk while standing, it eases the Toll by 1 and does nothing else.");
+			ImGuiMCP::TextWrapped("Down: gets you up (+1 Toll). Standing: eases the Toll by 1.");
 			ImGuiMCP::Text("You carry: %d", ForgottenDeath::Carried());
 
 			ImGuiMCP::SeparatorText("Recipe");
 			const auto recipe = ForgottenDeath::Recipe();
 			if (recipe.empty()) {
-				ImGuiMCP::TextDisabled("Raven.esp is not loaded, so the recipe cannot be shown.");
+				ImGuiMCP::TextDisabled("Raven.esp not loaded.");
 			}
 			for (const auto& item : recipe) {
 				const auto line = std::format("{} x {}  (you have {})", item.needed, item.name, item.carried);
@@ -385,7 +385,7 @@ namespace Raven::ConfigMenu
 			}
 			const auto& stations = ForgottenDeath::Stations();
 			if (stations.empty()) {
-				ImGuiMCP::TextDisabled("No crafting station was found for the recipe.");
+				ImGuiMCP::TextDisabled("No crafting station found.");
 			}
 			for (const auto& station : stations) {
 				ImGuiMCP::BulletText("Craft it at: %s", station.c_str());
@@ -393,11 +393,11 @@ namespace Raven::ConfigMenu
 
 			ImGuiMCP::SeparatorText("Where it turns up");
 			IntSliderSetting("Draugr and warlock corpses (%)", "iLootCorpseChance", 0, 100,
-				"Chance that a dead draugr, necromancer or conjurer carries one. 0 turns it off.");
+				"Draugr, necromancers, conjurers. 0: off.");
 			IntSliderSetting("Draugr boss chests (%)", "iLootBossChestChance", 0, 100,
-				"Chance of one in the chest at the end of a draugr crypt. 0 turns it off.");
+				"Final chest of draugr crypts. 0: off.");
 			IntSliderSetting("Shady merchants (%)", "iLootVendorChance", 0, 100,
-				"Chance of one in stock each time these merchants restock: Babette, Grave Concoctions, The Hag's Cure, Falion, the orc wise women, Atub and the Khajiit caravans. 0 turns it off.");
+				"Babette, Falion, Khajiit caravans and similar. 0: off.");
 			Loot::ApplyChances();
 			SaveButton();
 		}
@@ -406,26 +406,26 @@ namespace Raven::ConfigMenu
 		{
 			ImGuiMCP::SeparatorText("Companions win the fight");
 			CheckboxSetting("Get up when your companions win", "bFollowersWin",
-				"If a follower is still standing and no enemy nearby is fighting, you get back up. Adds 1 to Raven's Toll.");
+				"Fight over with a follower standing: you get up (+1 Toll).");
 			if (Settings::GetBool("bFollowersWin")) {
 				SliderSetting("Fight area", "fFightOverRadius", 1000.0f, 8000.0f, "%.0f units",
-					"Enemies farther than this do not count. About 70 units per meter.");
+					"Farther enemies don't count. ~70 units = 1 m.");
 			}
 
 			ImGuiMCP::SeparatorText("Followers run to you");
 			CheckboxSetting("Followers run to get you up", "bFollowerRescue",
-				"When you fall, the nearest followers drop what they are doing and run to you. The first to arrive gets you up. Adds 1 to Raven's Toll.");
+				"Nearest followers run to you; the first one gets you up (+1 Toll).");
 			CheckboxSetting("Followers say a line when they get you up", "bFollowerLines",
-				"A short line from the follower who reached you. No voice: Fuz Ro D-oh shows it as a subtitle.");
+				"Subtitle only (Fuz Ro D-oh).");
 			if (Settings::GetBool("bFollowerRescue")) {
-				IntSliderSetting("How many followers come", "iRescueMax", 1, 3, "The nearest ones are sent.");
+				IntSliderSetting("How many followers come", "iRescueMax", 1, 3, "");
 				SliderSetting("Farthest follower that comes", "fRescueDistance", 1000.0f, 12000.0f, "%.0f units",
-					"Followers farther than this stay where they are. About 70 units per meter.");
+					"Farther followers stay. ~70 units = 1 m.");
 			}
 
 			ImGuiMCP::SeparatorText("Getting up");
 			SliderSetting("Health when helped up", "fReviveHealth", 10.0f, 100.0f, "%.0f%%",
-				"Share of your health you get back when followers get you up.");
+				"When followers get you up.");
 			SaveButton();
 		}
 
@@ -436,7 +436,7 @@ namespace Raven::ConfigMenu
 				CheckboxSetting(a_label, a_key, a_tip);
 			} else {
 				const auto name = Patches::Name(a_patch);
-				ImGuiMCP::TextDisabled("%s: needs %.*s and the Raven patch for it (FOMOD, Compatibility page).", a_label,
+				ImGuiMCP::TextDisabled("%s: needs %.*s and its Raven patch.", a_label,
 					static_cast<int>(name.size()), name.data());
 			}
 		}
@@ -446,7 +446,7 @@ namespace Raven::ConfigMenu
 		{
 			if (ImGuiMCP::Button(a_label)) {
 				g_debugRequest = a_request;
-				g_cheatStatus = std::string(a_label) + ": done within 2 s after you close the menu.";
+				g_cheatStatus = std::string(a_label) + ": runs when the menu closes.";
 				Log::Info(std::string("Cheat requested from the menu: ") + a_label);
 			}
 			Tip(a_tip);
@@ -454,7 +454,7 @@ namespace Raven::ConfigMenu
 
 		void __stdcall RenderCheats()
 		{
-			ImGuiMCP::TextWrapped("For testing the mod, or for when you just want it. Each button runs right after you close this menu.");
+			ImGuiMCP::TextWrapped("Buttons run when the menu closes.");
 
 			ImGuiMCP::SeparatorText("Your satchel");
 			if (Backpack::HasCurrent()) {
@@ -467,27 +467,27 @@ namespace Raven::ConfigMenu
 					ImGuiMCP::BulletText("%s x %d", item.name.c_str(), item.count);
 				}
 				ImGuiMCP::EndChild();
-				CheatButton("Get it all back", 10, "Moves everything from the satchel to you and ends its quest.");
+				CheatButton("Get it all back", 10, "");
 			} else {
-				ImGuiMCP::TextDisabled("No satchel is waiting where you fell.");
+				ImGuiMCP::TextDisabled("No satchel waiting.");
 			}
 
 			ImGuiMCP::SeparatorText("Raven's Toll and debt");
 			if (Toll::Available()) {
 				ImGuiMCP::Text("Toll: %d / %d    Debt: %d gold", Toll::Current(), Toll::Limit(), Toll::Debt());
 			}
-			CheatButton("Clear the Toll", 11, "Sets Raven's Toll to 0, for free.");
+			CheatButton("Clear the Toll", 11, "");
 			ImGuiMCP::SameLine();
-			CheatButton("Forgive the debt", 12, "Sets the debt to 0 and lifts the Health penalty.");
+			CheatButton("Forgive the debt", 12, "");
 
 			ImGuiMCP::SeparatorText("Effects and items");
-			CheatButton("Remove Shaken", 13, "Takes Shaken away now.");
+			CheatButton("Remove Shaken", 13, "");
 			ImGuiMCP::SameLine();
-			CheatButton("Gain Vengeance", 14, "Gives you Vengeance for the usual time (fVengeanceHours), with no gold.");
+			CheatButton("Gain Vengeance", 14, "No gold.");
 			ImGuiMCP::SameLine();
-			CheatButton("Give a Forgotten Death", 15, "Adds one Forgotten Death to your inventory.");
+			CheatButton("Give a Forgotten Death", 15, "");
 			ImGuiMCP::SameLine();
-			CheatButton("Give a Raven Retreat", 16, "Adds one Raven Retreat to your inventory.");
+			CheatButton("Give a Raven Retreat", 16, "");
 
 			if (!g_cheatStatus.empty()) {
 				ImGuiMCP::TextDisabled("%s", g_cheatStatus.c_str());
@@ -499,20 +499,20 @@ namespace Raven::ConfigMenu
 			static const char* const kItems[] = { "Last bed", "Last location", "Last inn", "Where you fell", "Checkpoint" };
 			ImGuiMCP::SeparatorText("Destination");
 			CheckboxSetting("Allow respawning where you fell", "bAllowRespawnWhereFell",
-				"Lets \"Where you fell\" be picked below. Off: it is only used when no other place is known.");
+				"Off: used only as a last resort.");
 			ComboSetting("Respawn at", "iRespawnDestination", kItems, 5,
-				"Where Respawn takes you. Last location is where you stood before entering the place you are in now, such as the door of a dungeon. If the chosen place is not known yet: checkpoint, then last bed, last inn and last location.");
+				"Last location: where you entered the current place (e.g. a dungeon door). Unknown place: checkpoint, bed, inn, location.");
 
 			ImGuiMCP::SeparatorText("Checkpoint");
-			ImGuiMCP::TextWrapped("Use a Raven Retreat (a hagraven feather, made at a cooking pot) or press the key below to mark where you stand as your checkpoint. Not while in combat or down.");
-			KeySetting("Set a checkpoint", "iKeyCheckpoint", "Click, then press the key you want. Esc cancels. The key uses up a Raven Retreat unless checkpoints are free.");
-			CheckboxSetting("Free checkpoints", "bCheckpointFree", "The key sets a checkpoint without using up a Raven Retreat.");
+			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");
+			KeySetting("Set a checkpoint", "iKeyCheckpoint", "Uses a Raven Retreat unless checkpoints are free.");
+			CheckboxSetting("Free checkpoints", "bCheckpointFree", "The key needs no Raven Retreat.");
 			PatchSetting("campfire", "Sitting at a campfire sets a checkpoint", "bCampfireCheckpoint",
-				"Sit down at a campfire (Campfire's \"Sit\" option) to make it your checkpoint, for free, like resting at a bonfire.");
+				"Free, like a bonfire.");
 
 			ImGuiMCP::SeparatorText("On respawn");
-			PatchSetting("smi", "Reset hunger, cold and fatigue", "bRestoreNeeds", "Fills your needs back up when you respawn.");
-			PatchSetting("bnb", "Remove Blade and Blunt injuries", "bClearInjuries", "Takes away Blade and Blunt's injuries when you respawn.");
+			PatchSetting("smi", "Reset hunger, cold and fatigue", "bRestoreNeeds", "");
+			PatchSetting("bnb", "Remove Blade and Blunt injuries", "bClearInjuries", "");
 
 			ImGuiMCP::SeparatorText("Saved places");
 			{
@@ -532,25 +532,25 @@ namespace Raven::ConfigMenu
 		{
 			static const char* const kLevels[] = { "Debug", "Info", "Warning", "Error" };
 			ImGuiMCP::SeparatorText("Logs");
-			CheckboxSetting("Write debug logs", "bDebugLog", "File: Documents/My Games/Skyrim Special Edition/SKSE/Raven.log. Errors are always written.");
-			ComboSetting("Minimum level", "iLogLevel", kLevels, 4, "Lines below this level are left out of the log.");
+			CheckboxSetting("Write debug logs", "bDebugLog", "Raven.log in My Games/Skyrim Special Edition/SKSE. Errors always logged.");
+			ComboSetting("Minimum level", "iLogLevel", kLevels, 4, "");
 
 			ImGuiMCP::SeparatorText("Tools");
 			if (ImGuiMCP::Button("Simulate a fall")) {
 				g_debugRequest = 1;
 				Log::Info("Debug: fall requested from the menu (runs within 2 s after closing the menu)");
 			}
-			Tip("Drops you to the downed state about 2 s after you close this menu.");
+			Tip("Runs when the menu closes.");
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Clear saved places")) {
 				g_debugRequest = 2;
 			}
-			Tip("Forgets the last bed, last location, last inn, where you fell and the checkpoint.");
+			Tip("Forgets all respawn places.");
 			ImGuiMCP::SameLine();
 			if (ImGuiMCP::Button("Test notification")) {
 				Notify::Send("The Raven watches", "This is how Raven's notifications look.");
 			}
-			Tip("Shows a sample notification.");
+			Tip("");
 			ImGuiMCP::Text("Downed menu open: %s", DownedMenu::IsVisible() ? "yes" : "no");
 
 			ImGuiMCP::SeparatorText("Recent log lines");
