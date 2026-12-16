@@ -58,6 +58,11 @@ ObjectReference kRecentSpot = None
 Bool bWasInterior = False
 Bool bRecentSpotSet = False
 Bool bRespawning = False
+Location kConfirmedLoc = None
+Bool bConfirmedSet = False
+Location kPendingLoc = None
+Float fPendingSince = 0.0
+Bool bPending = False
 Actor kLastAttacker = None
 Float fLastHitAt = 0.0
 Actor kFoe = None
@@ -132,6 +137,10 @@ Function Setup()
 		kRecentSpot = player.PlaceAtMe(XMarker, 1, True, False)
 	EndIf
 	bWasInterior = player.IsInInterior()
+	If !bConfirmedSet
+		kConfirmedLoc = player.GetCurrentLocation()
+		bConfirmedSet = True
+	EndIf
 	RegisterForModEvent("Raven_Checkpoint", "OnCheckpointKey")
 	TrackEffects()
 	RavenNative.SetBackpack(kBackpack)
@@ -292,45 +301,73 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 	Return True
 EndFunction
 
-Function SaveLastLocation(String asWhy)
-{Last location is where the player stood before entering the place they are in now: the last safe spot outside (kRecentSpot), copied when the location changes or when going indoors. Arriving outside far from that spot (fast travel, a carriage) saves the arrival point instead. A respawn's own move saves nothing.}
+Bool Function SaveLastLocation(String asWhy)
+{Last location is where the player stood before entering the place they are in now: the last safe spot outside in the previous location (kRecentSpot), copied when a new location is confirmed or when going indoors. Arriving outside far from that spot (fast travel, a carriage) saves the arrival point instead. A respawn's own move saves nothing. Returns whether it saved.}
 	Actor player = Game.GetPlayer()
 	If !kRecentSpot || bRespawning || bDowned
-		Return
+		Return False
 	EndIf
 	ObjectReference source = kRecentSpot
 	If !player.IsInInterior() && (!bRecentSpotSet || kRecentSpot.GetWorldSpace() != player.GetWorldSpace() || kRecentSpot.GetDistance(player) > 4096.0)
 		If player.IsInCombat()
-			Return
+			Return False
 		EndIf
 		source = player
 		asWhy += ", arrived from far away"
 	ElseIf !bRecentSpotSet
-		Return
-	EndIf
-	String before = ""
-	If HasMarker[1]
-		before = LabelFor(1)
+		Return False
 	EndIf
 	Markers[1].MoveTo(source)
 	HasMarker[1] = True
 	UpdateLabel(1)
 	RavenNative.Log("Saved last location (" + asWhy + "): " + LabelFor(1), 1)
-	If LabelFor(1) != before
-		NotifySaved(1)
-	EndIf
+	Return True
 EndFunction
 
 Event OnLocationChange(Location akOldLoc, Location akNewLoc)
-	SaveLastLocation("new location")
-	If akNewLoc && LocTypeInn && akNewLoc.HasKeyword(LocTypeInn)
-		Markers[2].MoveTo(Game.GetPlayer())
+{A new location only counts after the player stays in it for 5 seconds (CheckPendingLocation), so walking along a border does not save or notify over and over.}
+	If bConfirmedSet && akNewLoc == kConfirmedLoc
+		bPending = False
+		Return
+	EndIf
+	kPendingLoc = akNewLoc
+	fPendingSince = Utility.GetCurrentRealTime()
+	bPending = True
+EndEvent
+
+Function CheckPendingLocation(Actor akPlayer)
+{Confirms the pending location once the player has stayed in it for 5 seconds. Back in the confirmed location cancels it; a third location restarts the wait.}
+	If !bPending || bDowned || bRespawning
+		Return
+	EndIf
+	Location current = akPlayer.GetCurrentLocation()
+	If bConfirmedSet && current == kConfirmedLoc
+		bPending = False
+		Return
+	EndIf
+	If current != kPendingLoc
+		kPendingLoc = current
+		fPendingSince = Utility.GetCurrentRealTime()
+		Return
+	EndIf
+	If Utility.GetCurrentRealTime() - fPendingSince < 5.0
+		Return
+	EndIf
+	bPending = False
+	Bool saved = SaveLastLocation("new location")
+	kConfirmedLoc = current
+	bConfirmedSet = True
+	If saved
+		RavenNative.Notify("Current location: " + PlaceOf(akPlayer), "Checkpoint location: " + PlaceOf(Markers[1]), "saved1")
+	EndIf
+	If current && LocTypeInn && current.HasKeyword(LocTypeInn)
+		Markers[2].MoveTo(akPlayer)
 		HasMarker[2] = True
 		UpdateLabel(2)
 		RavenNative.Log("Saved last inn: " + LabelFor(2), 1)
 		NotifySaved(2)
 	EndIf
-EndEvent
+EndFunction
 
 Event OnUpdate()
 	Actor player = Game.GetPlayer()
@@ -365,7 +402,8 @@ Event OnUpdate()
 		SaveLastLocation("went indoors")
 	EndIf
 	bWasInterior = inside
-	If !inside && !bDowned && !player.IsInCombat() && !player.IsBleedingOut() && !player.IsDead() && !player.IsOnMount() && player.Is3DLoaded()
+	CheckPendingLocation(player)
+	If !inside && !bPending && (!bConfirmedSet || player.GetCurrentLocation() == kConfirmedLoc) && !bDowned && !player.IsInCombat() && !player.IsBleedingOut() && !player.IsDead() && !player.IsOnMount() && player.Is3DLoaded()
 		kRecentSpot.MoveTo(player)
 		bRecentSpotSet = True
 	EndIf
@@ -689,6 +727,9 @@ Function DoRespawn(Int aiDest)
 		player.MoveTo(Markers[aiDest])
 		bRecentSpotSet = False
 		bWasInterior = player.IsInInterior()
+		kConfirmedLoc = player.GetCurrentLocation()
+		bConfirmedSet = True
+		bPending = False
 	EndIf
 
 	If RavenNative.GetBool("bRestoreNeeds") && RavenNative.HasPatch("smi")
@@ -805,7 +846,7 @@ Function EaseTollOverTime(Float afHours, String asHow)
 EndFunction
 
 Function NotifySaved(Int aiIndex)
-{Shows that a respawn destination was saved. The last location is saved every few seconds, so it is announced only when its place differs from the one already saved.}
+{Shows that a respawn destination was saved. The last location has its own notice in CheckPendingLocation.}
 	RavenNative.Notify("Respawn point saved", LabelFor(aiIndex), "saved" + aiIndex)
 EndFunction
 
@@ -823,15 +864,19 @@ String Function LabelFor(Int aiIndex)
 	ElseIf aiIndex == 4
 		prefix = "Checkpoint"
 	EndIf
-	ObjectReference marker = Markers[aiIndex]
+	Return prefix + ": " + PlaceOf(Markers[aiIndex])
+EndFunction
+
+String Function PlaceOf(ObjectReference akRef)
+{The name of the location akRef is in, else its cell's name, else "the wilds".}
 	String place = ""
-	If marker
-		Location loc = marker.GetCurrentLocation()
+	If akRef
+		Location loc = akRef.GetCurrentLocation()
 		If loc
 			place = loc.GetName()
 		EndIf
 		If place == ""
-			Cell parentCell = marker.GetParentCell()
+			Cell parentCell = akRef.GetParentCell()
 			If parentCell
 				place = parentCell.GetName()
 			EndIf
@@ -840,7 +885,7 @@ String Function LabelFor(Int aiIndex)
 	If place == ""
 		place = "the wilds"
 	EndIf
-	Return prefix + ": " + place
+	Return place
 EndFunction
 
 Function UpdateLabel(Int aiIndex)

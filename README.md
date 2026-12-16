@@ -26,7 +26,8 @@ Framework).
 ## Respawn destinations
 - **Last bed**, **last inn**: where you last slept, and the last inn you walked into.
 - **Last location**: where you stood before entering the place you are in now, such as the door of a
-  dungeon or the edge of a town. Arriving somewhere by fast travel or carriage saves the arrival point.
+  dungeon or the edge of a town. A new place counts after 5 seconds in it. Fast travel or carriage saves
+  the arrival point.
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
