@@ -6,7 +6,6 @@
 #include "game/Backpack.h"
 #include "game/Crafting.h"
 #include "game/Effects.h"
-#include "game/ForgottenDeath.h"
 #include "game/Loot.h"
 #include "game/Patches.h"
 #include "game/Toll.h"
@@ -367,7 +366,7 @@ namespace Raven
 		}
 
 		/// @brief A Raven.esp recipe: each ingredient with how many you carry (grey when short), then where to craft it.
-		void RecipeLines(RE::FormID a_recipe, const std::vector<std::string>& a_stations)
+		void RecipeLines(RE::FormID a_recipe)
 		{
 			const auto recipe = Crafting::Recipe(a_recipe);
 			if (recipe.empty()) {
@@ -381,7 +380,7 @@ namespace Raven
 					ImGuiMCP::TextDisabled("%s", line.c_str());
 				}
 			}
-			for (const auto& station : a_stations) {
+			for (const auto& station : Crafting::Stations()) {
 				ImGuiMCP::BulletText("Craft it at: %s", station.c_str());
 			}
 		}
@@ -390,10 +389,10 @@ namespace Raven
 		{
 			ImGuiMCP::SeparatorText("Forgotten Death");
 			ImGuiMCP::TextWrapped("Down: gets you up (+1 Toll). Standing: eases the Toll by 1.");
-			ImGuiMCP::Text("You carry: %d", ForgottenDeath::Carried());
+			ImGuiMCP::Text("You carry: %d", Crafting::Carried(Crafting::kForgottenDeath));
 
 			ImGuiMCP::SeparatorText("Recipe");
-			RecipeLines(Crafting::kForgottenDeathRecipe, ForgottenDeath::Stations());
+			RecipeLines(Crafting::kForgottenDeathRecipe);
 
 			ImGuiMCP::SeparatorText("Where it turns up");
 			IntSliderSetting("Draugr and warlock corpses (%)", Key::iLootCorpseChance, 0, 100,
@@ -511,8 +510,7 @@ namespace Raven
 			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");
 			KeySetting("Set a checkpoint", Key::iKeyCheckpoint, "Uses a Raven Retreat unless checkpoints are free.");
 			ImGuiMCP::Text("Raven Retreats you carry: %d", Crafting::Carried(Crafting::kRavenRetreat));
-			static const std::vector<std::string> kRetreatStations{ "cooking pot" };
-			RecipeLines(Crafting::kRavenRetreatRecipe, kRetreatStations);
+			RecipeLines(Crafting::kRavenRetreatRecipe);
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Sitting at a campfire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Free, like a bonfire.");

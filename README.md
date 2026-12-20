@@ -29,7 +29,7 @@ Framework).
   dungeon or the edge of a town. A new place counts after 5 seconds in it. Fast travel or carriage saves
   the arrival point.
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
-  cooking pot) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
+  cooking pot, or Campfire crafting with its patch) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
 
 ## Pay the price, backpack, Shaken and Vengeance
@@ -76,7 +76,7 @@ Models: Raven vial (default), Classic (2K), Classic 4K True PBR (Community Shade
 Raven works alone. FOMOD patches:
 - **Blade and Blunt**: keeps its injuries working and clears them on respawn.
 - **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
-- **Campfire**: Forgotten Death recipe in its crafting; sitting at a campfire sets your checkpoint.
+- **Campfire**: Forgotten Death and Raven Retreat recipes in its crafting; sitting at a campfire sets your checkpoint.
 - **My Precious...es**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **Dynamic Bottle Liquids SE**: moving liquid in the classic bottles. Not needed for the vial or the vanilla flask.
 - **Ultimate Animated Potions NG**: the bottle in your hand while drinking.

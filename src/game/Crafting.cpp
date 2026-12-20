@@ -1,10 +1,22 @@
 #include "game/Crafting.h"
+#include "common/Log.h"
 
 namespace Raven
 {
 	namespace
 	{
 		constexpr auto kPlugin = "Raven.esp"sv;
+	}
+
+	void Crafting::FindStations()
+	{
+		s_stations = { "cooking pot" };
+		constexpr auto kCampfirePatch = "Raven - Campfire.esp"sv;
+		auto*          data = RE::TESDataHandler::GetSingleton();
+		if (data && (data->LookupLoadedLightModByName(kCampfirePatch) || data->LookupLoadedModByName(kCampfirePatch))) {
+			s_stations.emplace_back("Campfire Create Item menu");
+		}
+		Log::Info("Recipes at the " + s_stations.back());
 	}
 
 	int Crafting::Count(const RE::TESBoundObject* a_object)

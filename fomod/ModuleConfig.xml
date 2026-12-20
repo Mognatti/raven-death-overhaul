@@ -139,7 +139,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Campfire">
-							<description>Forgotten Death recipe in Campfire crafting; sitting at a campfire sets your checkpoint. Adds Raven - Campfire.esp.</description>
+							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting at a campfire sets your checkpoint. Adds Raven - Campfire.esp.</description>
 							<files>
 								<folder source="campfire" destination="" priority="1" />
 							</files>

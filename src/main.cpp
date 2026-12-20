@@ -2,7 +2,7 @@
 #include "common/Log.h"
 #include "common/Settings.h"
 #include "game/Checkpoint.h"
-#include "game/ForgottenDeath.h"
+#include "game/Crafting.h"
 #include "game/Loot.h"
 #include "game/Patches.h"
 #include "game/Toll.h"
@@ -18,7 +18,7 @@ namespace
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {
 			Raven::ConfigMenu::Register();
 			Raven::DownedMenu::Register();
-			Raven::ForgottenDeath::SetUpRecipes();
+			Raven::Crafting::FindStations();
 			Raven::Loot::Distribute();
 			Raven::Patches::Detect();
 			Raven::Fall::Register();

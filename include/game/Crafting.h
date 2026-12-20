@@ -19,6 +19,14 @@ namespace Raven
 		static constexpr RE::FormID kRavenRetreat = 0x831;        ///< ALCH
 		static constexpr RE::FormID kRavenRetreatRecipe = 0x832;  ///< COBJ at the cooking pot
 
+		/// @brief Lists the crafting stations for the menu. Both recipes are on CraftingCookpot in Raven.esp itself,
+		/// because Hearthcooking reads the cooking recipes at data load. The FOMOD's Campfire patch
+		/// (Raven - Campfire.esp) adds both to Campfire's "Create Item" menu.
+		static void FindStations();
+
+		/// @brief Station names the recipes are attached to.
+		static const std::vector<std::string>& Stations() { return s_stations; }
+
 		/// @brief How many of the Raven.esp item a_localID the player carries.
 		static int Carried(RE::FormID a_localID);
 
@@ -27,5 +35,7 @@ namespace Raven
 
 	private:
 		static int Count(const RE::TESBoundObject* a_object);
+
+		static inline std::vector<std::string> s_stations;
 	};
 }

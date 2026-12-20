@@ -506,7 +506,7 @@ class RavenPlugin(Writer):
         ])
 
     def recipe(self, form_id, editor_id, bench=FormIds.NO_BENCH, items=None, product=FormIds.FORGOTTEN_DEATH):
-        """A Forgotten Death recipe made at the station with keyword bench (the placeholder by default)."""
+        """A recipe for product (the Forgotten Death by default) made at the station with keyword bench (the placeholder by default)."""
         sub, u32 = self.sub, self.u32
         items = items or self.RECIPE_ITEMS
         subs = [sub('EDID', self.zstring(editor_id)), sub('COCT', u32(len(items)))]
@@ -721,7 +721,7 @@ class RavenPlugin(Writer):
 
 
 class CampfirePatch(Writer):
-    """Raven - Campfire.esp (ESL): the Forgotten Death recipe in Campfire's "Create Item" menu.
+    """Raven - Campfire.esp (ESL): the Forgotten Death and Raven Retreat recipes in Campfire's "Create Item" menu.
 
     Masters: Skyrim.esm (00), Raven.esp (01), Campfire.esm (02). _Camp_CraftingSurvival is Campfire.esm's own
     KYWD 0x019831 (read from github.com/chesko256/Campfire); the recipe needs no other Campfire record.
@@ -730,26 +730,26 @@ class CampfirePatch(Writer):
     RAVEN = 0x01000000
     CAMP_CRAFTING_SURVIVAL = 0x02019831
     RECIPE = 0x03000800
+    RETREAT_RECIPE = 0x03000801
 
     def build(self):
         """The whole patch."""
         sub, z, u32 = self.sub, self.zstring, self.u32
         header = self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 1, 0x801)),
+            sub('HEDR', struct.pack('<fII', 1.71, 2, 0x802)),
             sub('CNAM', z('Mognatti')),
-            sub('SNAM', z('Raven - A Death Overhaul: Forgotten Death recipe for Campfire')),
+            sub('SNAM', z('Raven - A Death Overhaul: Forgotten Death and Raven Retreat recipes for Campfire')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
             sub('MAST', z('Raven.esp')), sub('DATA', struct.pack('<Q', 0)),
             sub('MAST', z('Campfire.esm')), sub('DATA', struct.pack('<Q', 0)),
         ], flags=0x200)
-        items = RavenPlugin.RECIPE_ITEMS
-        recipe = self.record('COBJ', self.RECIPE, [
-            sub('EDID', z('RavenRecipeForgottenDeathCampfire')), sub('COCT', u32(len(items))),
-            *[sub('CNTO', struct.pack('<II', item, count)) for item, count in items],
-            sub('CNAM', u32(FormIds.FORGOTTEN_DEATH)), sub('BNAM', u32(self.CAMP_CRAFTING_SURVIVAL)),
-            sub('NAM1', struct.pack('<H', 1)),
-        ])
-        return header + self.group('COBJ', [recipe])
+        raven = RavenPlugin()
+        recipes = [
+            raven.recipe(self.RECIPE, 'RavenRecipeForgottenDeathCampfire', self.CAMP_CRAFTING_SURVIVAL),
+            raven.recipe(self.RETREAT_RECIPE, 'RavenRecipeRavenRetreatCampfire', self.CAMP_CRAFTING_SURVIVAL,
+                         RavenPlugin.RETREAT_RECIPE_ITEMS, FormIds.RAVEN_RETREAT),
+        ]
+        return header + self.group('COBJ', recipes)
 
 
 class VanillaFlaskPatch(Writer):

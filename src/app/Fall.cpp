@@ -3,7 +3,7 @@
 #include "common/Settings.h"
 #include "core/Destinations.h"
 #include "core/Rules.h"
-#include "game/ForgottenDeath.h"
+#include "game/Crafting.h"
 #include "game/Hands.h"
 #include "game/Toll.h"
 #include "ui/DownedMenu.h"
@@ -51,7 +51,7 @@ namespace Raven
 	{
 		auto*       player = RE::PlayerCharacter::GetSingleton();
 		DownedOffer offer;
-		offer.forgottenDeaths = ForgottenDeath::Carried();
+		offer.forgottenDeaths = Crafting::Carried(Crafting::kForgottenDeath);
 		const int debt = Toll::Debt();
 		offer.canUseForgottenDeath = Rules::CanUseForgottenDeath(offer.forgottenDeaths, Toll::CanBeHelped(), debt);
 		offer.respawnLabel = RespawnLabel(player, PickDestination());
