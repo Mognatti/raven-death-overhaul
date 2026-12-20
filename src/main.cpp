@@ -1,15 +1,15 @@
-#include "Checkpoint.h"
-#include "ConfigMenu.h"
-#include "DownedMenu.h"
-#include "EarlyFall.h"
-#include "ForgottenDeath.h"
-#include "Log.h"
-#include "Notify.h"
-#include "Patches.h"
-#include "Loot.h"
-#include "Papyrus.h"
-#include "Settings.h"
-#include "Toll.h"
+#include "app/Fall.h"
+#include "common/Log.h"
+#include "common/Settings.h"
+#include "game/Checkpoint.h"
+#include "game/ForgottenDeath.h"
+#include "game/Loot.h"
+#include "game/Patches.h"
+#include "game/Toll.h"
+#include "papyrus/Papyrus.h"
+#include "ui/ConfigMenu.h"
+#include "ui/DownedMenu.h"
+#include "ui/Notify.h"
 
 namespace
 {
@@ -21,7 +21,7 @@ namespace
 			Raven::ForgottenDeath::SetUpRecipes();
 			Raven::Loot::Distribute();
 			Raven::Patches::Detect();
-			Raven::EarlyFall::Register();
+			Raven::Fall::Register();
 			Raven::Notify::Register();
 			Raven::Checkpoint::Register();
 			Raven::Log::Info("Data loaded");

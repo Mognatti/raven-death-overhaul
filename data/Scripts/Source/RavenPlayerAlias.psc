@@ -1,6 +1,33 @@
 Scriptname RavenPlayerAlias extends ReferenceAlias
 {Raven - A Death Overhaul. Downed state and respawn. Lives on the essential PlayerRef alias of RavenQuest.
-Destination indexes (Markers, HasMarker): 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.}
+Destination indexes (Markers, HasMarker) are the kDest* constants; they match Destination in the plugin (core/Types.h).}
+
+Int Property kDestBed = 0 AutoReadOnly
+Int Property kDestLocation = 1 AutoReadOnly
+Int Property kDestInn = 2 AutoReadOnly
+Int Property kDestWhereFell = 3 AutoReadOnly
+Int Property kDestCheckpoint = 4 AutoReadOnly
+Int Property kDestCount = 5 AutoReadOnly
+{What ended the downed state. Match Choice in the plugin (core/Types.h).}
+Int Property kChoiceNone = -1 AutoReadOnly
+Int Property kChoiceForgottenDeath = 0 AutoReadOnly
+Int Property kChoiceRespawn = 1 AutoReadOnly
+Int Property kChoiceTimerExpired = 2 AutoReadOnly
+Int Property kChoicePayThePrice = 3 AutoReadOnly
+Int Property kChoiceFollowerHelped = 4 AutoReadOnly
+Int Property kChoiceFollowersWon = 5 AutoReadOnly
+Int Property kChoiceLeftBleedout = 99 AutoReadOnly
+{Requests from the settings menu. Match Request in the plugin (core/Types.h).}
+Int Property kRequestSimulateFall = 1 AutoReadOnly
+Int Property kRequestClearDestinations = 2 AutoReadOnly
+Int Property kRequestPayDebt = 3 AutoReadOnly
+Int Property kRequestSatchelBack = 10 AutoReadOnly
+Int Property kRequestClearToll = 11 AutoReadOnly
+Int Property kRequestForgiveDebt = 12 AutoReadOnly
+Int Property kRequestRemoveShaken = 13 AutoReadOnly
+Int Property kRequestGainVengeance = 14 AutoReadOnly
+Int Property kRequestGiveForgottenDeath = 15 AutoReadOnly
+Int Property kRequestGiveRavenRetreat = 16 AutoReadOnly
 
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
@@ -127,7 +154,7 @@ Function Setup()
 	bSettingUp = True
 	GrowDestinations()
 	Int i = 0
-	While i < 5
+	While i < kDestCount
 		If !Markers[i]
 			Markers[i] = player.PlaceAtMe(XMarker, 1, True, False)
 		EndIf
@@ -168,13 +195,13 @@ EndFunction
 
 Function GrowDestinations()
 {Saves from before the checkpoint had 4 destinations: the arrays grow to 5 and keep the places already saved.}
-	If Markers.Length == 5 && HasMarker.Length == 5
+	If Markers.Length == kDestCount && HasMarker.Length == kDestCount
 		Return
 	EndIf
-	ObjectReference[] newMarkers = new ObjectReference[5]
+	ObjectReference[] newMarkers = new ObjectReference[5] ; Papyrus needs a literal size: kDestCount
 	Bool[] newFlags = new Bool[5]
 	Int i = 0
-	While i < 5
+	While i < kDestCount
 		If i < Markers.Length
 			newMarkers[i] = Markers[i]
 		EndIf
@@ -225,15 +252,15 @@ EndFunction
 
 Event OnSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime)
 	fSleepStartedAt = Utility.GetCurrentGameTime()
-	Markers[0].MoveTo(Game.GetPlayer())
-	HasMarker[0] = True
-	UpdateLabel(0)
-	RavenNative.Log("Saved last bed: " + LabelFor(0), 1)
+	Markers[kDestBed].MoveTo(Game.GetPlayer())
+	HasMarker[kDestBed] = True
+	UpdateLabel(kDestBed)
+	RavenNative.Log("Saved last bed: " + LabelFor(kDestBed), 1)
 EndEvent
 
 Event OnSleepStop(Bool abInterrupted)
 {The bed is announced on waking, not when sleep starts; the plugin holds it until a level up menu closes.}
-	NotifySaved(0)
+	NotifySaved(kDestBed)
 	If fSleepStartedAt > 0.0 && RavenNative.GetInt("iTollDecayMode") == 1
 		EaseTollOverTime((Utility.GetCurrentGameTime() - fSleepStartedAt) * 24.0, "while you slept")
 	EndIf
@@ -293,11 +320,11 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 		RavenNative.Notify("Not now", "Get off your horse first", "checkpoint")
 		Return False
 	EndIf
-	Markers[4].MoveTo(player)
-	HasMarker[4] = True
-	UpdateLabel(4)
-	RavenNative.Log("Checkpoint set: " + LabelFor(4), 1)
-	RavenNative.Notify(asTitle, LabelFor(4), "checkpoint")
+	Markers[kDestCheckpoint].MoveTo(player)
+	HasMarker[kDestCheckpoint] = True
+	UpdateLabel(kDestCheckpoint)
+	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
+	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
 	Return True
 EndFunction
 
@@ -317,10 +344,10 @@ Bool Function SaveLastLocation(String asWhy)
 	ElseIf !bRecentSpotSet
 		Return False
 	EndIf
-	Markers[1].MoveTo(source)
-	HasMarker[1] = True
-	UpdateLabel(1)
-	RavenNative.Log("Saved last location (" + asWhy + "): " + LabelFor(1), 1)
+	Markers[kDestLocation].MoveTo(source)
+	HasMarker[kDestLocation] = True
+	UpdateLabel(kDestLocation)
+	RavenNative.Log("Saved last location (" + asWhy + "): " + LabelFor(kDestLocation), 1)
 	Return True
 EndFunction
 
@@ -358,34 +385,34 @@ Function CheckPendingLocation(Actor akPlayer)
 	kConfirmedLoc = current
 	bConfirmedSet = True
 	If saved
-		RavenNative.Notify("Current location: " + PlaceOf(akPlayer), "Checkpoint location: " + PlaceOf(Markers[1]), "saved1")
+		RavenNative.Notify("Current location: " + RavenNative.PlaceName(akPlayer), "Checkpoint location: " + RavenNative.PlaceName(Markers[kDestLocation]), "saved1")
 	EndIf
 	If current && LocTypeInn && current.HasKeyword(LocTypeInn)
-		Markers[2].MoveTo(akPlayer)
-		HasMarker[2] = True
-		UpdateLabel(2)
-		RavenNative.Log("Saved last inn: " + LabelFor(2), 1)
-		NotifySaved(2)
+		Markers[kDestInn].MoveTo(akPlayer)
+		HasMarker[kDestInn] = True
+		UpdateLabel(kDestInn)
+		RavenNative.Log("Saved last inn: " + LabelFor(kDestInn), 1)
+		NotifySaved(kDestInn)
 	EndIf
 EndFunction
 
 Event OnUpdate()
 	Actor player = Game.GetPlayer()
 	Int request = RavenNative.ConsumeDebugRequest()
-	If request == 1
+	If request == kRequestSimulateFall
 		RavenNative.Log("Debug: simulating a fall", 1)
 		player.DamageActorValue("Health", player.GetActorValue("Health") + 10.0)
-	ElseIf request == 2
+	ElseIf request == kRequestClearDestinations
 		Int i = 0
-		While i < 5
+		While i < kDestCount
 			HasMarker[i] = False
 			i += 1
 		EndWhile
 		UpdateLabels()
 		RavenNative.Log("Debug: saved destinations cleared", 1)
-	ElseIf request == 3
+	ElseIf request == kRequestPayDebt
 		PayDebtFromMenu()
-	ElseIf request >= 10
+	ElseIf request >= kRequestSatchelBack
 		Cheat(request)
 	EndIf
 
@@ -433,9 +460,9 @@ Event OnEnterBleedout()
 	Bool sawFight = player.IsInCombat()
 
 	RememberFoe()
-	Markers[3].MoveTo(player)
-	HasMarker[3] = True
-	UpdateLabel(3)
+	Markers[kDestWhereFell].MoveTo(player)
+	HasMarker[kDestWhereFell] = True
+	UpdateLabel(kDestWhereFell)
 
 	player.SetNoBleedoutRecovery(True)
 	player.SetGhost(True)
@@ -443,24 +470,13 @@ Event OnEnterBleedout()
 	player.DamageActorValue("HealRateMult", fHealRateTaken)
 	fCombatRegenTaken = player.GetActorValue("CombatHealthRegenMult")
 	player.DamageActorValue("CombatHealthRegenMult", fCombatRegenTaken)
-	RavenNative.Log("Player downed at " + LabelFor(3), 1)
+	RavenNative.Log("Player downed at " + LabelFor(kDestWhereFell), 1)
 
-	Int dest = PickDestination()
-	String respawnLabel = "Where you fell"
-	If dest >= 0
-		respawnLabel = LabelFor(dest)
-	EndIf
+	Int dest = RavenNative.PickDestination()
 	StartDownedMusic()
-	Bool canBeHelped = RavenNative.GetBool("bTollNoLimit") || TollGlobal.GetValueInt() < RavenNative.GetInt("iTollLimit")
-	Int fdCount = 0
-	If ForgottenDeath
-		fdCount = player.GetItemCount(ForgottenDeath)
-	EndIf
-	Int debt = DebtGlobal.GetValueInt()
-	Bool canUseFD = fdCount > 0 && canBeHelped && debt == 0
-	Int price = PriceInGold()
-	Bool showPay = RavenNative.GetBool("bPayThePrice") && PriceSpell && !canUseFD
-	RavenNative.ShowDownedMenu(fdCount, canUseFD, respawnLabel, showPay, PayLabel(price, debt))
+	Bool canBeHelped = RavenNative.CanBeHelped()
+	Int price = RavenNative.PriceInGold()
+	RavenNative.OpenDownedMenu()
 	Actor[] rescuers = new Actor[3]
 	Bool rescuing = False
 	If canBeHelped && RavenNative.GetBool("bFollowerRescue")
@@ -471,7 +487,7 @@ Event OnEnterBleedout()
 	Bool checkWin = canBeHelped && RavenNative.GetBool("bFollowersWin")
 	Float winRadius = RavenNative.GetFloat("fFightOverRadius")
 
-	Int choice = -1
+	Int choice = kChoiceNone
 	Int tick = 0
 	Float fightOverFor = 0.0
 	Actor savior = None
@@ -481,13 +497,13 @@ Event OnEnterBleedout()
 		choice = RavenNative.PollDownedChoice()
 		If choice < 0 && !player.IsBleedingOut() && !player.IsDead()
 			RavenNative.Log("Player left bleedout without a choice; cleaning up", 2)
-			choice = 99
+			choice = kChoiceLeftBleedout
 		EndIf
 		If choice < 0 && tick % 2 == 0
 			If rescuing
 				savior = CheckRescuers(rescuers, player, tick)
 				If savior
-					choice = 4
+					choice = kChoiceFollowerHelped
 				EndIf
 			EndIf
 			If choice < 0 && checkWin
@@ -497,7 +513,7 @@ Event OnEnterBleedout()
 				ElseIf sawFight
 					fightOverFor += 0.4
 					If fightOverFor >= 2.0
-						choice = 5
+						choice = kChoiceFollowersWon
 					EndIf
 				EndIf
 			EndIf
@@ -509,7 +525,7 @@ Event OnEnterBleedout()
 	EndIf
 	StopDownedMusic()
 
-	If choice == 0
+	If choice == kChoiceForgottenDeath
 		If player.GetItemCount(ForgottenDeath) > 0
 			player.RemoveItem(ForgottenDeath, 1, True)
 			PlayForgottenDeathEffects(player)
@@ -519,28 +535,27 @@ Event OnEnterBleedout()
 			RavenNative.Log("Forgotten Death chosen but none left; respawning", 2)
 			DoRespawn(dest)
 		EndIf
-	ElseIf choice == 1 || choice == 2
-		If choice == 2
+	ElseIf choice == kChoiceRespawn || choice == kChoiceTimerExpired
+		If choice == kChoiceTimerExpired
 			RavenNative.Log("Timer ran out; respawning", 1)
 		Else
 			RavenNative.Log("Chose Respawn", 1)
 		EndIf
 		DoRespawn(dest)
-	ElseIf choice == 3
+	ElseIf choice == kChoicePayThePrice
 		PayThePrice(price)
-	ElseIf choice == 4
+	ElseIf choice == kChoiceFollowerHelped
 		String name = savior.GetLeveledActorBase().GetName()
 		RavenNative.Log("Revived by follower " + name, 1)
 		GetUpWithHelp(savior, name + " got you back on your feet")
-	ElseIf choice == 5
+	ElseIf choice == kChoiceFollowersWon
 		RavenNative.Log("Followers won the fight", 1)
 		GetUpWithHelp(None, "Your companions won the fight")
-	ElseIf choice == 99
+	ElseIf choice == kChoiceLeftBleedout
 		ExitDowned(False)
 		RavenNative.Notify("You got back up", "", "getup")
 	Else
-		RavenNative.Log("Choice " + choice + " is not available yet in this version; respawning", 2)
-		DoRespawn(dest)
+		RavenNative.Log("Downed state ended elsewhere (choice " + choice + "); nothing to do", 2)
 	EndIf
 EndEvent
 
@@ -681,26 +696,6 @@ Function StopDownedMusic()
 	EndIf
 EndFunction
 
-Int Function PickDestination()
-	Int primary = RavenNative.GetInt("iRespawnDestination")
-	If primary == 3 && !RavenNative.GetBool("bAllowRespawnWhereFell")
-		primary = 0
-	EndIf
-	If primary >= 0 && primary < 5 && HasMarker[primary]
-		Return primary
-	EndIf
-	If HasMarker[4]
-		Return 4
-	ElseIf HasMarker[0]
-		Return 0
-	ElseIf HasMarker[2]
-		Return 2
-	ElseIf HasMarker[1]
-		Return 1
-	EndIf
-	Return 3
-EndFunction
-
 Function DoRespawn(Int aiDest)
 {Restores health before moving: the engine will not move a player at 0 health.}
 	Actor player = Game.GetPlayer()
@@ -721,7 +716,7 @@ Function DoRespawn(Int aiDest)
 		Utility.Wait(0.2)
 		waited += 1
 	EndWhile
-	If aiDest >= 0 && aiDest != 3 && aiDest < 5
+	If aiDest >= 0 && aiDest != kDestWhereFell && aiDest < kDestCount
 		DropBackpack()
 		bRespawning = True
 		player.MoveTo(Markers[aiDest])
@@ -851,41 +846,11 @@ Function NotifySaved(Int aiIndex)
 EndFunction
 
 String Function LabelFor(Int aiIndex)
-	If aiIndex < 0 || aiIndex > 4
-		Return "Where you fell"
+{"<destination>: <place>", e.g. "Last bed: Whiterun". The names come from the plugin.}
+	If aiIndex < 0 || aiIndex >= kDestCount
+		Return RavenNative.DestinationName(kDestWhereFell)
 	EndIf
-	String prefix = "Where you fell"
-	If aiIndex == 0
-		prefix = "Last bed"
-	ElseIf aiIndex == 1
-		prefix = "Last location"
-	ElseIf aiIndex == 2
-		prefix = "Last inn"
-	ElseIf aiIndex == 4
-		prefix = "Checkpoint"
-	EndIf
-	Return prefix + ": " + PlaceOf(Markers[aiIndex])
-EndFunction
-
-String Function PlaceOf(ObjectReference akRef)
-{The name of the location akRef is in, else its cell's name, else "the wilds".}
-	String place = ""
-	If akRef
-		Location loc = akRef.GetCurrentLocation()
-		If loc
-			place = loc.GetName()
-		EndIf
-		If place == ""
-			Cell parentCell = akRef.GetParentCell()
-			If parentCell
-				place = parentCell.GetName()
-			EndIf
-		EndIf
-	EndIf
-	If place == ""
-		place = "the wilds"
-	EndIf
-	Return place
+	Return RavenNative.DestinationName(aiIndex) + ": " + RavenNative.PlaceName(Markers[aiIndex])
 EndFunction
 
 Function UpdateLabel(Int aiIndex)
@@ -898,23 +863,10 @@ EndFunction
 
 Function UpdateLabels()
 	Int i = 0
-	While i < 5
+	While i < kDestCount
 		UpdateLabel(i)
 		i += 1
 	EndWhile
-EndFunction
-
-Int Function PriceInGold()
-{Gold added to the debt by "Respawn here and pay the price": player level x fPriceGoldPerLevel.}
-	Return (Game.GetPlayer().GetLevel() * RavenNative.GetFloat("fPriceGoldPerLevel")) as Int
-EndFunction
-
-String Function PayLabel(Int aiPrice, Int aiDebt)
-	String text = aiPrice + " gold and " + RavenNative.GetInt("fPriceHealthPercent") + "% Health, until paid"
-	If aiDebt > 0
-		text += " (you owe " + aiDebt + ")"
-	EndIf
-	Return text
 EndFunction
 
 Function PayThePrice(Int aiPrice)
@@ -1150,31 +1102,31 @@ EndFunction
 Function Cheat(Int aiRequest)
 {Runs a button from the Cheats page of the menu: 10 satchel back, 11 Toll to 0, 12 debt forgiven, 13 Shaken removed, 14 Vengeance given, 15 one Forgotten Death given, 16 one Raven Retreat given.}
 	Actor player = Game.GetPlayer()
-	If aiRequest == 10
+	If aiRequest == kRequestSatchelBack
 		If kBackpack
 			kBackpack.RemoveAllItems(player, True, True)
 			RavenNative.Log("Cheat: satchel items taken back", 1)
 			CheckBackpack()
 		EndIf
-	ElseIf aiRequest == 11
+	ElseIf aiRequest == kRequestClearToll
 		TollGlobal.SetValue(0)
 		fTollDecayHoursBanked = 0.0
 		RavenNative.Log("Cheat: Toll cleared", 1)
 		RavenNative.Notify("The Raven looks away", TollText(0), "toll")
-	ElseIf aiRequest == 12
+	ElseIf aiRequest == kRequestForgiveDebt
 		If DebtGlobal
 			DebtGlobal.SetValue(0)
 			RavenNative.Log("Cheat: debt forgiven", 1)
 			CheckPrice()
 		EndIf
-	ElseIf aiRequest == 13
+	ElseIf aiRequest == kRequestRemoveShaken
 		If ShakenSpell && player.HasSpell(ShakenSpell)
 			player.RemoveSpell(ShakenSpell)
 			fShakenUntil = 0.0
 			RavenNative.TrackEffect("Shaken", 0.0)
 			RavenNative.Log("Cheat: Shaken removed", 1)
 		EndIf
-	ElseIf aiRequest == 14
+	ElseIf aiRequest == kRequestGainVengeance
 		If VengeanceSpell
 			fVengeanceUntil = Utility.GetCurrentGameTime() + RavenNative.GetFloat("fVengeanceHours") / 24.0
 			If !player.HasSpell(VengeanceSpell)
@@ -1183,10 +1135,10 @@ Function Cheat(Int aiRequest)
 			RavenNative.TrackEffect("Vengeance", fVengeanceUntil)
 			RavenNative.Log("Cheat: Vengeance given", 1)
 		EndIf
-	ElseIf aiRequest == 15
+	ElseIf aiRequest == kRequestGiveForgottenDeath
 		player.AddItem(ForgottenDeath, 1)
 		RavenNative.Log("Cheat: Forgotten Death given", 1)
-	ElseIf aiRequest == 16 && RavenRetreat
+	ElseIf aiRequest == kRequestGiveRavenRetreat && RavenRetreat
 		player.AddItem(RavenRetreat, 1)
 		RavenNative.Log("Cheat: Raven Retreat given", 1)
 	EndIf

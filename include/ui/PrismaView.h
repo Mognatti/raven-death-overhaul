@@ -1,0 +1,29 @@
+#pragma once
+
+namespace Raven
+{
+	/// @brief Downed screen and toasts drawn by Prisma UI (views in Data/PrismaUI/views/Raven).
+	/// Kept apart from the rest of the plugin because it pulls in <Windows.h>.
+	class PrismaView
+	{
+	public:
+		using ChooseCallback = void (*)(const char* a_choice);
+
+		/// @return False when Prisma UI is not installed.
+		static bool Init(ChooseCallback a_onChoose);
+		static bool Available();
+		static void Show(const std::string& a_json);
+		/// @brief Replaces the options of the open screen without restarting its timer or animations.
+		static void Update(const std::string& a_json);
+		static void Hide();
+
+		/// @brief Releases the cursor so the camera can move (true), or takes it back (false).
+		static void SetLooking(bool a_looking);
+
+		/// @param a_json {title, text, seconds}.
+		static void Notify(const std::string& a_json);
+
+		/// @return Windows virtual-key code for a DirectInput scan code, 0 when there is none.
+		static int ToVirtualKey(int a_dik);
+	};
+}

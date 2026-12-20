@@ -11,6 +11,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The engine-free rules in src/core build and run anywhere, so they get unit tests.
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and run the core tests
+        run: |
+          g++ -std=c++23 -Wall -Wextra -Werror -Iinclude tests/core_tests.cpp src/core/*.cpp -o core_tests
+          ./core_tests
+
   build:
     runs-on: windows-latest
     permissions:

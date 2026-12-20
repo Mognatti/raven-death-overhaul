@@ -8,12 +8,27 @@ Bool Function GetBool(String asKey) global native
 Float Function GetFloat(String asKey) global native
 Int Function GetInt(String asKey) global native
 
-Function ShowDownedMenu(Int aiForgottenDeaths, Bool abCanUseForgottenDeath, String asRespawnLabel, Bool abShowPayPrice, String asPayLabel) global native
-{Opens the downed menu without pausing the game. The plugin runs the timer.}
+Function OpenDownedMenu() global native
+{Opens the downed menu with the current offer (Forgotten Death, respawn destination, pay the price), without pausing. The plugin runs the timer. Already open: only refreshes it.}
 Function HideDownedMenu() global native
 
 Int Function PollDownedChoice() global native
-{-1 nothing yet, 0 Use Forgotten Death, 1 Respawn, 2 timer ran out, 3 Respawn here and pay the price.}
+{kChoiceNone (-1) while there is none, else kChoiceForgottenDeath, kChoiceRespawn, kChoiceTimerExpired or kChoicePayThePrice.}
+
+Int Function PickDestination() global native
+{The destination a respawn goes to now: the preferred one when known, else checkpoint, bed, inn, location, else where you fell.}
+
+Int Function PriceInGold() global native
+{Gold "Respawn here and pay the price" adds to the debt: player level x fPriceGoldPerLevel.}
+
+Bool Function CanBeHelped() global native
+{True while the Toll is under its limit (or there is no limit), so followers and items can get the player up.}
+
+String Function DestinationName(Int aiIndex) global native
+{"Last bed", "Last location", "Last inn", "Where you fell" or "Checkpoint".}
+
+String Function PlaceName(ObjectReference akRef) global native
+{The location akRef is in, else its cell's name, else "the wilds".}
 
 Function Notify(String asTitle, String asText = "", String asKind = "") global native
 {Prisma UI toast, or the vanilla corner message without Prisma UI. asText may be empty. asKind (getup, respawn, toll, saved0..saved4, debt, vengeance, effects, checkpoint) lets the Notifications settings filter it; messages wait while the sleep or level up menu is open.}
@@ -22,7 +37,7 @@ Function SetDestinationLabel(Int aiIndex, String asLabel) global native
 {aiIndex: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.}
 
 Int Function ConsumeDebugRequest() global native
-{Request from the debug page: 0 none, 1 simulate a fall, 2 clear saved destinations.}
+{The pending request from the settings menu (kRequest* in RavenPlayerAlias), 0 for none.}
 
 Actor[] Function FindRescuers(Float afMaxDistance, Int aiMaxCount) global native
 {Teammates able to help (standing NPCs, not summons), nearest first.}
@@ -34,7 +49,7 @@ Function EndBleedoutCamera() global native
 {After getting up: stops the bleedout camera's heartbeat and leaves that camera if the game kept it.}
 
 Function RefreshHands() global native
-{Unequips and re-equips the weapons in the player's hands. This prevents a issue when the player gets up and can't use the current equipped weapons.}
+{Unequips and re-equips the weapons in the player's hands, so they work again after getting up.}
 
 Int Function FillBackpack(ObjectReference akBackpack, Float afGoldPercent) global native
 {Moves the player's items that are not worn, not quest items and playable into akBackpack, plus afGoldPercent % of the gold. Returns how many kinds of items moved.}

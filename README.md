@@ -85,7 +85,10 @@ Raven works alone. FOMOD patches:
 Not compatible with other death, defeat or bleedout overhauls.
 
 ## Layout
-- `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG)
+- `src/`, `include/`: the SKSE plugin (C++23, CommonLibSSE-NG), in layers:
+  `core/` rules with no engine access (unit tested in `tests/`), `game/` engine access, `ui/` menus and
+  notifications, `app/` the fall flow, `papyrus/` the RavenNative bindings, `common/` log and settings,
+  `vendor/` third-party API headers
 - `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
 - `data/PrismaUI/views/Raven/`: the downed screen (HTML, CSS and JS) shown through Prisma UI
 - `data/SKSE/Plugins/NeedsWidget/Icons/`: Raven's Toll icon for Needs Widget AIO (reads the `RavenToll` and
