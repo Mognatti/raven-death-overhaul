@@ -1,6 +1,7 @@
 #include "game/Backpack.h"
 #include "common/Log.h"
 #include "common/Settings.h"
+#include "core/Rules.h"
 #include "game/Patches.h"
 
 namespace Raven
@@ -39,12 +40,13 @@ namespace Raven
 		return armor->HasPartOf(RE::BGSBipedObjectForm::BipedObjectSlot::kRing) || armor->HasKeywordString("ClothingRing");
 	}
 
-	bool Backpack::Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry)
+	bool Backpack::Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry, bool a_takeWorn)
 	{
-		if (a_entry.IsWorn() || a_entry.IsQuestObject()) {
+		if (a_entry.IsQuestObject()) {
 			return true;
 		}
-		if (Patches::Has(Patches::kMyPrecious) && IsRing(a_object)) {
+		const bool worn = a_entry.IsWorn() || (Patches::Has(Patches::kMyPrecious) && IsRing(a_object));
+		if (worn && !a_takeWorn) {
 			return true;
 		}
 		if (Settings::GetBool(Key::bBackpackKeepFavorites) && a_entry.IsFavorited()) {
@@ -53,12 +55,22 @@ namespace Raven
 		return !Settings::GetBool(CategorySetting(a_object));
 	}
 
-	int Backpack::Fill(RE::TESObjectREFR* a_backpack, float a_goldPercent)
+	float Backpack::Roll()
+	{
+		static std::mt19937                   engine{ std::random_device{}() };
+		std::uniform_real_distribution<float> roll(0.0f, 1.0f);
+		return roll(engine);
+	}
+
+	int Backpack::Fill(RE::TESObjectREFR* a_backpack)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (!player || !a_backpack) {
 			return 0;
 		}
+		const float itemPercent = Settings::GetFloat(Key::fBackpackItemPercent);
+		const float goldPercent = Settings::GetFloat(Key::fBackpackGoldPercent);
+		const bool  takeWorn = Settings::GetBool(Key::bBackpackEquipped);
 		auto* gold = RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
 		struct Move
 		{
@@ -71,21 +83,24 @@ namespace Raven
 			if (!object || count <= 0 || !entry || object == gold || !object->GetPlayable()) {
 				continue;
 			}
-			if (Keep(*object, *entry)) {
+			if (Keep(*object, *entry, takeWorn)) {
 				continue;
 			}
-			moves.push_back({ object, count });
+			if (const int drop = Rules::ItemsToDrop(count, itemPercent, Roll()); drop > 0) {
+				moves.push_back({ object, drop });
+			}
 		}
 		int moved = 0;
 		for (const auto& move : moves) {
 			player->RemoveItem(move.object, move.count, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_backpack);
 			++moved;
 		}
+		Log::Info(std::format("Backpack: {} kinds of items left behind ({:.0f}% of each, worn items {})", moved, itemPercent, takeWorn ? "included" : "kept"));
 		if (gold) {
 			const auto counts = player->GetInventoryCounts([gold](RE::TESBoundObject& a_item) { return &a_item == gold; });
 			const auto it = counts.find(gold);
 			const int  carried = it != counts.end() ? it->second : 0;
-			const int  share = static_cast<int>(static_cast<float>(carried) * std::clamp(a_goldPercent, 0.0f, 100.0f) / 100.0f);
+			const int  share = static_cast<int>(static_cast<float>(carried) * std::clamp(goldPercent, 0.0f, 100.0f) / 100.0f);
 			if (share > 0) {
 				player->RemoveItem(gold, share, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_backpack);
 				++moved;

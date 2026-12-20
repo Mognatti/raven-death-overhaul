@@ -41,6 +41,8 @@ namespace Raven
 		static constexpr const char* fTollPriestGoldPerLevel = "fTollPriestGoldPerLevel";
 		static constexpr const char* bBackpack = "bBackpack";
 		static constexpr const char* fBackpackGoldPercent = "fBackpackGoldPercent";
+		static constexpr const char* fBackpackItemPercent = "fBackpackItemPercent";
+		static constexpr const char* bBackpackEquipped = "bBackpackEquipped";
 		static constexpr const char* bBackpackWeapons = "bBackpackWeapons";
 		static constexpr const char* bBackpackArmor = "bBackpackArmor";
 		static constexpr const char* bBackpackAmmo = "bBackpackAmmo";

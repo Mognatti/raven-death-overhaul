@@ -70,10 +70,7 @@ namespace Raven
 		void EndBleedoutCamera(RE::StaticFunctionTag*) { DownedMenu::EndBleedoutCamera(); }
 		void RefreshHands(RE::StaticFunctionTag*) { Hands::Refresh(); }
 
-		std::int32_t FillBackpack(RE::StaticFunctionTag*, RE::TESObjectREFR* a_backpack, float a_goldPercent)
-		{
-			return Backpack::Fill(a_backpack, a_goldPercent);
-		}
+		std::int32_t FillBackpack(RE::StaticFunctionTag*, RE::TESObjectREFR* a_backpack) { return Backpack::Fill(a_backpack); }
 
 		std::int32_t CountItems(RE::StaticFunctionTag*, RE::TESObjectREFR* a_container) { return Backpack::CountItems(a_container); }
 

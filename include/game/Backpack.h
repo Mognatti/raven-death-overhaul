@@ -6,13 +6,14 @@ namespace Raven
 	class Backpack
 	{
 	public:
-		/// @brief Moves into a_backpack the playable items the player is not wearing, that are not quest items and whose
-		/// kind is turned on in the Death page (bBackpackWeapons, bBackpackPotions...), plus a_goldPercent % of the gold.
-		/// Items with any worn copy stay, so nothing equipped is touched; favorites stay with bBackpackKeepFavorites.
-		/// With the My Precious patch every ring stays too: that mod wears rings on nine extra fingers that the game
-		/// does not see as worn, and offers no way to ask which rings those are.
+		/// @brief Moves into a_backpack fBackpackItemPercent % of each stack the player may lose (Rules::ItemsToDrop),
+		/// plus fBackpackGoldPercent % of the gold. Quest items always stay; so do the kinds turned off in the Death
+		/// page (bBackpackWeapons, bBackpackPotions...) and, with bBackpackKeepFavorites, favorites. Worn items stay
+		/// unless bBackpackEquipped; a stack with any worn copy counts as worn. With the My Precious patch every ring
+		/// counts as worn too: that mod wears rings on nine extra fingers that the game does not see as worn, and
+		/// offers no way to ask which rings those are.
 		/// @return How many kinds of items were moved (gold counts as one).
-		static int Fill(RE::TESObjectREFR* a_backpack, float a_goldPercent);
+		static int Fill(RE::TESObjectREFR* a_backpack);
 
 		/// @brief All items in a_container, kinds added up.
 		static int CountItems(RE::TESObjectREFR* a_container);
@@ -34,8 +35,11 @@ namespace Raven
 		static std::vector<Item> Contents();
 
 	private:
-		/// @brief Whether an inventory entry must stay with the player.
-		static bool Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry);
+		/// @brief Whether an inventory entry must stay with the player whole.
+		static bool Keep(const RE::TESBoundObject& a_object, const RE::InventoryEntryData& a_entry, bool a_takeWorn);
+
+		/// @brief A roll between 0 and 1 for Rules::ItemsToDrop.
+		static float Roll();
 
 		/// @brief Whether a_object is a ring the way My Precious counts them: an armor in body slot 36 (Ring) or with
 		/// the ClothingRing keyword.

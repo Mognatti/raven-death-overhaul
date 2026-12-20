@@ -20,6 +20,10 @@ namespace Raven
 		/// @brief Second line of the "pay the price" option.
 		static std::string PayLabel(int a_price, int a_healthPercent, int a_debt);
 
+		/// @brief How many of a stack of a_count go into the satchel: a_percent of them, with the fraction left
+		/// rounded up when a_roll (0 to 1) falls under it, so single items drop a_percent of the time.
+		static int ItemsToDrop(int a_count, float a_percent, float a_roll);
+
 		/// @brief A place name for labels: the location's name, else the cell's, else "the wilds".
 		static std::string PlaceName(const char* a_location, const char* a_cell);
 	};

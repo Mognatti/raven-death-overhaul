@@ -1035,7 +1035,7 @@ Function DropBackpack()
 		RavenNative.Log("Backpack: the older satchel is lost", 1)
 	EndIf
 	ObjectReference bag = player.PlaceAtMe(BackpackBase, 1, True, False)
-	Int moved = RavenNative.FillBackpack(bag, RavenNative.GetFloat("fBackpackGoldPercent"))
+	Int moved = RavenNative.FillBackpack(bag)
 	If moved <= 0
 		bag.Delete()
 		RavenNative.Log("Backpack: nothing to leave behind", 1)

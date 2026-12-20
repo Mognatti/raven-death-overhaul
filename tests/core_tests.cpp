@@ -54,6 +54,14 @@ int main()
 	Check(Rules::PriceInGold(10, 50.0f) == 500, "price");
 	Check(Rules::PayLabel(500, 10, 0) == "500 gold and 10% Health, until paid", "pay label");
 	Check(Rules::PayLabel(500, 10, 200) == "500 gold and 10% Health, until paid (you owe 200)", "pay label with debt");
+	Check(Rules::ItemsToDrop(100, 20.0f, 0.99f) == 20, "20% of 100");
+	Check(Rules::ItemsToDrop(1, 20.0f, 0.1f) == 1, "single item, lucky roll drops");
+	Check(Rules::ItemsToDrop(1, 20.0f, 0.5f) == 0, "single item, roll over 20% stays");
+	Check(Rules::ItemsToDrop(7, 50.0f, 0.4f) == 4, "half of 7, fraction rounded up");
+	Check(Rules::ItemsToDrop(7, 50.0f, 0.6f) == 3, "half of 7, fraction dropped");
+	Check(Rules::ItemsToDrop(5, 100.0f, 0.99f) == 5, "100% takes all");
+	Check(Rules::ItemsToDrop(5, 0.0f, 0.0f) == 0, "0% takes none");
+	Check(Rules::ItemsToDrop(0, 50.0f, 0.0f) == 0, "empty stack");
 	Check(Rules::PlaceName("Whiterun", "Breezehome") == "Whiterun", "location name first");
 	Check(Rules::PlaceName("", "Breezehome") == "Breezehome", "cell name next");
 	Check(Rules::PlaceName(nullptr, "") == "the wilds", "nothing: the wilds");

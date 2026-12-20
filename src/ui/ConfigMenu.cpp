@@ -4,6 +4,7 @@
 #include "core/Destinations.h"
 #include "core/Requests.h"
 #include "game/Backpack.h"
+#include "game/Crafting.h"
 #include "game/Effects.h"
 #include "game/ForgottenDeath.h"
 #include "game/Loot.h"
@@ -214,17 +215,19 @@ namespace Raven
 			}
 
 			CheckboxSetting("Leave your belongings where you fell", Key::bBackpack,
-				"On respawn, a satchel with the items below and some gold stays where you fell. Dying again loses it.");
+				"On respawn, a satchel with part of your items and gold stays where you fell. Dying again loses it.");
 			if (Settings::GetBool(Key::bBackpack)) {
+				SliderSetting("Items left in it", Key::fBackpackItemPercent, 0.0f, 100.0f, "%.0f%%", "Share of each stack. Single items roll this chance.");
 				SliderSetting("Gold left in it", Key::fBackpackGoldPercent, 0.0f, 100.0f, "%.0f%%", "Share of your gold.");
-				Label("What goes into the satchel", "Worn items and quest items always stay.");
-				CheckboxSetting("Weapons", Key::bBackpackWeapons, "Not held.");
+				CheckboxSetting("Equipped items too", Key::bBackpackEquipped, "Off: what you wear and hold stays.");
+				Label("What goes into the satchel", "Quest items always stay.");
+				CheckboxSetting("Weapons", Key::bBackpackWeapons, "");
 				ImGuiMCP::SameLine();
 				CheckboxSetting("Armor and clothes", Key::bBackpackArmor,
-					Patches::Has(Patches::kMyPrecious) ? "Not worn. Rings stay (My Precious patch)."
-											   : "Not worn, jewelry included.");
+					Patches::Has(Patches::kMyPrecious) ? "Jewelry included. My Precious patch: rings count as worn."
+											   : "Jewelry included.");
 				ImGuiMCP::SameLine();
-				CheckboxSetting("Arrows and bolts", Key::bBackpackAmmo, "Not equipped.");
+				CheckboxSetting("Arrows and bolts", Key::bBackpackAmmo, "");
 				CheckboxSetting("Potions and food", Key::bBackpackPotions, "Potions, poisons, food, drinks.");
 				ImGuiMCP::SameLine();
 				CheckboxSetting("Ingredients", Key::bBackpackIngredients, "");
@@ -363,14 +366,10 @@ namespace Raven
 			SaveButton();
 		}
 
-		void __stdcall RenderForgottenDeath()
+		/// @brief A Raven.esp recipe: each ingredient with how many you carry (grey when short), then where to craft it.
+		void RecipeLines(RE::FormID a_recipe, const std::vector<std::string>& a_stations)
 		{
-			ImGuiMCP::SeparatorText("Forgotten Death");
-			ImGuiMCP::TextWrapped("Down: gets you up (+1 Toll). Standing: eases the Toll by 1.");
-			ImGuiMCP::Text("You carry: %d", ForgottenDeath::Carried());
-
-			ImGuiMCP::SeparatorText("Recipe");
-			const auto recipe = ForgottenDeath::Recipe();
+			const auto recipe = Crafting::Recipe(a_recipe);
 			if (recipe.empty()) {
 				ImGuiMCP::TextDisabled("Raven.esp not loaded.");
 			}
@@ -382,13 +381,19 @@ namespace Raven
 					ImGuiMCP::TextDisabled("%s", line.c_str());
 				}
 			}
-			const auto& stations = ForgottenDeath::Stations();
-			if (stations.empty()) {
-				ImGuiMCP::TextDisabled("No crafting station found.");
-			}
-			for (const auto& station : stations) {
+			for (const auto& station : a_stations) {
 				ImGuiMCP::BulletText("Craft it at: %s", station.c_str());
 			}
+		}
+
+		void __stdcall RenderForgottenDeath()
+		{
+			ImGuiMCP::SeparatorText("Forgotten Death");
+			ImGuiMCP::TextWrapped("Down: gets you up (+1 Toll). Standing: eases the Toll by 1.");
+			ImGuiMCP::Text("You carry: %d", ForgottenDeath::Carried());
+
+			ImGuiMCP::SeparatorText("Recipe");
+			RecipeLines(Crafting::kForgottenDeathRecipe, ForgottenDeath::Stations());
 
 			ImGuiMCP::SeparatorText("Where it turns up");
 			IntSliderSetting("Draugr and warlock corpses (%)", Key::iLootCorpseChance, 0, 100,
@@ -505,6 +510,9 @@ namespace Raven
 			ImGuiMCP::SeparatorText("Checkpoint");
 			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");
 			KeySetting("Set a checkpoint", Key::iKeyCheckpoint, "Uses a Raven Retreat unless checkpoints are free.");
+			ImGuiMCP::Text("Raven Retreats you carry: %d", Crafting::Carried(Crafting::kRavenRetreat));
+			static const std::vector<std::string> kRetreatStations{ "cooking pot" };
+			RecipeLines(Crafting::kRavenRetreatRecipe, kRetreatStations);
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Sitting at a campfire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Free, like a bonfire.");

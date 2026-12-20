@@ -45,6 +45,8 @@ namespace Raven
 			{ Key::fTollPriestGoldPerLevel, 25 },
 			{ Key::bBackpack, 1 },
 			{ Key::fBackpackGoldPercent, 50 },
+			{ Key::fBackpackItemPercent, 20 },
+			{ Key::bBackpackEquipped, 0 },
 			{ Key::bBackpackWeapons, 1 },
 			{ Key::bBackpackArmor, 1 },
 			{ Key::bBackpackAmmo, 1 },

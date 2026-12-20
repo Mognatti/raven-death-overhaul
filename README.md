@@ -42,10 +42,10 @@ Framework).
   ("I want to pay the Raven's price", the whole debt). Priests in temples (LocTypeTemple, Priest
   class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold.
   The lines have no voice; Fuz Ro D-oh shows them for the right time.
-- **Backpack**: on a respawn, a larger, glowing satchel stays where you fell with what you are not wearing
-  (never quest items) and 50% of your gold, marked by a tracked Misc objective until you take something
-  from it. Which kinds of items go in (weapons, armor, potions, ingredients, books, keys...) and whether
-  favorites stay with you are set in the menu's Death page. Dying again before you empty it loses the old one.
+- **Backpack**: on a respawn, a glowing satchel stays where you fell with 20% of each stack you carry and 50%
+  of your gold, marked by a Misc objective until you take something from it. Worn items stay unless you turn
+  them on; quest items always stay. Percentages, item kinds and favorites are in the menu's Death page.
+  Dying again before you empty it loses the old one.
 - **Shaken**: every time you get back up, 25 less Stamina and 20% slower Stamina regeneration for
   24 h.
 - **Timers**: Shaken and Vengeance are abilities, so the game's Active Effects list shows no time left.
@@ -77,7 +77,7 @@ Raven works alone. FOMOD patches:
 - **Blade and Blunt**: keeps its injuries working and clears them on respawn.
 - **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
 - **Campfire**: Forgotten Death recipe in its crafting; sitting at a campfire sets your checkpoint.
-- **My Precious...es**: keeps all rings when you fall (it can't tell Raven which are worn).
+- **My Precious...es**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **Dynamic Bottle Liquids SE**: moving liquid in the classic bottles. Not needed for the vial or the vanilla flask.
 - **Ultimate Animated Potions NG**: the bottle in your hand while drinking.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).

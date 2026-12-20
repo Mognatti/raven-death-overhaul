@@ -164,7 +164,7 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ My Precious...es - Multiple Rings SKSE">
-							<description>Keeps all your rings when you fall, spare ones included (My Precious can't tell Raven which are worn). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
+							<description>All your rings count as worn when you fall, spare ones included (My Precious can't tell Raven which are worn). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
 							<files>
 								<folder source="myprecious" destination="" priority="1" />
 							</files>
