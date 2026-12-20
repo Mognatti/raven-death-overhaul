@@ -31,6 +31,7 @@ Framework).
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
+  A skull, a feather and a dim green light mark the spot (glow and particles in the menu).
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,

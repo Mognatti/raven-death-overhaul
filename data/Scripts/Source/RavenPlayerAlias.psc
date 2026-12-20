@@ -85,6 +85,11 @@ ObjectReference kRecentSpot = None
 Bool bWasInterior = False
 Bool bRecentSpotSet = False
 Bool bRespawning = False
+ObjectReference[] kCheckpointParts
+; What marks the checkpoint in the world: skull, feather, light, particles. See PlaceCheckpointMarker.
+Int iCheckpointLook = -1
+; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
+Bool bCheckpointGlowOn = False
 Location kConfirmedLoc = None
 Bool bConfirmedSet = False
 Location kPendingLoc = None
@@ -323,9 +328,88 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 	Markers[kDestCheckpoint].MoveTo(player)
 	HasMarker[kDestCheckpoint] = True
 	UpdateLabel(kDestCheckpoint)
+	PlaceCheckpointMarker()
 	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
 	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
 	Return True
+EndFunction
+
+Int Function CheckpointLook()
+{The marker settings as one number: bCheckpointMarker, bCheckpointGlow and iCheckpointParticles.}
+	Int look = 0
+	If RavenNative.GetBool("bCheckpointMarker")
+		look = 1 + RavenNative.GetInt("iCheckpointParticles") * 4
+		If RavenNative.GetBool("bCheckpointGlow")
+			look += 2
+		EndIf
+	EndIf
+	Return look
+EndFunction
+
+ObjectReference Function PlacePart(ObjectReference akSpot, Form akBase, Float afX, Float afY, Float afZ, Float afTurn, Float afScale)
+{Places akBase at akSpot, moved by afX/afY/afZ, turned by afTurn degrees and scaled.}
+	If !akBase
+		Return None
+	EndIf
+	ObjectReference part = akSpot.PlaceAtMe(akBase, 1, True, True)
+	part.MoveTo(akSpot, afX, afY, afZ)
+	part.SetAngle(0.0, 0.0, akSpot.GetAngleZ() + afTurn)
+	If afScale != 1.0
+		part.SetScale(afScale)
+	EndIf
+	part.Enable()
+	Return part
+EndFunction
+
+Function RemoveCheckpointMarker()
+	Int i = 0
+	While i < kCheckpointParts.Length
+		If kCheckpointParts[i]
+			kCheckpointParts[i].Disable()
+			kCheckpointParts[i].Delete()
+			kCheckpointParts[i] = None
+		EndIf
+		i += 1
+	EndWhile
+	bCheckpointGlowOn = False
+EndFunction
+
+Function PlaceCheckpointMarker()
+{Marks the checkpoint with vanilla pieces: a skull and a hagraven feather with a dim green light (bCheckpointMarker), particles (iCheckpointParticles: 0 none, 1 green flame, 2 dark mist) and the satchel's glow on the skull (bCheckpointGlow, see CheckCheckpointMarker). Replaces the old marker.}
+	RemoveCheckpointMarker()
+	iCheckpointLook = CheckpointLook()
+	If !HasMarker[kDestCheckpoint] || iCheckpointLook == 0
+		Return
+	EndIf
+	ObjectReference spot = Markers[kDestCheckpoint]
+	kCheckpointParts = new ObjectReference[4]
+	kCheckpointParts[0] = PlacePart(spot, Game.GetFormFromFile(0x000C49EF, "Skyrim.esm"), 0.0, 0.0, 8.0, 0.0, 1.0) ; BoneHumanSkullFullStatic
+	kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x00000833, "Raven.esp"), 9.0, 7.0, 1.0, 35.0, 1.0) ; RavenCheckpointFeather
+	kCheckpointParts[2] = PlacePart(spot, Game.GetFormFromFile(0x000F7CC2, "Skyrim.esm"), 0.0, 0.0, 40.0, 0.0, 1.0) ; DefaultGreen01NS light
+	Int particles = RavenNative.GetInt("iCheckpointParticles")
+	If particles == 1
+		kCheckpointParts[3] = PlacePart(spot, Game.GetFormFromFile(0x000E76A2, "Skyrim.esm"), 0.0, 0.0, 18.0, 0.0, 0.25) ; FXDweGreenFlameCalm
+	ElseIf particles == 2
+		kCheckpointParts[3] = PlacePart(spot, Game.GetFormFromFile(0x000F2532, "Skyrim.esm"), 0.0, 0.0, 0.0, 0.0, 0.15) ; FXMistLowSwirls01Dark
+	EndIf
+	RavenNative.Log("Checkpoint marker placed (look " + iCheckpointLook + ")", 1)
+EndFunction
+
+Function CheckCheckpointMarker()
+{Every tick: redoes the marker when its settings changed, and starts the glow once the skull is loaded (the glow ends when its cell unloads).}
+	If iCheckpointLook != CheckpointLook()
+		PlaceCheckpointMarker()
+	EndIf
+	If kCheckpointParts.Length == 0 || !kCheckpointParts[0]
+		Return
+	EndIf
+	ObjectReference skull = kCheckpointParts[0]
+	If !skull.Is3DLoaded()
+		bCheckpointGlowOn = False
+	ElseIf !bCheckpointGlowOn && BackpackGlow && RavenNative.GetBool("bCheckpointGlow")
+		BackpackGlow.Play(skull, -1.0)
+		bCheckpointGlowOn = True
+	EndIf
 EndFunction
 
 Bool Function SaveLastLocation(String asWhy)
@@ -408,6 +492,7 @@ Event OnUpdate()
 			HasMarker[i] = False
 			i += 1
 		EndWhile
+		RemoveCheckpointMarker()
 		UpdateLabels()
 		RavenNative.Log("Debug: saved destinations cleared", 1)
 	ElseIf request == kRequestPayDebt
@@ -423,6 +508,7 @@ Event OnUpdate()
 	CheckBackpack()
 	CheckVengeance()
 	CheckWounds()
+	CheckCheckpointMarker()
 
 	Bool inside = player.IsInInterior()
 	If inside && !bWasInterior

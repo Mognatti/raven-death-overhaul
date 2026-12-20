@@ -514,6 +514,12 @@ namespace Raven
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Sitting at a campfire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Free, like a bonfire.");
+			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "Skull, feather and a dim green light.");
+			if (Settings::GetBool(Key::bCheckpointMarker)) {
+				static const char* kParticles[] = { "None", "Green flame", "Dark mist" };
+				CheckboxSetting("Glow", Key::bCheckpointGlow, "The skull glows.");
+				ComboSetting("Particles", Key::iCheckpointParticles, kParticles, 3, "");
+			}
 
 			ImGuiMCP::SeparatorText("On respawn");
 			PatchSetting(Patches::kSmi, "Reset hunger, cold and fatigue", Key::bRestoreNeeds, "");

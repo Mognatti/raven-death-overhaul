@@ -83,6 +83,8 @@ class FormIds:
     """RavenRetreat: a hagraven feather that marks a checkpoint when used."""
     RECIPE_RETREAT = 0x01000832
     """Raven Retreat at the cooking pot, beside the Forgotten Death."""
+    CHECKPOINT_FEATHER = 0x01000833
+    """RavenCheckpointFeather: the Hagraven Feathers model as a static, laid at the checkpoint by the alias script."""
 
     CLASS_PRIEST = 0x00013276
     CLASS_CHILD = 0x00013279
@@ -218,7 +220,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 64, 0x833)),
+            sub('HEDR', struct.pack('<fII', 1.71, 66, 0x834)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -655,6 +657,16 @@ class RavenPlugin(Writer):
             sub('DATA', struct.pack('<Bf', 0, 0.0)),
         ])
 
+    def checkpoint_feather(self):
+        """A static with the vanilla Hagraven Feathers model, so the one at the checkpoint cannot be picked up."""
+        sub, z = self.sub, self.zstring
+        return self.record('STAT', FormIds.CHECKPOINT_FEATHER, [
+            sub('EDID', z('RavenCheckpointFeather')),
+            sub('OBND', struct.pack('<6h', -9, -11, -1, 9, 11, 1)),
+            sub('MODL', z(FormIds.HAGRAVEN_FEATHERS_MODEL)),
+            sub('DNAM', struct.pack('<fI', 45.0, 0)),
+        ])
+
     def backpack_quest(self):
         """RavenBackpackQuest: Misc quest, started by the alias script, objective 10 on the Backpack alias."""
         sub, z, u32 = self.sub, self.zstring, self.u32
@@ -707,6 +719,7 @@ class RavenPlugin(Writer):
                       + self.vengeance_effects() + self.wound_effects() + [self.retreat_effect()])
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('CONT', [self.backpack()])
+        body += group('STAT', [self.checkpoint_feather()])
         body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_RETREAT, 'RavenRecipeRavenRetreatCookpot', FormIds.CRAFTING_COOKPOT,
