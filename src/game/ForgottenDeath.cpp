@@ -43,7 +43,7 @@ namespace Raven
 
 	int ForgottenDeath::Carried() { return Count(Item()); }
 
-	std::vector<Ingredient> ForgottenDeath::Recipe()
+	std::vector<ForgottenDeath::Ingredient> ForgottenDeath::Recipe()
 	{
 		std::vector<Ingredient> out;
 		auto* data = RE::TESDataHandler::GetSingleton();
