@@ -33,7 +33,8 @@ Framework).
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
-  A skull, a feather and a dim green light mark the spot (glow and particles in the menu).
+  A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
+  menus or while typing. With Prisma UI, a HUD widget shows where your checkpoint is (position, size and opacity in the menu).
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
@@ -66,7 +67,7 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 ## Requirements
 - SKSE64, Address Library for SKSE Plugins
 - SKSE Menu Framework 3 (settings menu)
-- Recommended: Prisma UI (draws the full-screen downed screen; without it a simple window is used)
+- Recommended: Prisma UI (draws the downed screen and the checkpoint HUD; without it a simple window is used)
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2.
@@ -93,7 +94,7 @@ Not compatible with other death, defeat or bleedout overhauls.
   notifications, `app/` the fall flow, `papyrus/` the RavenNative bindings, `common/` log and settings,
   `vendor/` third-party API headers
 - `data/`: files that ship in the mod (`Raven.esp`, scripts and their sources)
-- `data/PrismaUI/views/Raven/`: the downed screen (HTML, CSS and JS) shown through Prisma UI
+- `data/PrismaUI/views/Raven/`: the downed screen, notifications and checkpoint HUD (HTML, CSS and JS) shown through Prisma UI
 - `data/SKSE/Plugins/NeedsWidget/Icons/`: Raven's Toll icon for Needs Widget AIO (reads the `RavenToll` and
   `RavenTollLimit` globals in `Raven.esp`); its raven picture is in `data/Interface/NeedsWidget/icons/`
 - `art/`, `tools/svg2nwswf.py`: source art and the script that turns it into the Needs Widget icon

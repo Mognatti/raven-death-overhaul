@@ -19,8 +19,8 @@ namespace Raven
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*) override;
 
 	private:
-		/// @brief False while a menu is open or the game is paused, so typing in the console or a text box does not
-		/// set a checkpoint.
+		/// @brief False while typing (text entry), with a menu open (also unpaused ones, as with Skyrim Souls RE), with the
+		/// SKSE Menu Framework open or the game paused, so the key only works in the world.
 		static bool CanUseKey();
 
 		/// @brief Sends the mod event on the game thread. a_source is "key" or "campfire".

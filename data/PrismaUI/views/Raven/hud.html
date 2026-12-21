@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raven - HUD</title>
+<style>
+	@font-face {
+		font-family: "RavenTitle";
+		src: url("fonts/Cinzel-Regular.ttf") format("truetype");
+	}
+	/* Static instance on purpose: Prisma UI's renderer (Ultralight) does not support variable fonts. */
+
+	html, body {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		background: transparent;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	/* The checkpoint widget. Position (left/top, % of the screen), size and opacity come from the plugin. */
+	#checkpoint {
+		position: fixed;
+		left: 2vw;
+		top: 30vh;
+		display: flex;
+		align-items: center;
+		gap: 1vh;
+		padding: 0.8vh 6vh 0.8vh 1.2vh;
+		border-left: 2px solid rgba(158, 27, 27, 0.85);
+		background: linear-gradient(to right, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0) 100%);
+		transform-origin: top left;
+		opacity: 0;
+		transition: opacity 0.4s ease;
+	}
+
+	#checkpoint img {
+		height: 3.4vh;
+		width: 3.4vh;
+		opacity: 0.85;
+	}
+
+	#title {
+		font-family: "RavenTitle", Georgia, serif;
+		font-size: 1.2vh;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		color: #9a9389;
+	}
+
+	#place {
+		font-family: Georgia, serif;
+		font-size: 1.9vh;
+		color: #e8e1d3;
+		text-shadow: 0 0 0.4vh rgba(0, 0, 0, 0.9);
+		white-space: nowrap;
+	}
+</style>
+</head>
+<body>
+<div id="checkpoint">
+	<img id="icon" src="raven.svg" alt="">
+	<div>
+		<div id="title">Checkpoint</div>
+		<div id="place"></div>
+	</div>
+</div>
+
+<script>
+(function () {
+	"use strict";
+
+	const box = document.getElementById("checkpoint");
+	const titleEl = document.getElementById("title");
+	const placeEl = document.getElementById("place");
+	document.getElementById("icon").addEventListener("error", (e) => { e.target.style.display = "none"; });
+
+	function number(value, fallback, min, max) {
+		const n = Number(value);
+		return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+	}
+
+	// Called from the plugin. Argument: JSON string.
+	// { visible, title, place, x (% from left), y (% from top), scale (%), opacity (%) }
+	window.ravenHud = function (json) {
+		let data;
+		try {
+			data = JSON.parse(json);
+		} catch (err) {
+			console.error("ravenHud: bad JSON " + err);
+			return;
+		}
+		titleEl.textContent = data.title || "Checkpoint";
+		placeEl.textContent = data.place || "";
+		box.style.left = number(data.x, 2, 0, 100) + "vw";
+		box.style.top = number(data.y, 30, 0, 100) + "vh";
+		box.style.transform = "scale(" + number(data.scale, 100, 10, 400) / 100 + ")";
+		box.style.opacity = data.visible ? String(number(data.opacity, 85, 0, 100) / 100) : "0";
+	};
+})();
+</script>
+</body>
+</html>

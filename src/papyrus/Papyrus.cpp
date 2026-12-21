@@ -12,6 +12,7 @@
 #include "game/Patches.h"
 #include "game/Toll.h"
 #include "ui/DownedMenu.h"
+#include "ui/Hud.h"
 #include "ui/Notify.h"
 
 namespace Raven
@@ -40,6 +41,7 @@ namespace Raven
 		void SetDestinationLabel(RE::StaticFunctionTag*, std::int32_t a_index, RE::BSFixedString a_label)
 		{
 			Destinations::SetLabel(static_cast<Destination>(a_index), a_label.c_str());
+			Hud::Refresh();
 		}
 
 		RE::BSFixedString DestinationName(RE::StaticFunctionTag*, std::int32_t a_index)

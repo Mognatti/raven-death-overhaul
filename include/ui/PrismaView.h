@@ -25,6 +25,11 @@ namespace Raven
 		/// @param a_json {title, text, seconds}.
 		static void Notify(const std::string& a_json);
 
+		/// @brief Called when the HUD page has loaded (and may have missed earlier updates).
+		static void SetHudReady(void (*a_onReady)());
+		/// @param a_json {visible, title, place, x, y, scale, opacity}: see hud.html.
+		static void Hud(const std::string& a_json);
+
 		/// @return Windows virtual-key code for a DirectInput scan code, 0 when there is none.
 		static int ToVirtualKey(int a_dik);
 	};

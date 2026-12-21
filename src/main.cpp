@@ -10,6 +10,7 @@
 #include "papyrus/Papyrus.h"
 #include "ui/ConfigMenu.h"
 #include "ui/DownedMenu.h"
+#include "ui/Hud.h"
 #include "ui/Notify.h"
 
 namespace
@@ -19,6 +20,7 @@ namespace
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {
 			Raven::ConfigMenu::Register();
 			Raven::DownedMenu::Register();
+			Raven::Hud::Register();
 			Raven::Crafting::FindStations();
 			Raven::Loot::Distribute();
 			Raven::Patches::Detect();

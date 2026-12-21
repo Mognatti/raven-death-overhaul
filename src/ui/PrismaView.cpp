@@ -10,12 +10,22 @@ namespace Raven
 		PRISMA_UI_API::IVPrismaUI1* g_api = nullptr;
 		::PrismaView                g_view = 0;
 		::PrismaView                g_notifyView = 0;
+		::PrismaView                g_hudView = 0;
+		void (*g_onHudReady)() = nullptr;
 		PrismaView::ChooseCallback  g_onChoose = nullptr;
 
 		void OnDomReady(::PrismaView a_view)
 		{
 			Log::Debug("Downed screen page loaded");
 			g_api->Hide(a_view);
+		}
+
+		void OnHudReady(::PrismaView)
+		{
+			Log::Debug("HUD page loaded");
+			if (g_onHudReady) {
+				g_onHudReady();
+			}
 		}
 
 		void OnChoose(const char* a_argument)
@@ -47,6 +57,11 @@ namespace Raven
 		if (!g_api->IsValid(g_notifyView)) {
 			Log::Error("Prisma UI could not create the notification view");
 			g_notifyView = 0;
+		}
+		g_hudView = g_api->CreateView("Raven/hud.html", OnHudReady);
+		if (!g_api->IsValid(g_hudView)) {
+			Log::Error("Prisma UI could not create the HUD view");
+			g_hudView = 0;
 		}
 		Log::Info("Downed screen uses Prisma UI");
 		return true;
@@ -112,6 +127,19 @@ namespace Raven
 			return;
 		}
 		g_api->InteropCall(g_notifyView, "ravenNotify", a_json.c_str());
+	}
+
+	void PrismaView::SetHudReady(void (*a_onReady)())
+	{
+		g_onHudReady = a_onReady;
+	}
+
+	void PrismaView::Hud(const std::string& a_json)
+	{
+		if (!g_api || !g_hudView) {
+			return;
+		}
+		g_api->InteropCall(g_hudView, "ravenHud", a_json.c_str());
 	}
 
 	int PrismaView::ToVirtualKey(int a_dik)

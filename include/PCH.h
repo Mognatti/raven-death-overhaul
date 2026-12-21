@@ -10,6 +10,7 @@
 #include <format>
 #include <fstream>
 #include <map>
+#include <cmath>
 #include <mutex>
 #include <unordered_map>
 #include <random>

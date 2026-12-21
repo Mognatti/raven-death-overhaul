@@ -10,6 +10,7 @@
 #include "game/Patches.h"
 #include "game/Toll.h"
 #include "ui/DownedMenu.h"
+#include "ui/Hud.h"
 #include "ui/Keys.h"
 #include "ui/Notify.h"
 #include "vendor/SKSEMenuFramework.h"
@@ -183,6 +184,28 @@ namespace Raven
 			ImGuiMCP::TextDisabled("Game hours.");
 			SliderSetting("Remind me every", Key::fEffectNotifyEvery, 0.0f, 24.0f, "%.0f h",
 				"Game hours between time-left reminders. 0: off.");
+		}
+
+		void __stdcall RenderHud()
+		{
+			ImGuiMCP::SeparatorText("Checkpoint");
+			CheckboxSetting("Show the checkpoint", Key::bHudCheckpoint, "Where your checkpoint is. Needs Prisma UI.");
+			if (Settings::GetBool(Key::bHudCheckpoint)) {
+				SliderSetting("Left", Key::fHudX, 0.0f, 95.0f, "%.1f%%", "Distance from the left edge of the screen.");
+				SliderSetting("Top", Key::fHudY, 0.0f, 95.0f, "%.1f%%", "Distance from the top edge of the screen.");
+				SliderSetting("Size", Key::fHudScale, 50.0f, 200.0f, "%.0f%%", "");
+				SliderSetting("Opacity", Key::fHudOpacity, 10.0f, 100.0f, "%.0f%%", "");
+			}
+			static std::string shown;
+			std::string now;
+			for (const char* key : { Key::bHudCheckpoint, Key::fHudX, Key::fHudY, Key::fHudScale, Key::fHudOpacity }) {
+				now += std::to_string(Settings::Get(key)) + ";";
+			}
+			if (now != shown) {
+				shown = now;
+				Hud::Refresh();
+			}
+			SaveButton();
 		}
 
 		void __stdcall RenderDeath()
@@ -591,6 +614,7 @@ namespace Raven
 		}
 		SKSEMenuFramework::SetSection("Raven - A Death Overhaul");
 		SKSEMenuFramework::AddSectionItem("General", RenderGeneral);
+		SKSEMenuFramework::AddSectionItem("HUD", RenderHud);
 		SKSEMenuFramework::AddSectionItem("Death", RenderDeath);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
 		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);

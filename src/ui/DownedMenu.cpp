@@ -2,6 +2,7 @@
 #include "common/Json.h"
 #include "common/Log.h"
 #include "common/Settings.h"
+#include "ui/Hud.h"
 #include "ui/Keys.h"
 #include "ui/PrismaView.h"
 #include "vendor/SKSEMenuFramework.h"
@@ -451,6 +452,7 @@ namespace Raven
 		if (g_window && !PrismaView::Available()) {
 			g_window->IsOpen = true;
 		}
+		Hud::Refresh();
 		Log::Info("Downed menu shown (respawn: " + g_offer.respawnLabel + ")");
 	}
 
@@ -469,6 +471,7 @@ namespace Raven
 		if (g_window) {
 			g_window->IsOpen = false;
 		}
+		Hud::Refresh();
 		Log::Debug("Downed menu hidden");
 	}
 

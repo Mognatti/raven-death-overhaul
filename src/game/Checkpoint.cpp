@@ -2,6 +2,7 @@
 #include "common/Log.h"
 #include "common/Settings.h"
 #include "game/Patches.h"
+#include "vendor/SKSEMenuFramework.h"
 
 namespace Raven
 {
@@ -21,10 +22,14 @@ namespace Raven
 	{
 		auto* ui = RE::UI::GetSingleton();
 		auto* controls = RE::ControlMap::GetSingleton();
-		if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+		if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::CursorMenu::MENU_NAME) || ui->IsMenuOpen(RE::Console::MENU_NAME) ||
+			ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) || ui->IsItemMenuOpen() || ui->IsApplicationMenuOpen() || ui->IsModalMenuOpen()) {
 			return false;
 		}
-		return !controls || controls->IsMovementControlsEnabled();
+		if (SKSEMenuFramework::IsInstalled() && SKSEMenuFramework::IsAnyBlockingWindowOpened()) {
+			return false;
+		}
+		return !controls || (controls->GetRuntimeData().textEntryCount <= 0 && controls->IsMovementControlsEnabled());
 	}
 
 	void Checkpoint::Request(const char* a_source)
