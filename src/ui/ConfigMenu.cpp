@@ -220,23 +220,29 @@ namespace Raven
 				SliderSetting("Gold left in it", Key::fBackpackGoldPercent, 0.0f, 100.0f, "%.0f%%", "Share of your gold.");
 				CheckboxSetting("Equipped items too", Key::bBackpackEquipped, "Off: what you wear and hold stays.");
 				Label("What goes into the satchel", "Quest items always stay.");
-				CheckboxSetting("Weapons", Key::bBackpackWeapons, "");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Armor and clothes", Key::bBackpackArmor,
-					Patches::Has(Patches::kMyPrecious) ? "Jewelry included. My Precious patch: rings count as worn."
-											   : "Jewelry included.");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Arrows and bolts", Key::bBackpackAmmo, "");
-				CheckboxSetting("Potions and food", Key::bBackpackPotions, "Potions, poisons, food, drinks.");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Ingredients", Key::bBackpackIngredients, "");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Books and scrolls", Key::bBackpackBooks, "Books, notes, tomes, scrolls.");
-				CheckboxSetting("Soul gems", Key::bBackpackSoulGems, "");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Keys", Key::bBackpackKeys, "");
-				ImGuiMCP::SameLine();
-				CheckboxSetting("Everything else", Key::bBackpackMisc, "Anything not listed above.");
+				if (ImGuiMCP::BeginTable("##RavenSatchelKinds", 3, ImGuiMCP::ImGuiTableFlags_SizingStretchSame)) {
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Weapons", Key::bBackpackWeapons, "");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Armor and clothes", Key::bBackpackArmor,
+						Patches::Has(Patches::kMyPrecious) ? "Jewelry included. My Precious patch: rings count as worn."
+												   : "Jewelry included.");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Arrows and bolts", Key::bBackpackAmmo, "");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Potions and food", Key::bBackpackPotions, "Potions, poisons, food, drinks.");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Ingredients", Key::bBackpackIngredients, "");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Books and scrolls", Key::bBackpackBooks, "Books, notes, tomes, scrolls.");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Soul gems", Key::bBackpackSoulGems, "");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Keys", Key::bBackpackKeys, "");
+					ImGuiMCP::TableNextColumn();
+					CheckboxSetting("Everything else", Key::bBackpackMisc, "Anything not listed above.");
+					ImGuiMCP::EndTable();
+				}
 				CheckboxSetting("Keep favorites", Key::bBackpackKeepFavorites, "Favorites stay with you.");
 				CheckboxSetting("Make the satchel glow", Key::bBackpackGlow, "Easier to spot. Ends when you loot it.");
 			}
