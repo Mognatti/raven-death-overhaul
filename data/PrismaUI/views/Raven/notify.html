@@ -22,9 +22,10 @@
 
 	#stack {
 		position: fixed;
-		left: 0;
-		right: 0;
+		left: 50vw;
 		top: 14vh;
+		width: max-content;
+		transform: translateX(-50%);
 		transform-origin: top center;
 		display: flex;
 		flex-direction: column;
@@ -124,7 +125,8 @@
 		return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 	}
 
-	// Called from the plugin. Argument: JSON string { title, text, seconds, y (% from top), scale (%), opacity (%) }
+	// Called from the plugin. Argument: JSON string
+	// { title, text, seconds, x (% from left, center of the stack), y (% from top), scale (%), opacity (%) }
 	window.ravenNotify = function (json) {
 		let data;
 		try {
@@ -135,7 +137,8 @@
 		}
 
 		stack.style.top = number(data.y, 14, 0, 100) + "vh";
-		stack.style.transform = "scale(" + number(data.scale, 100, 10, 400) / 100 + ")";
+		stack.style.left = number(data.x, 50, 0, 100) + "vw";
+		stack.style.transform = "translateX(-50%) scale(" + number(data.scale, 100, 10, 400) / 100 + ")";
 		stack.style.opacity = String(number(data.opacity, 100, 0, 100) / 100);
 
 		const el = document.createElement("div");

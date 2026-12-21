@@ -40,7 +40,7 @@ debug log in SKSE Menu Framework).
 - **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and
   opacity in the menu's HUD page. Hidden in menus and loading screens.
 - **Notifications**: short messages for getting up, the Toll, saved places, debt, Vengeance and timed effects, each
-  one switchable. With Prisma UI, their height, size and opacity are in the menu.
+  one switchable. With Prisma UI, their position, size and opacity are in the menu.
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,

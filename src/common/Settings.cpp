@@ -69,6 +69,7 @@ namespace Raven
 			{ Key::bCheckpointGlow, 0 },
 			{ Key::iCheckpointParticles, 1 },
 			{ Key::bHudRespawn, 1 },
+			{ Key::fNotifyX, 50 },
 			{ Key::fNotifyY, 14 },
 			{ Key::fNotifyScale, 100 },
 			{ Key::fNotifyOpacity, 100 },
