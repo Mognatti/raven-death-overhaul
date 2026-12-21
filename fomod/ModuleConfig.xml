@@ -39,7 +39,9 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="⚠ Dynamic Bottle Liquids SE (Raven vial)">
-							<description>DBL fills the Raven vial with moving liquid. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
+							<description>DBL fills the Raven vial with moving liquid. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/199666</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -64,7 +66,9 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Blade and Blunt">
-							<description>Keeps B&amp;B injuries working (Raven's wounds turn off) and clears them on respawn.</description>
+							<description>Keeps B&amp;B injuries working (Raven's wounds turn off) and clears them on respawn.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/34549</description>
 							<files>
 								<folder source="bnb" destination="" priority="1" />
 							</files>
@@ -89,7 +93,9 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Survival Mode Improved">
-							<description>Resets hunger, cold and fatigue on respawn. Also covers Starfrost.</description>
+							<description>Resets hunger, cold and fatigue on respawn. Also covers Starfrost.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/78244</description>
 							<files>
 								<folder source="smi" destination="" priority="1" />
 							</files>
@@ -114,7 +120,9 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Campfire">
-							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire sets your checkpoint. Adds Raven - Campfire.esp.</description>
+							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire sets your checkpoint. Adds Raven - Campfire.esp.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/667</description>
 							<files>
 								<folder source="campfire" destination="" priority="1" />
 							</files>
@@ -139,7 +147,9 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ My Precious...es - Multiple Rings SKSE">
-							<description>All your rings count as worn when you fall, spare ones included (My Precious can't tell Raven which are worn). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
+							<description>All your rings count as worn when you fall, spare ones included (My Precious can't tell Raven which are worn). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/180015</description>
 							<files>
 								<folder source="myprecious" destination="" priority="1" />
 							</files>
@@ -158,7 +168,9 @@
 							</typeDescriptor>
 						</plugin>
 						<plugin name="⚠ Ultimate Animated Potions NG (all models)">
-							<description>The bottle in your hand while drinking, matching your model. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
+							<description>The bottle in your hand while drinking, matching your model. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/97674</description>
 							<conditionFlags>
 								<flag name="uap">on</flag>
 							</conditionFlags>

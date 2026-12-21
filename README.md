@@ -84,12 +84,12 @@ Models: Raven vial (default) or the vanilla flask.
 
 ## Compatibility
 Raven works alone. FOMOD patches:
-- **Blade and Blunt**: keeps its injuries working and clears them on respawn.
-- **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
-- **Campfire**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire sets your checkpoint.
-- **My Precious...es**: all rings count as worn when you fall (it can't tell Raven which are worn).
-- **Dynamic Bottle Liquids SE**: moving liquid in the Raven vial. The vanilla flask needs no patch.
-- **Ultimate Animated Potions NG**: the bottle in your hand while drinking.
+- **[Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549)**: keeps its injuries working and clears them on respawn.
+- **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
+- **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire sets your checkpoint.
+- **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
+- **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid in the Raven vial. The vanilla flask needs no patch.
+- **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).
 
 Not compatible with other death, defeat or bleedout overhauls.
