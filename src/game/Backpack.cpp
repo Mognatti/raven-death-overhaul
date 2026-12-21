@@ -80,7 +80,9 @@ namespace Raven
 		std::vector<Move> moves;
 		for (const auto& [object, data] : player->GetInventory()) {
 			const auto& [count, entry] = data;
-			if (!object || count <= 0 || !entry || object == gold || !object->GetPlayable()) {
+			// Nameless items are hidden ones the player never sees (the Unarmed weapon, script tokens): they stay.
+			const char* name = object ? object->GetName() : nullptr;
+			if (!object || count <= 0 || !entry || object == gold || !object->GetPlayable() || !name || !*name) {
 				continue;
 			}
 			if (Keep(*object, *entry, takeWorn)) {
@@ -148,7 +150,9 @@ namespace Raven
 			for (const auto& [object, data] : ref->GetInventory()) {
 				if (object && data.first > 0) {
 					const char* name = object->GetName();
-					items.push_back({ name && *name ? name : std::format("{:08X}", object->GetFormID()), data.first });
+					const auto* file = object->GetFile(0);
+					items.push_back({ name && *name ? name : std::format("Unnamed item ({})", file ? file->GetFilename() : std::string_view("created in game")),
+						data.first });
 				}
 			}
 			std::ranges::sort(items, {}, &Item::name);
