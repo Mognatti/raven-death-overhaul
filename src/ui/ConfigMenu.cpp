@@ -343,12 +343,13 @@ namespace Raven
 			}
 
 			ImGuiMCP::SeparatorText("Wounds");
-			static const char* const kWounds[] = { "Off", "On (Blade and Blunt's injuries take over)", "On, also with Blade and Blunt" };
+			static const char* const kWounds[] = { "Off", "On", "Always on" };
 			ComboSetting("Raven's wounds", Key::iTollWounds, kWounds, 3,
-				"The Toll lowers your max Health in 3 steps. Heals as the Toll eases.");
+				"The Toll lowers your max Health in 3 steps. Heals as the Toll eases. On: off when another injury mod takes over.");
 			if (Settings::GetInt(Key::iTollWounds) != 0) {
-				if (Settings::GetInt(Key::iTollWounds) == 1 && Patches::PluginLoaded("BladeAndBlunt.esp")) {
-					ImGuiMCP::TextDisabled("Blade and Blunt active: Raven's wounds are off.");
+				if (Patches::PluginLoaded("BladeAndBlunt.esp")) {
+					ImGuiMCP::TextDisabled(Settings::GetInt(Key::iTollWounds) == 1 ? "Blade and Blunt active: Raven's wounds are off."
+					                                                               : "Blade and Blunt active: both apply.");
 				}
 				SliderSetting("Minor wound", Key::fWoundMinor, 0.0f, 50.0f, "%.0f%% Health", "Max Health lost, first third of the limit.");
 				SliderSetting("Major wound", Key::fWoundMajor, 0.0f, 75.0f, "%.0f%% Health", "Max Health lost, second third.");
@@ -563,7 +564,7 @@ namespace Raven
 
 			ImGuiMCP::SeparatorText("On respawn");
 			PatchSetting(Patches::kSmi, "Reset hunger, cold and fatigue", Key::bRestoreNeeds, "");
-			PatchSetting(Patches::kBnb, "Remove Blade and Blunt injuries", Key::bClearInjuries, "");
+			PatchSetting(Patches::kBnb, "Remove injuries", Key::bClearInjuries, "");
 
 			ImGuiMCP::SeparatorText("Saved places");
 			for (int i = 0; i < kDestinationCount; ++i) {
