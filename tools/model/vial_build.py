@@ -257,7 +257,6 @@ class Textures:
     SIZE = 1024
     LABEL = (272, 14, 498, 164)      # the paralysis vial's label, at 512
     FEATHER = (310, 312, 510, 392)   # the feather, at 512
-    PAPER = (278, 312)               # a clean strip of the label's paper, at 512
     GREEN = np.array([38, 62, 40], np.float32)
     BONE = np.array([214, 206, 184], np.float32)
 
@@ -290,31 +289,44 @@ class Textures:
         return tuple(x * s for x in r)
 
     def diffuse(self):
-        """The atlas with the green label and icon, and a black feather."""
+        """The atlas with the green label and icon, and a black feather.
+
+        The label is painted from scratch (soft paper grain, a clean dark edge and a thin bone frame): the vanilla
+        paper's cracks and torn border looked broken once tinted and upscaled.
+        """
         a = self.atlas.copy()
         x0, y0, x1, y1 = self.box(self.LABEL)
-        lab = a[y0:y1, x0:x1, :3]
-        sx0, sx1 = self.box(self.PAPER + (0, 0))[:2]
-        strip = a[y0:y1, sx0:sx1, :3]
-        tiles = [strip if i % 2 == 0 else strip[:, ::-1] for i in range((x1 - x0) // strip.shape[1] + 1)]
-        lum = np.concatenate(tiles, axis=1)[:, :x1 - x0].mean(2, keepdims=True) / 255
-        new = np.clip(self.GREEN * (0.55 + 0.9 * lum), 0, 255)
-        h, w = new.shape[:2]
-        edge = np.zeros((h, w, 1), np.float32)
-        bw = 7 * self.SIZE // 512
-        edge[:bw] = edge[-bw:] = edge[:, :bw] = edge[:, -bw:] = 1
-        dark = (lab.mean(2, keepdims=True) < 70) * edge
-        new = new * (1 - dark) + lab * dark
-        size = int(min(h, w) * 0.86)
-        mask = np.asarray(self.icon(size).filter(ImageFilter.GaussianBlur(0.6 * self.SIZE / 512))).astype(np.float32)[..., None] / 255
+        h, w = y1 - y0, x1 - x0
+        grain = self.grain(w, h)
+        new = self.GREEN * (0.85 + 0.3 * grain)[..., None]
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        inset = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+        unit = self.SIZE / 512
+        shade = np.clip(inset / (6 * unit), 0, 1) ** 0.6
+        new *= (0.45 + 0.55 * shade)[..., None]
+        frame = np.clip(1 - np.abs(inset - 7 * unit) / (0.9 * unit), 0, 1)[..., None] * 0.55
+        new = new * (1 - frame) + self.BONE * 0.8 * frame
+        size = int(min(h, w) * 0.80)
+        mask = np.asarray(self.icon(size).filter(ImageFilter.GaussianBlur(0.6 * unit))).astype(np.float32)[..., None] / 255
         iy, ix = (h - size) // 2, (w - size) // 2
-        wear = 0.75 + 0.25 * lum[iy:iy + size, ix:ix + size]
+        wear = (0.9 + 0.1 * grain[iy:iy + size, ix:ix + size])[..., None]
         reg = new[iy:iy + size, ix:ix + size]
         new[iy:iy + size, ix:ix + size] = reg * (1 - mask) + self.BONE * wear * mask
         a[y0:y1, x0:x1, :3] = new
         fx0, fy0, fx1, fy1 = self.box(self.FEATHER)
         a[fy0:fy1, fx0:fx1, :3] = a[fy0:fy1, fx0:fx1, :3].mean(2, keepdims=True) * 0.45 * np.array([1, 1, 1.05])
         return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+    @staticmethod
+    def grain(w, h, seed=3):
+        """Soft paper grain in 0..1: smooth noise at a few scales, no cracks or seams."""
+        rng = np.random.default_rng(seed)
+        out = np.zeros((h, w), np.float32)
+        for cells, weight in ((4, 0.5), (12, 0.3), (40, 0.2)):
+            g = rng.random((max(2, cells * h // w), cells)).astype(np.float32)
+            out += weight * np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC),
+                                       np.float32) / 255
+        return out
 
     def normals(self):
         """The atlas normal map with the label flattened (its swirl is gone)."""
@@ -330,6 +342,52 @@ class Textures:
         rgb = np.array([150, 168, 156], np.float32) * (0.75 + 0.5 * lum)
         al = np.clip(alpha + (0.35 - lum[..., 0]) * 0.35, 0.15, 0.6) * 255
         return Image.fromarray(np.dstack([rgb, al]).clip(0, 255).astype(np.uint8))
+
+    MARBLE_RECT = (0.5, 0.5, 1.0, 1.0)
+    """Where the DBL glass texture holds the liquid pattern (min u, min v, max u, max v): no glass UV falls there."""
+
+    def dbl_glass(self, diffuse):
+        """The DBL glass shape's own texture: the atlas, with a marbled green liquid in MARBLE_RECT.
+
+        DBL samples that rectangle of the shape's diffuse as the liquid's pattern (liquid_texture_rect), like the
+        swirled liquid of ElSopa's potions instead of one flat colour.
+        """
+        a = np.asarray(diffuse.convert('RGBA')).copy()
+        x0, y0, x1, y1 = (int(v * self.SIZE) for v in self.MARBLE_RECT)
+        a[y0:y1, x0:x1] = self.marble(x1 - x0, y1 - y0)
+        return Image.fromarray(a)
+
+    @staticmethod
+    def marble(w, h, seed=11):
+        """Glowing green filaments on a dark green liquid, like ElSopa's potion liquids. Tiles both ways.
+
+        Ridged noise (1 - |2n - 1|) over a domain-warped grid turns each noise layer into thin crossing lines; their
+        sum, raised to high powers, gives a soft green glow with hot, almost white cores where lines meet.
+        """
+        rng = np.random.default_rng(seed)
+
+        def noise(cells):
+            """Smooth value noise at w x h, wrapping both ways."""
+            grid = np.tile(rng.random((cells, cells)), (3, 3))
+            img = Image.fromarray((grid * 255).astype(np.uint8)).resize((3 * w, 3 * h), Image.BICUBIC)
+            return np.asarray(img, np.float32)[h:2 * h, w:2 * w] / 255
+
+        def sample(a, x, y):
+            """a at the (wrapped) points x, y, bilinear."""
+            x, y = np.mod(x, w), np.mod(y, h)
+            x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+            fx, fy = x - x0, y - y0
+            x1, y1 = (x0 + 1) % w, (y0 + 1) % h
+            return (a[y0, x0] * (1 - fx) + a[y0, x1] * fx) * (1 - fy) + (a[y1, x0] * (1 - fx) + a[y1, x1] * fx) * fy
+
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        wx, wy = (noise(3) + noise(6) * 0.5 - 0.75 for _ in range(2))
+        xs, ys = xx + wx * w * 0.35, yy + wy * h * 0.35
+        ridge = sum(0.5 ** i * (1 - np.abs(2 * sample(noise(c), xs, ys) - 1)) ** 3 for i, c in enumerate((4, 8, 16)))
+        r = np.clip((ridge / 1.75 - 0.15) / 0.85, 0, 1)[..., None]
+        base, glow, hot = np.array([12, 40, 22]), np.array([30, 130, 62]), np.array([190, 255, 205])
+        rgb = base + glow * r ** 2 * 1.5 + hot * r ** 9 * 1.6
+        return np.dstack([rgb.clip(0, 255), np.full((h, w), 255)]).astype(np.uint8)
 
     @staticmethod
     def liquid(size=128):
@@ -393,9 +451,12 @@ class DblProfile:
         return [{'name': cls.NAME, 'rings': cls.RINGS,
                  'cavity_shape': {'planes': cls.PLANES, 'radius_scale': cls.RADIUS_SCALE},
                  'indices': indices, 'hex': '#%02X%02X%02X' % cls.LIQUID_RGB, 'color': linear,
-                 'liquid_opacity': 0.6, 'fixed_liquid_opacity': True, 'glass_opacity': 0.28, 'fill': 0.8,
-                 'agitation': 0.3, 'carbonation': 0, 'viscosity': 6, 'extinction': 0.4, 'muddiness': 0.2,
-                 'neutral_glass_tint': True}]
+                 'liquid_opacity': 1, 'fixed_liquid_opacity': True, 'glass_opacity': 0.28, 'fill': 0.8,
+                 'agitation': 0.3, 'carbonation': 0, 'viscosity': 6, 'extinction': 4, 'muddiness': 0.5,
+                 'liquid_emission': 0.65,
+                 'neutral_glass_tint': True, 'colorless_glass': True, 'liquid_texture_strength': 1,
+                 'liquid_texture_rect': list(Textures.MARBLE_RECT), 'liquid_texture_bulk_slosh': True,
+                 'liquid_texture_unmirrored': True}]
 
     @classmethod
     def write(cls, out, indices):
@@ -484,7 +545,9 @@ class Vial:
             return [
                 ('ForgottenDeathBeads', self.beads, bytes(b[7][1]), bytes(b[8][1]), (0x12EC, 128)),
                 ('ForgottenDeathVial', self.body, shader, vial_textures, (0x12EC, 80)),
-                (DblProfile.NAME, self.glass, bytes(glass), vial_textures, (self.BLEND, 0)),
+                (DblProfile.NAME, self.glass, bytes(glass),
+                 self.texture_set(textures, slot0=TEXTURES + 'vial_dbl.dds', slot1=TEXTURES + 'vial_n.dds'),
+                 (self.BLEND, 0)),
             ]
         return [
             ('ForgottenDeathBeads', self.beads, bytes(b[7][1]), bytes(b[8][1]), (0x12EC, 128)),
@@ -579,4 +642,6 @@ if __name__ == '__main__':
     Dds.write(folder / 'vial_glass.dds', tex.glass(diffuse))
     Dds.write(folder / 'vial_liquid.dds', tex.liquid())
     Dds.write(folder / 'vial_liquid_n.dds', tex.flat_normal())
+    if args.dbl:
+        Dds.write(pathlib.Path(args.dbl) / 'textures' / 'Raven' / 'ForgottenDeath' / 'vial_dbl.dds', tex.dbl_glass(diffuse))
     print('OBND', vial.bounds())

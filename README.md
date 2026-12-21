@@ -88,7 +88,7 @@ Raven works alone. FOMOD patches:
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
 - **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire sets your checkpoint.
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
-- **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid in the Raven vial. The vanilla flask needs no patch.
+- **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial. The vanilla flask needs no patch.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).
 
@@ -107,10 +107,11 @@ Not compatible with other death, defeat or bleedout overhauls.
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
 - `tools/model/vial_build.py`: builds the Raven vial (the default model, in `data/`) from the game's own
   `PoisonParalyze04.nif`, the feather of `PoisonDamageHealth05.nif` and the `PoisonBottle` textures: label and
-  feather recoloured, the glass split into an alpha-blended shape, a liquid shape added inside, and its hand-held
+  feather repainted, the glass split into an alpha-blended shape, a liquid shape added inside, and its hand-held
   copy for Ultimate Animated Potions NG ([UAP NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674), `meshes/AnimObjects/`).
   With `--dbl` it also writes the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666) patch:
   no painted liquid, the glass named after a DBL profile, and that profile in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`.
+  The glass gets its own texture, `vial_dbl.dds`, whose lower right quarter is the liquid's pattern (`liquid_texture_rect`).
   It prints the OBND that `tools/build_esp.py` uses
 - `tools/model/anim_object.py`: makes that hand-held copy from a game mesh (used for the vanilla flask's vial)
 - `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as

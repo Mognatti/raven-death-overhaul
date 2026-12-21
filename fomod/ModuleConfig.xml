@@ -39,7 +39,7 @@
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
 						<plugin name="⚠ Dynamic Bottle Liquids SE (Raven vial)">
-							<description>DBL fills the Raven vial with moving liquid. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+							<description>DBL fills the Raven vial with moving liquid, with glowing green streaks. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/199666</description>
 							<conditionFlags>
