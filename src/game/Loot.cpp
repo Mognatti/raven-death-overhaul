@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <format>
 #include <string_view>
 
 #include "common/Log.h"
@@ -49,6 +50,12 @@ namespace Raven
 		return items;
 	}
 
+	std::string Loot::Describe(const RE::TESForm* a_form)
+	{
+		const auto* file = a_form->GetFile(0);
+		return std::format("{:08X} ({})", a_form->GetFormID(), file ? file->GetFilename() : "?"sv);
+	}
+
 	RE::TESLevItem* Loot::OwnList(RE::FormID a_localID)
 	{
 		auto* data = RE::TESDataHandler::GetSingleton();
@@ -82,7 +89,7 @@ namespace Raven
 			if (flags & static_cast<std::uint8_t>(RE::TESLeveledList::Flag::kUseAll)) {
 				lists.push_back(a_list);
 			} else {
-				Log::Info(std::string("Loot: ") + a_list->GetFormEditorID() + " picks one item, left alone");
+				Log::Info("Loot: death item " + Describe(a_list) + " picks one item, left alone");
 			}
 		};
 		for (auto* npc : data->GetFormArray<RE::TESNPC>()) {
@@ -105,7 +112,7 @@ namespace Raven
 			return false;
 		}
 		if (count >= 255) {
-			Log::Error(std::string("Loot: ") + a_target->GetFormEditorID() + " is full, Raven list not added");
+			Log::Error("Loot: " + Describe(a_target) + " is full, Raven list not added");
 			return false;
 		}
 		entries.resize(count + 1);
@@ -142,9 +149,7 @@ namespace Raven
 		}
 		const auto corpseLists = CorpseLists();
 		for (auto* list : corpseLists) {
-			const auto* file = list->GetFile(0);
-			Log::Info(std::string("Loot: death item ") + list->GetFormEditorID() + " (" +
-					  (file ? std::string(file->GetFilename()) : "?") + ")");
+			Log::Info("Loot: death item " + Describe(list));
 		}
 		auto* bossLoot = data->LookupForm<RE::TESLevItem>(kDraugrBossLoot, kSkyrim);
 

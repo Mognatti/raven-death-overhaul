@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <vector>
 
 namespace Raven
@@ -34,6 +35,9 @@ namespace Raven
 		};
 
 		static const std::array<Item, 2>& Items();
+
+		/// @brief A form for the log: FormID and the plugin that adds it (leveled lists keep no EditorID in game).
+		static std::string Describe(const RE::TESForm* a_form);
 
 		/// @brief A Raven.esp leveled list, or null when the plugin is missing.
 		static RE::TESLevItem* OwnList(RE::FormID a_localID);
