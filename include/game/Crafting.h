@@ -34,6 +34,8 @@ namespace Raven
 		static std::vector<Ingredient> Recipe(RE::FormID a_localID);
 
 	private:
+		/// @brief How many the player carries: every inventory change entry of the object plus the base container.
+		/// CommonLib's GetInventoryCounts keeps only the first entry per object, so a second entry was lost.
 		static int Count(const RE::TESBoundObject* a_object);
 
 		static inline std::vector<std::string> s_stations;

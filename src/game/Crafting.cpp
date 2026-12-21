@@ -1,4 +1,7 @@
 #include "game/Crafting.h"
+
+#include <algorithm>
+
 #include "common/Log.h"
 
 namespace Raven
@@ -25,9 +28,23 @@ namespace Raven
 		if (!player || !a_object) {
 			return 0;
 		}
-		const auto counts = player->GetInventoryCounts([a_object](RE::TESBoundObject& a_item) { return &a_item == a_object; });
-		const auto it = counts.find(const_cast<RE::TESBoundObject*>(a_object));
-		return it != counts.end() ? it->second : 0;
+		int total = 0;
+		if (auto* changes = player->GetInventoryChanges(); changes && changes->entryList) {
+			for (const auto* entry : *changes->entryList) {
+				if (entry && entry->object == a_object) {
+					total += entry->countDelta;
+				}
+			}
+		}
+		if (auto* container = player->GetContainer()) {
+			container->ForEachContainerObject([&](RE::ContainerObject& a_entry) {
+				if (a_entry.obj == a_object) {
+					total += a_entry.count;
+				}
+				return RE::BSContainer::ForEachResult::kContinue;
+			});
+		}
+		return std::max(total, 0);
 	}
 
 	int Crafting::Carried(RE::FormID a_localID)

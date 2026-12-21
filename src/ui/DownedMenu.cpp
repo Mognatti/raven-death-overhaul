@@ -453,7 +453,8 @@ namespace Raven
 			g_window->IsOpen = true;
 		}
 		Hud::Refresh();
-		Log::Info("Downed menu shown (respawn: " + g_offer.respawnLabel + ")");
+		Log::Info("Downed menu shown (respawn: " + g_offer.respawnLabel + ", Forgotten Deaths: " +
+				  std::to_string(g_offer.forgottenDeaths) + (g_offer.canUseForgottenDeath ? "" : ", can't use one") + ")");
 	}
 
 	void DownedMenu::Hide()
