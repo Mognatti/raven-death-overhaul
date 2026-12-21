@@ -73,7 +73,7 @@ Download the `Raven - A Death Overhaul` artifact from the latest successful Acti
 The FOMOD asks for the Forgotten Death model and the patches. Patches marked ⚠ are for DLL-only mods: tick them by
 hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` or `Raven - Vanilla Flask.esp` if installed (after `Raven.esp`).
 
-Models: Raven vial (default), Classic (2K), Classic 4K True PBR (Community Shaders), Vanilla flask.
+Models: Raven vial (default) or the vanilla flask.
 
 ## Compatibility
 Raven works alone. FOMOD patches:
@@ -81,7 +81,7 @@ Raven works alone. FOMOD patches:
 - **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
 - **Campfire**: Forgotten Death and Raven Retreat recipes in its crafting; sitting at a campfire sets your checkpoint.
 - **My Precious...es**: all rings count as worn when you fall (it can't tell Raven which are worn).
-- **Dynamic Bottle Liquids SE**: moving liquid in the classic bottles. Not needed for the vial or the vanilla flask.
+- **Dynamic Bottle Liquids SE**: moving liquid in the Raven vial. The vanilla flask needs no patch.
 - **Ultimate Animated Potions NG**: the bottle in your hand while drinking.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).
 
@@ -98,21 +98,17 @@ Not compatible with other death, defeat or bleedout overhauls.
   `RavenTollLimit` globals in `Raven.esp`); its raven picture is in `data/Interface/NeedsWidget/icons/`
 - `art/`, `tools/svg2nwswf.py`: source art and the script that turns it into the Needs Widget icon
 - `tools/build_esp.py`: rebuilds `data/Raven.esp`
-- `tools/model/`: turns the Forgotten Death source model into game files. `pbr_build.py` keeps one bottle,
-  voxel-remeshes and decimates it to 12k triangles and bakes its maps; `pbr_export.py` writes the NIF and BC7
-  textures of the classic model, either for the default shader (`vanilla`, 2K, in `optional/Forgotten Death classic model/`), for Community Shaders True PBR (`pbr`, 4K)
-  or for Dynamic Bottle Liquids SE (`dbl` over the default, `dbl-pbr` over the 4K PBR version). Each mode also writes the
-  hand-held copy that [Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674) shows while drinking (`meshes/AnimObjects/`)
 - `tools/model/vial_build.py`: builds the Raven vial (the default model, in `data/`) from the game's own
   `PoisonParalyze04.nif`, the feather of `PoisonDamageHealth05.nif` and the `PoisonBottle` textures: label and
   feather recoloured, the glass split into an alpha-blended shape, a liquid shape added inside, and its hand-held
-  copy for Ultimate Animated Potions NG. It prints the OBND that `tools/build_esp.py` uses
+  copy for Ultimate Animated Potions NG ([UAP NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674), `meshes/AnimObjects/`).
+  With `--dbl` it also writes the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666) patch:
+  no painted liquid, the glass named after a DBL profile, and that profile in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`.
+  It prints the OBND that `tools/build_esp.py` uses
 - `tools/model/anim_object.py`: makes that hand-held copy from a game mesh (used for the vanilla flask's vial)
-- `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as `classic`
-  (the classic model), `pbr` (its 4K True PBR version), `vanilla` (the vanilla flask), `dbl` and `dbl-pbr` (the [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)
-  patch over each model: the baked glass becomes a glass shell that DBL fills with moving liquid, set up by a profile
-  layer in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`). The `meshes/AnimObjects/` of each one move to their
-  own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
+- `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as
+  `vanilla` (the vanilla flask), `dbl` (the vial's DBL patch) and the other patches. The `meshes/AnimObjects/` of
+  `core`, `dbl` and `vanilla` move to their own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure
@@ -120,15 +116,15 @@ Raven's code (the SKSE plugin, Papyrus scripts, the ESP builder and the build pi
 with the help of an LLM, Claude (Anthropic), under the direction of the author, who designs the
 features, reviews the changes and tests them in game.
 
-The classic Forgotten Death model (2K, optional 4K PBR and the Dynamic Bottle Liquids patch) is derived from a model generated with an AI
-3D-modeling tool and converted to game files by scripts written with Claude. The Raven vial is the game's own
-meshes and textures, edited by a script written with Claude.
+The Raven vial is the game's own meshes and textures, edited by a script written with Claude.
 
 ## Credits
 - The Raven vial is made from Skyrim's own meshes and textures (Bethesda Game Studios).
 - The vanilla flask's hand-held vial (Ultimate Animated Potions NG patch) is built from the fixed
   `PoisonDamageHealth05.nif` of [Assorted mesh fixes](https://www.nexusmods.com/skyrimspecialedition/mods/32117)
   by wankingSkeever, whose permissions allow use of its assets with credit.
+- The DBL patch's cavity (rings and section of the vial's glass) comes from the PoisonParalyze04 profile of
+  [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666) (GPL-3).
 
 ## License
 GPL-3.0. See `LICENSE.md`.

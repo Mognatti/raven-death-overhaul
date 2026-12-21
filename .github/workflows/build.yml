@@ -143,16 +143,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item -Recurse fomod "$out/fomod"
           Copy-Item -Recurse build/package "$out/core"
-          Copy-Item -Recurse "optional/Forgotten Death classic model" "$out/classic"
-          Copy-Item -Recurse "optional/Forgotten Death 4K PBR" "$out/pbr"
           Copy-Item -Recurse "optional/Forgotten Death - Dynamic Bottle Liquids patch" "$out/dbl"
-          Copy-Item -Recurse "optional/Forgotten Death 4K PBR - Dynamic Bottle Liquids patch" "$out/dbl-pbr"
           Copy-Item -Recurse "optional/Campfire patch" "$out/campfire"
           Copy-Item -Recurse "optional/Forgotten Death vanilla flask" "$out/vanilla"
           Copy-Item -Recurse "optional/Blade and Blunt patch" "$out/bnb"
           Copy-Item -Recurse "optional/Survival Mode Improved patch" "$out/smi"
           Copy-Item -Recurse "optional/My Precious patch" "$out/myprecious"
-          foreach ($pair in @(@("core", "uap"), @("classic", "uap-classic"), @("pbr", "uap-pbr"), @("dbl", "uap-dbl"), @("dbl-pbr", "uap-dbl-pbr"), @("vanilla", "uap-vanilla"))) {
+          foreach ($pair in @(@("core", "uap"), @("dbl", "uap-dbl"), @("vanilla", "uap-vanilla"))) {
             New-Item -ItemType Directory -Force -Path "$out/$($pair[1])/meshes" | Out-Null
             Move-Item "$out/$($pair[0])/meshes/AnimObjects" "$out/$($pair[1])/meshes/AnimObjects"
           }

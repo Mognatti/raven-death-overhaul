@@ -10,24 +10,12 @@
 				<group name="Textures" type="SelectExactlyOne">
 					<plugins order="Explicit">
 						<plugin name="Raven vial">
-							<description>Raven's vial: see-through glass, green liquid, black feather, raven label. Vanilla meshes and textures. Works with UAP NG; DBL not needed.</description>
+							<description>Raven's vial: see-through glass, green liquid, black feather, raven label. Vanilla meshes and textures. Works with UAP NG and DBL.</description>
 							<conditionFlags>
 								<flag name="model">vial</flag>
 							</conditionFlags>
 							<typeDescriptor>
 								<type name="Recommended" />
-							</typeDescriptor>
-						</plugin>
-						<plugin name="Classic model (2K)">
-							<description>The original round skull bottle, 2K textures. Works with all patches.</description>
-							<conditionFlags>
-								<flag name="model">classic</flag>
-							</conditionFlags>
-							<files>
-								<folder source="classic" destination="" priority="1" />
-							</files>
-							<typeDescriptor>
-								<type name="Optional" />
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Vanilla flask">
@@ -42,18 +30,6 @@
 								<type name="Optional" />
 							</typeDescriptor>
 						</plugin>
-						<plugin name="4K True PBR">
-							<description>The classic model, 4K True PBR. Needs Community Shaders or Bottled Shaders V2. Works with all patches.</description>
-							<conditionFlags>
-								<flag name="model">pbr</flag>
-							</conditionFlags>
-							<files>
-								<folder source="pbr" destination="" priority="1" />
-							</files>
-							<typeDescriptor>
-								<type name="Optional" />
-							</typeDescriptor>
-						</plugin>
 					</plugins>
 				</group>
 			</optionalFileGroups>
@@ -62,8 +38,8 @@
 			<optionalFileGroups order="Explicit">
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
-						<plugin name="⚠ Dynamic Bottle Liquids SE (classic and 4K PBR models only)">
-							<description>Moving liquid in the classic and 4K PBR bottles. Off for the Raven vial (own liquid) and the vanilla flask (DBL fills it natively). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
+						<plugin name="⚠ Dynamic Bottle Liquids SE (Raven vial)">
+							<description>DBL fills the Raven vial with moving liquid. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.</description>
 							<conditionFlags>
 								<flag name="dbl">on</flag>
 							</conditionFlags>
@@ -72,9 +48,8 @@
 									<defaultType name="Optional" />
 									<patterns>
 										<pattern>
-											<dependencies operator="Or">
+											<dependencies operator="And">
 												<flagDependency flag="model" value="vanilla" />
-												<flagDependency flag="model" value="vial" />
 											</dependencies>
 											<type name="NotUsable" />
 										</pattern>
@@ -211,19 +186,10 @@
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="classic" />
+					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="dbl" destination="" priority="2" />
-				</files>
-			</pattern>
-			<pattern>
-				<dependencies operator="And">
-					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="pbr" />
-				</dependencies>
-				<files>
-					<folder source="dbl-pbr" destination="" priority="2" />
 				</files>
 			</pattern>
 			<pattern>
@@ -233,24 +199,6 @@
 				</dependencies>
 				<files>
 					<folder source="uap" destination="" priority="3" />
-				</files>
-			</pattern>
-			<pattern>
-				<dependencies operator="And">
-					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="model" value="classic" />
-				</dependencies>
-				<files>
-					<folder source="uap-classic" destination="" priority="3" />
-				</files>
-			</pattern>
-			<pattern>
-				<dependencies operator="And">
-					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="model" value="pbr" />
-				</dependencies>
-				<files>
-					<folder source="uap-pbr" destination="" priority="3" />
 				</files>
 			</pattern>
 			<pattern>
@@ -266,20 +214,10 @@
 				<dependencies operator="And">
 					<flagDependency flag="uap" value="on" />
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="classic" />
+					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="uap-dbl" destination="" priority="4" />
-				</files>
-			</pattern>
-			<pattern>
-				<dependencies operator="And">
-					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="pbr" />
-				</dependencies>
-				<files>
-					<folder source="uap-dbl-pbr" destination="" priority="4" />
 				</files>
 			</pattern>
 		</patterns>

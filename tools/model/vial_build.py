@@ -10,10 +10,12 @@ Inputs are the vanilla files, extracted from Skyrim - Meshes0.bsa and Skyrim - T
 with the game's layout (meshes/clutter/potions/..., textures/clutter/...). Writes the world mesh, the hand-held
 copy for Ultimate Animated Potions NG (meshes/AnimObjects, found by file name) and the textures:
 
-    python3 tools/model/vial_build.py <vanilla folder> <out folder>
+    python3 tools/model/vial_build.py <vanilla folder> <out folder> [--dbl <patch folder>]
 
-The repository ships the output in data/ (the default model).
+The repository ships the output in data/ (the default model). With --dbl it also writes the Dynamic Bottle
+Liquids SE patch: the same meshes without the painted liquid, the glass named after a DBL profile, and that profile.
 """
+import json
 import argparse
 import os
 import pathlib
@@ -349,10 +351,56 @@ class Textures:
         return Image.new('RGBA', (size, size), (128, 128, 255, gloss))
 
 
+class DblProfile:
+    """The Dynamic Bottle Liquids SE profile of the vial's glass.
+
+    DBL draws a shape whose name is a profile in its profiles.d layers, with the profile's index count. The cavity
+    is the inside of the vanilla PoisonParalyze04 glass, the same vertices as the vial's: rings give the half-width
+    by height and cavity_shape the rounded, flattened section (DBL's support planes). Both come from DBL's own profile
+    for that bottle (DBL_SSE_nf_a8494e244f7936f6_0_vis10 in its profiles.json, GPL-3). The liquid is Raven's green.
+    """
+
+    NAME = 'DBL_SSE_Raven_ForgottenDeath'
+    RINGS = [[0.1221, 3.7272], [0.7818, 4.6359], [8.1487, 4.6359], [9.0174, 3.3445], [9.0405, 3.2411],
+             [9.3494, 1.7159], [9.3775, 1.5692], [9.4541, 1.129], [14.0835, 1.129], [14.0835, 1.1291],
+             [14.1246, 1.3213], [14.1527, 1.4553], [14.1667, 1.5239], [14.1742, 1.0843], [14.1742, 0.8074],
+             [14.5038, 1.5072]]
+    PLANES = [[1.0, 0.151543], [0.847759, 0.431558], [0.566454, 0.645871], [0.198912, 0.761857],
+              [-0.198912, 0.761857], [-0.566454, 0.645871], [-0.847759, 0.431558], [-1.0, 0.151543],
+              [-1.0, -0.151543], [-0.847759, -0.431558], [-0.566454, -0.645871], [-0.198912, -0.761857],
+              [0.198912, -0.761857], [0.566454, -0.645871], [0.847759, -0.431558], [1.0, -0.151543]]
+    RADIUS_SCALE = 1.312582
+    LIQUID_RGB = (0x6F, 0xD0, 0x8C)
+
+    @classmethod
+    def profile(cls, indices):
+        """The profile layer. indices: the glass shape's triangle count times 3."""
+        linear = [round((c / 255) ** 2.2, 4) for c in cls.LIQUID_RGB]
+        return [{'name': cls.NAME, 'rings': cls.RINGS,
+                 'cavity_shape': {'planes': cls.PLANES, 'radius_scale': cls.RADIUS_SCALE},
+                 'indices': indices, 'hex': '#%02X%02X%02X' % cls.LIQUID_RGB, 'color': linear,
+                 'liquid_opacity': 0.6, 'fixed_liquid_opacity': True, 'glass_opacity': 0.28, 'fill': 0.8,
+                 'agitation': 0.3, 'carbonation': 0, 'viscosity': 6, 'extinction': 0.4, 'muddiness': 0.2,
+                 'neutral_glass_tint': True}]
+
+    @classmethod
+    def write(cls, out, indices):
+        """Writes the layer where DBL reads profiles.d."""
+        path = pathlib.Path(out) / 'SKSE' / 'Plugins' / 'DynamicBottleLiquidsSE' / 'profiles.d' / '50-Raven-ForgottenDeath.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(cls.profile(indices), indent=2) + '\n')
+
+
 class Vial:
-    """Assembles the world mesh and the hand-held copy from the vanilla vials."""
+    """Assembles the world mesh and the hand-held copy from the vanilla vials.
+
+    dbl: the Dynamic Bottle Liquids SE version. Its glass is the faces DBL's own PoisonParalyze04 patch uses (the
+    vial's glass plus the rim of the neck), named DblProfile.NAME, with DBL's glass material (no depth write, alpha
+    0.98, the bottle's textures); the painted liquid is left out, since DBL draws the liquid."""
 
     BODY_GLASS_UV = staticmethod(lambda u: ((u[:, 0] < 0.235) & (u[:, 1] > 0.34)) | ((u[:, 0] < 0.5) & (u[:, 1] < 0.33)))
+    DBL_GLASS_UV = staticmethod(lambda u: Vial.BODY_GLASS_UV(u) | ((u[:, 0] > 0.24) & (u[:, 0] < 0.36) & (u[:, 1] > 0.74) & (u[:, 1] < 0.86))
+                                | ((u[:, 0] < 0.235) & (u[:, 1] > 0.32)))
     FEATHER_AT = ((1.28, -0.78, 12.3), (6.48, -3.98, 19.3), 0.9)  # quill tucked under the neck band (z 11.8-13.8)
     LABEL_UV = (272 / 512, 14 / 512, 498 / 512, 164 / 512)
     LABEL_LIFT = 0.12  # the vanilla label sits 0.03 units off the glass: too close once the glass is see-through
@@ -361,14 +409,15 @@ class Vial:
     CAST_SHADOWS = 0x200
     BLEND = 0x00ED  # blend on, source alpha / inverse source alpha
 
-    def __init__(self, vanilla):
+    def __init__(self, vanilla, dbl=False):
         """vanilla: the folder with meshes/clutter/potions/poisonparalyze04.nif and poisondamagehealth05.nif."""
         potions = pathlib.Path(vanilla) / 'meshes' / 'clutter' / 'potions'
+        self.dbl = dbl
         self.nif = Nif(potions / 'poisonparalyze04.nif')
         b = self.nif.blocks
         self.beads = Shape(b[6][1])          # the string, its beads and the neck band (GenericPotion01)
         body = Shape(b[10][1])               # bottle, label, stopper (PoisonBottle atlas)
-        glass = self.BODY_GLASS_UV(body.uv[body.tris].mean(1))
+        glass = (self.DBL_GLASS_UV if dbl else self.BODY_GLASS_UV)(body.uv[body.tris].mean(1))
         self.glass, self.body = body.subset(glass), body.subset(~glass)
         self.lift_label()
         self.body.append(*Feather(Shape(Nif(potions / 'poisondamagehealth05.nif').blocks[6][1])).placed(*self.FEATHER_AT))
@@ -414,10 +463,18 @@ class Vial:
         """(name, Shape, shader, texture set, alpha (flags, threshold) or None) of every shape, opaque ones first."""
         b = self.nif.blocks
         shader, textures = bytes(b[11][1]), b[12][1]
+        vial_textures = self.texture_set(textures, slot0=TEXTURES + 'vial.dds', slot1=TEXTURES + 'vial_n.dds')
+        if self.dbl:
+            glass = bytearray(self.shader(shader, flags2_clear=self.ZBUFFER_WRITE))
+            struct.pack_into('<f', glass, 64, 0.98)
+            return [
+                ('ForgottenDeathBeads', self.beads, bytes(b[7][1]), bytes(b[8][1]), (0x12EC, 128)),
+                ('ForgottenDeathVial', self.body, shader, vial_textures, (0x12EC, 80)),
+                (DblProfile.NAME, self.glass, bytes(glass), vial_textures, (self.BLEND, 0)),
+            ]
         return [
             ('ForgottenDeathBeads', self.beads, bytes(b[7][1]), bytes(b[8][1]), (0x12EC, 128)),
-            ('ForgottenDeathVial', self.body, shader,
-             self.texture_set(textures, slot0=TEXTURES + 'vial.dds', slot1=TEXTURES + 'vial_n.dds'), (0x12EC, 80)),
+            ('ForgottenDeathVial', self.body, shader, vial_textures, (0x12EC, 80)),
             ('ForgottenDeathLiquid', self.liquid,
              self.shader(shader, type_=0, flags1_clear=self.ENV_MAP, emissive=(0.25, 0.75, 0.4, 0.3)),
              self.texture_set(textures, slot0=TEXTURES + 'vial_liquid.dds', slot1=TEXTURES + 'vial_liquid_n.dds',
@@ -488,12 +545,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('vanilla')
     parser.add_argument('out')
+    parser.add_argument('--dbl', help='also write the Dynamic Bottle Liquids SE patch to this folder')
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     vial = Vial(args.vanilla)
-    vial.write_world(out / 'meshes' / 'Raven' / 'ForgottenDeath.nif')
-    for hand in ('ForgottenDeath.nif', 'Raven/ForgottenDeath.nif'):
-        vial.write_hand(out / 'meshes' / 'AnimObjects' / hand)
+    for folder, model in ((out, vial),) + (((pathlib.Path(args.dbl), Vial(args.vanilla, dbl=True)),) if args.dbl else ()):
+        model.write_world(folder / 'meshes' / 'Raven' / 'ForgottenDeath.nif')
+        for hand in ('ForgottenDeath.nif', 'Raven/ForgottenDeath.nif'):
+            model.write_hand(folder / 'meshes' / 'AnimObjects' / hand)
+    if args.dbl:
+        dbl = Vial(args.vanilla, dbl=True)
+        DblProfile.write(args.dbl, len(dbl.glass.tris) * 3)
+        print('DBL glass triangles', len(dbl.glass.tris))
     tex = Textures(args.vanilla)
     folder = out / 'textures' / 'Raven' / 'ForgottenDeath'
     diffuse = tex.diffuse()
