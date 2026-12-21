@@ -25,6 +25,7 @@
 		left: 0;
 		right: 0;
 		top: 14vh;
+		transform-origin: top center;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -118,7 +119,12 @@
 		setTimeout(() => el.remove(), 900);
 	}
 
-	// Called from the plugin. Argument: JSON string { title, text, seconds }
+	function number(value, fallback, min, max) {
+		const n = Number(value);
+		return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+	}
+
+	// Called from the plugin. Argument: JSON string { title, text, seconds, y (% from top), scale (%), opacity (%) }
 	window.ravenNotify = function (json) {
 		let data;
 		try {
@@ -127,6 +133,10 @@
 			console.error("ravenNotify: bad JSON " + err);
 			return;
 		}
+
+		stack.style.top = number(data.y, 14, 0, 100) + "vh";
+		stack.style.transform = "scale(" + number(data.scale, 100, 10, 400) / 100 + ")";
+		stack.style.opacity = String(number(data.opacity, 100, 0, 100) / 100);
 
 		const el = document.createElement("div");
 		el.className = "toast";

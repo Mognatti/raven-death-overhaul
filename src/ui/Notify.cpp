@@ -58,7 +58,9 @@ namespace Raven
 		if (PrismaView::Available()) {
 			const auto seconds = std::clamp(Settings::GetFloat(Key::fNotificationSeconds), 1.0f, 30.0f);
 			PrismaView::Notify("{\"title\":\"" + Json::Escape(a_message.title) + "\",\"text\":\"" + Json::Escape(a_message.text) +
-							   "\",\"seconds\":" + std::to_string(seconds) + "}");
+							   "\",\"seconds\":" + std::to_string(seconds) + ",\"y\":" + std::to_string(Settings::GetFloat(Key::fNotifyY)) +
+							   ",\"scale\":" + std::to_string(Settings::GetFloat(Key::fNotifyScale)) +
+							   ",\"opacity\":" + std::to_string(Settings::GetFloat(Key::fNotifyOpacity)) + "}");
 			return;
 		}
 		const auto& [title, text] = a_message;

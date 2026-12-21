@@ -291,6 +291,9 @@ namespace Raven
 			}
 			SliderSetting("Notification time", Key::fNotificationSeconds, 2.0f, 15.0f, "%.0f s", "");
 			ImGuiMCP::TextWrapped("Wait while sleep, level up or stats menus are open.");
+			SliderSetting("From the top", Key::fNotifyY, 0.0f, 90.0f, "%.1f%%", "Needs Prisma UI, like size and opacity.");
+			SliderSetting("Size", Key::fNotifyScale, 50.0f, 200.0f, "%.0f%%", "");
+			SliderSetting("Opacity", Key::fNotifyOpacity, 10.0f, 100.0f, "%.0f%%", "");
 
 			ImGuiMCP::SeparatorText("What to show");
 			CheckboxSetting("Getting up and respawning", Key::bNotifyGetUp, "Who got you up, Toll and destination.");
