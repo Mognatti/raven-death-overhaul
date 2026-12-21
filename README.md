@@ -86,7 +86,7 @@ Models: Raven vial (default) or the vanilla flask.
 Raven works alone. FOMOD patches:
 - **Blade and Blunt**: keeps its injuries working and clears them on respawn.
 - **Survival Mode Improved** (and Starfrost): resets hunger, cold and fatigue on respawn.
-- **Campfire**: Forgotten Death and Raven Retreat recipes in its crafting; sitting at a campfire sets your checkpoint.
+- **Campfire**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire sets your checkpoint.
 - **My Precious...es**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **Dynamic Bottle Liquids SE**: moving liquid in the Raven vial. The vanilla flask needs no patch.
 - **Ultimate Animated Potions NG**: the bottle in your hand while drinking.

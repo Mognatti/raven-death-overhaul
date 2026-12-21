@@ -16,6 +16,9 @@ namespace Raven
 		if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
 			holder->AddEventSink<RE::TESFurnitureEvent>(&sink);
 		}
+		if (auto* ui = RE::UI::GetSingleton()) {
+			ui->AddEventSink<RE::MenuOpenCloseEvent>(&sink);
+		}
 	}
 
 	bool Checkpoint::CanUseKey()
@@ -53,13 +56,47 @@ namespace Raven
 		return std::ranges::any_of(kSeats, [&](RE::FormID a_local) { return data->LookupForm(a_local, "Campfire.esm") == a_base; });
 	}
 
+	bool Checkpoint::CampfireCheckpointsOn()
+	{
+		return Settings::GetBool(Key::bCampfireCheckpoint) && Patches::Has(Patches::kCampfire);
+	}
+
+	bool Checkpoint::NearFire()
+	{
+		auto* data = RE::TESDataHandler::GetSingleton();
+		auto* fires = data ? data->LookupForm<RE::BGSListForm>(0x02899F, "Campfire.esm") : nullptr;  ///< _Camp_HeatSources_Fire
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		auto* tes = RE::TES::GetSingleton();
+		if (!fires || !player || !tes) {
+			return false;
+		}
+		bool found = false;
+		tes->ForEachReferenceInRange(player, kFireReach, [&](RE::TESObjectREFR* a_ref) {
+			const auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
+			if (base && !a_ref->IsDisabled() && fires->HasForm(base)) {
+				found = true;
+				return RE::BSContainer::ForEachResult::kStop;
+			}
+			return RE::BSContainer::ForEachResult::kContinue;
+		});
+		return found;
+	}
+
 	RE::BSEventNotifyControl Checkpoint::ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*)
 	{
 		if (!a_event || a_event->type.get() != RE::TESFurnitureEvent::FurnitureEventType::kEnter || !a_event->actor || !a_event->actor->IsPlayerRef() ||
-			!a_event->targetFurniture || !Settings::GetBool(Key::bCampfireCheckpoint) || !Patches::Has(Patches::kCampfire)) {
+			!a_event->targetFurniture || !CampfireCheckpointsOn()) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
-		if (IsCampfireSeat(a_event->targetFurniture->GetBaseObject())) {
+		if (IsCampfireSeat(a_event->targetFurniture->GetBaseObject()) || NearFire()) {
+			Request("campfire");
+		}
+		return RE::BSEventNotifyControl::kContinue;
+	}
+
+	RE::BSEventNotifyControl Checkpoint::ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)
+	{
+		if (a_event && a_event->opening && a_event->menuName == RE::SleepWaitMenu::MENU_NAME && CampfireCheckpointsOn() && NearFire()) {
 			Request("campfire");
 		}
 		return RE::BSEventNotifyControl::kContinue;

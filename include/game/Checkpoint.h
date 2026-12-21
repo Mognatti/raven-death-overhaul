@@ -4,10 +4,12 @@ namespace Raven
 {
 	/// @brief What sets a checkpoint from the plugin's side, through the "Raven_Checkpoint" mod event:
 	/// the checkpoint key (iKeyCheckpoint; the player script decides whether a Raven Retreat is used up, or none with
-	/// bCheckpointFree) and, with the Campfire patch, sitting at a campfire (free, bCampfireCheckpoint).
+	/// bCheckpointFree) and, with the Campfire patch, resting at a fire (free, bCampfireCheckpoint): sitting at a campfire
+	/// you built, or sitting down or opening the wait/sleep menu next to any fire Campfire counts as one (world fires too).
 	class Checkpoint final :
 		public RE::BSTEventSink<RE::InputEvent*>,
-		public RE::BSTEventSink<RE::TESFurnitureEvent>
+		public RE::BSTEventSink<RE::TESFurnitureEvent>,
+		public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 	public:
 		/// @brief Starts listening to the keyboard and to furniture use.
@@ -15,8 +17,11 @@ namespace Raven
 
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override;
 
-		/// @brief Sitting down at a campfire with Campfire's own sit marker sends the event with "campfire".
+		/// @brief Sitting down at a campfire (Campfire's own sit marker, or any seat next to a fire) sends "campfire".
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*) override;
+
+		/// @brief Opening the wait/sleep menu next to a fire sends "campfire".
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
 		/// @brief False while typing (text entry), with a menu open (also unpaused ones, as with Skyrim Souls RE), with the
@@ -28,5 +33,14 @@ namespace Raven
 
 		/// @brief Whether a_base is one of Campfire's sit markers for the player (_Camp_CampfireSitMarkerPlayer and its VR twin).
 		static bool IsCampfireSeat(const RE::TESForm* a_base);
+
+		/// @brief True when the Campfire patch and bCampfireCheckpoint are on.
+		static bool CampfireCheckpointsOn();
+
+		/// @brief Whether an enabled fire from Campfire's _Camp_HeatSources_Fire list (world fires and built ones) is within
+		/// kFireReach of the player.
+		static bool NearFire();
+
+		static constexpr float kFireReach = 400.0f;  ///< ~5.7 m; Campfire's cooking pot looks 300 units around for its fire.
 	};
 }
