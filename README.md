@@ -6,8 +6,8 @@ respawn at a safe place, or respawn where you fell and pay the price.
 
 Status: **phase 4** (downed state, downed menu with timer, respawn at last bed / last location /
 last inn / where you fell / a checkpoint you set, followers who win the fight or run to get you up, Forgotten Death,
-Raven's Toll, pay the price, backpack, Shaken and Vengeance, settings and debug log in SKSE Menu
-Framework).
+Raven's Toll, pay the price, backpack, Shaken and Vengeance, respawn widget and notifications, settings and
+debug log in SKSE Menu Framework).
 
 ## Forgotten Death and Raven's Toll
 - **Forgotten Death**: while you are down, the downed menu spends one to get you back up. Drunk while
@@ -34,7 +34,13 @@ Framework).
   cooking pot, or Campfire crafting with its patch) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
-  menus or while typing. With Prisma UI, a HUD widget shows where you would respawn now (side, position, size and opacity in the menu).
+  menus or while typing.
+
+## On screen
+- **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and
+  opacity in the menu's HUD page. Hidden in menus and loading screens.
+- **Notifications**: short messages for getting up, the Toll, saved places, debt, Vengeance and timed effects, each
+  one switchable. With Prisma UI, their height, size and opacity are in the menu.
 
 ## Pay the price, backpack, Shaken and Vengeance
 - **Respawn here and pay the price**: offered when a Forgotten Death cannot get you up (none left,
