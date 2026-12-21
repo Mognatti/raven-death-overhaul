@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <string_view>
 
 #include "common/Log.h"
 #include "common/Settings.h"
@@ -13,12 +15,9 @@ namespace Raven
 		constexpr auto kPlugin = "Raven.esp"sv;
 		constexpr auto kSkyrim = "Skyrim.esm"sv;
 
-		/// @brief Death items that every draugr and every necromancer or conjurer carries; both use "Use All", so
-		/// the Raven list rolls on its own and takes nothing away from them.
-		constexpr std::array kCorpseLists{
-			std::pair{ RE::FormID{ 0x3AD7F }, "DeathItemDraugr" },
-			std::pair{ RE::FormID{ 0x8601A }, "DeathItemWarlock" },
-		};
+		/// @brief The death item of necromancers and conjurers. It uses "Use All", so the Raven list rolls on its
+		/// own and takes nothing away from it. Draugr death items are found by race instead (CorpseLists).
+		constexpr RE::FormID kDeathItemWarlock = 0x8601A;
 
 		/// @brief The boss chests' loot list. It picks one item, so the Raven list goes into the chests holding it.
 		constexpr RE::FormID kDraugrBossLoot = 0xB4209;
@@ -39,10 +38,60 @@ namespace Raven
 		};
 	}
 
+	const std::array<Loot::Item, 2>& Loot::Items()
+	{
+		static const std::array<Item, 2> items{
+			Item{ "Forgotten Death", 0x80D, 0x80E, 0x80F, Key::iLootCorpseChance, Key::iLootBossChestChance,
+				Key::iLootVendorChance },
+			Item{ "Raven Retreat", 0x834, 0x835, 0x836, Key::iLootRetreatCorpseChance, Key::iLootRetreatBossChestChance,
+				Key::iLootRetreatVendorChance },
+		};
+		return items;
+	}
+
 	RE::TESLevItem* Loot::OwnList(RE::FormID a_localID)
 	{
 		auto* data = RE::TESDataHandler::GetSingleton();
 		return data ? data->LookupForm<RE::TESLevItem>(a_localID, kPlugin) : nullptr;
+	}
+
+	bool Loot::IsDraugr(const RE::TESNPC& a_npc)
+	{
+		const auto* race = a_npc.race;
+		const char* id = race ? race->GetFormEditorID() : nullptr;
+		if (!id) {
+			return false;
+		}
+		std::string lower(id);
+		std::ranges::transform(lower, lower.begin(), [](unsigned char a_c) { return static_cast<char>(std::tolower(a_c)); });
+		return lower.find("draugr") != std::string::npos;
+	}
+
+	std::vector<RE::TESLevItem*> Loot::CorpseLists()
+	{
+		std::vector<RE::TESLevItem*> lists;
+		auto* data = RE::TESDataHandler::GetSingleton();
+		if (!data) {
+			return lists;
+		}
+		const auto add = [&lists](RE::TESLevItem* a_list) {
+			if (!a_list || std::ranges::find(lists, a_list) != lists.end()) {
+				return;
+			}
+			const auto flags = static_cast<std::uint8_t>(a_list->llFlags);
+			if (flags & static_cast<std::uint8_t>(RE::TESLeveledList::Flag::kUseAll)) {
+				lists.push_back(a_list);
+			} else {
+				Log::Info(std::string("Loot: ") + a_list->GetFormEditorID() + " picks one item, left alone");
+			}
+		};
+		for (auto* npc : data->GetFormArray<RE::TESNPC>()) {
+			if (npc && IsDraugr(*npc)) {
+				add(npc->deathItem);
+			}
+		}
+		add(data->LookupForm<RE::TESLevItem>(kDeathItemWarlock, kSkyrim));
+		return lists;
 	}
 
 	bool Loot::AddToList(RE::TESLevItem* a_target, RE::TESLevItem* a_list)
@@ -56,7 +105,7 @@ namespace Raven
 			return false;
 		}
 		if (count >= 255) {
-			Log::Error(std::string("Loot: ") + a_target->GetFormEditorID() + " is full, Forgotten Death not added");
+			Log::Error(std::string("Loot: ") + a_target->GetFormEditorID() + " is full, Raven list not added");
 			return false;
 		}
 		entries.resize(count + 1);
@@ -88,38 +137,49 @@ namespace Raven
 	void Loot::Distribute()
 	{
 		auto* data = RE::TESDataHandler::GetSingleton();
-		auto* corpse = OwnList(kCorpseList);
-		auto* bossChest = OwnList(kBossChestList);
-		auto* vendor = OwnList(kVendorList);
-		if (!data || !corpse || !bossChest || !vendor) {
-			Log::Error("Loot: Raven.esp leveled lists not found, no Forgotten Death in loot or shops");
+		if (!data) {
 			return;
 		}
-
-		for (const auto& [id, name] : kCorpseLists) {
-			auto* list = data->LookupForm<RE::TESLevItem>(id, kSkyrim);
-			if (AddToList(list, corpse)) {
-				Log::Info(std::string("Loot: added to ") + name);
-			}
+		const auto corpseLists = CorpseLists();
+		for (auto* list : corpseLists) {
+			const auto* file = list->GetFile(0);
+			Log::Info(std::string("Loot: death item ") + list->GetFormEditorID() + " (" +
+					  (file ? std::string(file->GetFilename()) : "?") + ")");
 		}
-
 		auto* bossLoot = data->LookupForm<RE::TESLevItem>(kDraugrBossLoot, kSkyrim);
-		int chests = 0;
-		if (bossLoot) {
-			for (auto* container : data->GetFormArray<RE::TESObjectCONT>()) {
-				if (container && Holds(*container, bossLoot) && AddToContainer(container, bossChest)) {
-					++chests;
+
+		for (const auto& item : Items()) {
+			auto* corpse = OwnList(item.corpse);
+			auto* bossChest = OwnList(item.bossChest);
+			auto* vendor = OwnList(item.vendor);
+			if (!corpse || !bossChest || !vendor) {
+				Log::Error(std::string("Loot: Raven.esp lists not found, no ") + item.name + " in loot or shops");
+				continue;
+			}
+
+			int added = 0;
+			for (auto* list : corpseLists) {
+				added += AddToList(list, corpse) ? 1 : 0;
+			}
+			Log::Info(std::string("Loot: ") + item.name + " in " + std::to_string(added) + " death item(s)");
+
+			int chests = 0;
+			if (bossLoot) {
+				for (auto* container : data->GetFormArray<RE::TESObjectCONT>()) {
+					if (container && Holds(*container, bossLoot) && AddToContainer(container, bossChest)) {
+						++chests;
+					}
 				}
 			}
-		}
-		Log::Info("Loot: added to " + std::to_string(chests) + " draugr boss chest(s)");
+			Log::Info(std::string("Loot: ") + item.name + " in " + std::to_string(chests) + " draugr boss chest(s)");
 
-		for (const auto& [id, name] : kVendorChests) {
-			auto* chest = data->LookupForm<RE::TESObjectCONT>(id, kSkyrim);
-			if (AddToContainer(chest, vendor)) {
-				Log::Info(std::string("Loot: sold by ") + name);
-			} else if (!chest) {
-				Log::Info(std::string("Loot: merchant chest not found: ") + name);
+			for (const auto& [id, name] : kVendorChests) {
+				auto* chest = data->LookupForm<RE::TESObjectCONT>(id, kSkyrim);
+				if (AddToContainer(chest, vendor)) {
+					Log::Info(std::string("Loot: ") + item.name + " sold by " + name);
+				} else if (!chest) {
+					Log::Info(std::string("Loot: merchant chest not found: ") + name);
+				}
 			}
 		}
 
@@ -136,8 +196,10 @@ namespace Raven
 
 	void Loot::ApplyChances()
 	{
-		SetChance(kCorpseList, Key::iLootCorpseChance);
-		SetChance(kBossChestList, Key::iLootBossChestChance);
-		SetChance(kVendorList, Key::iLootVendorChance);
+		for (const auto& item : Items()) {
+			SetChance(item.corpse, item.corpseKey);
+			SetChance(item.bossChest, item.bossChestKey);
+			SetChance(item.vendor, item.vendorKey);
+		}
 	}
 }

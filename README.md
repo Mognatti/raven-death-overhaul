@@ -13,9 +13,9 @@ debug log in SKSE Menu Framework).
 - **Forgotten Death**: while you are down, the downed menu spends one to get you back up. Drunk while
   standing, it eases the Toll by 1 and does nothing else. Recipe: 1 Charred Skeever Hide, 1 Mudcrab
   Chitin and 1 Hawk Feathers, at a cooking pot, or in Campfire's survival crafting with the Campfire patch.
-  It also turns up on dead draugr, necromancers and conjurers (5%), in draugr boss chests (25%) and in
-  the stock of shady merchants (50% per restock): Babette, Grave Concoctions, The Hag's Cure, Falion,
-  the orc wise women, Atub and the Khajiit caravans. All three chances are in the menu (0 turns one off).
+  It also turns up on dead draugr (from any mod), necromancers and conjurers (5%), in draugr boss chests
+  (25%) and in the stock of shady merchants (50% per restock): Babette, Grave Concoctions, The Hag's Cure,
+  Falion, the orc wise women, Atub and the Khajiit caravans. Chances are on the menu's Loot page (0: off).
 - **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
@@ -31,7 +31,7 @@ debug log in SKSE Menu Framework).
   dungeon or the edge of a town. A new place counts after 5 seconds in it. Fast travel or carriage saves
   the arrival point.
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
-  cooking pot, or Campfire crafting with its patch) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
+  cooking pot, or Campfire crafting with its patch; found like Forgotten Death, own chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
   menus or while typing.

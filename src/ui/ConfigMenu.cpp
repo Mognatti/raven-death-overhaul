@@ -437,13 +437,26 @@ namespace Raven
 			ImGuiMCP::SeparatorText("Recipe");
 			RecipeLines(Crafting::kForgottenDeathRecipe);
 
-			ImGuiMCP::SeparatorText("Where it turns up");
-			IntSliderSetting("Draugr and warlock corpses (%)", Key::iLootCorpseChance, 0, 100,
-				"Draugr, necromancers, conjurers. 0: off.");
-			IntSliderSetting("Draugr boss chests (%)", Key::iLootBossChestChance, 0, 100,
-				"Final chest of draugr crypts. 0: off.");
-			IntSliderSetting("Shady merchants (%)", Key::iLootVendorChance, 0, 100,
+			ImGuiMCP::TextDisabled("Where it turns up: see Loot.");
+			SaveButton();
+		}
+
+		/// @brief The chances of one item in the three places it turns up.
+		void LootChances(const char* a_corpseKey, const char* a_bossChestKey, const char* a_vendorKey)
+		{
+			IntSliderSetting("Draugr and warlock corpses (%)", a_corpseKey, 0, 100,
+				"Any draugr, necromancers, conjurers. 0: off.");
+			IntSliderSetting("Draugr boss chests (%)", a_bossChestKey, 0, 100, "Final chest of draugr crypts. 0: off.");
+			IntSliderSetting("Shady merchants (%)", a_vendorKey, 0, 100,
 				"Babette, Falion, Khajiit caravans and similar. 0: off.");
+		}
+
+		void __stdcall RenderLoot()
+		{
+			ImGuiMCP::SeparatorText("Forgotten Death");
+			LootChances(Key::iLootCorpseChance, Key::iLootBossChestChance, Key::iLootVendorChance);
+			ImGuiMCP::SeparatorText("Raven Retreat");
+			LootChances(Key::iLootRetreatCorpseChance, Key::iLootRetreatBossChestChance, Key::iLootRetreatVendorChance);
 			Loot::ApplyChances();
 			SaveButton();
 		}
@@ -633,6 +646,7 @@ namespace Raven
 		SKSEMenuFramework::AddSectionItem("Death", RenderDeath);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
 		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);
+		SKSEMenuFramework::AddSectionItem("Loot", RenderLoot);
 		SKSEMenuFramework::AddSectionItem("Pay the price", RenderPayThePrice);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
 		SKSEMenuFramework::AddSectionItem("Respawn", RenderRespawn);

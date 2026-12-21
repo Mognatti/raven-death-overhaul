@@ -85,6 +85,12 @@ class FormIds:
     """Raven Retreat at the cooking pot, beside the Forgotten Death."""
     CHECKPOINT_FEATHER = 0x01000833
     """RavenCheckpointFeather: the Hagraven Feathers model as a static, laid at the checkpoint by the alias script."""
+    LOOT_RETREAT_CORPSE = 0x01000834
+    """RavenLootRetreatCorpse: one Raven Retreat, added by the plugin to the draugr and warlock death items."""
+    LOOT_RETREAT_BOSS_CHEST = 0x01000835
+    """RavenLootRetreatBossChest: one Raven Retreat, added by the plugin to draugr boss chests."""
+    LOOT_RETREAT_VENDOR = 0x01000836
+    """RavenLootRetreatVendor: one Raven Retreat, added by the plugin to shady merchants' chests."""
 
     CLASS_PRIEST = 0x00013276
     CLASS_CHILD = 0x00013279
@@ -220,7 +226,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 66, 0x834)),
+            sub('HEDR', struct.pack('<fII', 1.71, 69, 0x837)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -517,8 +523,8 @@ class RavenPlugin(Writer):
                  sub('NAM1', struct.pack('<H', 1))]
         return self.record('COBJ', form_id, subs)
 
-    def loot_list(self, form_id, editor_id, chance_none):
-        """A leveled item list with one Forgotten Death at level 1.
+    def loot_list(self, form_id, editor_id, chance_none, item=FormIds.FORGOTTEN_DEATH):
+        """A leveled item list with one item (Forgotten Death by default) at level 1.
 
         chance_none is only the default: the plugin sets it from the loot settings at data load.
         """
@@ -529,14 +535,18 @@ class RavenPlugin(Writer):
             sub('LVLD', struct.pack('<B', chance_none)),
             sub('LVLF', struct.pack('<B', 0)),
             sub('LLCT', struct.pack('<B', 1)),
-            sub('LVLO', struct.pack('<HHIHH', 1, 0, FormIds.FORGOTTEN_DEATH, 1, 0)),
+            sub('LVLO', struct.pack('<HHIHH', 1, 0, item, 1, 0)),
         ])
 
     def loot_lists(self):
-        """The three lists the plugin hands out: corpses, boss chests, shady merchants."""
+        """The lists the plugin hands out, for each item: corpses, boss chests, shady merchants."""
+        retreat = FormIds.RAVEN_RETREAT
         return [self.loot_list(FormIds.LOOT_CORPSE, 'RavenLootCorpse', 95),
                 self.loot_list(FormIds.LOOT_BOSS_CHEST, 'RavenLootBossChest', 75),
-                self.loot_list(FormIds.LOOT_VENDOR, 'RavenLootVendor', 50)]
+                self.loot_list(FormIds.LOOT_VENDOR, 'RavenLootVendor', 50),
+                self.loot_list(FormIds.LOOT_RETREAT_CORPSE, 'RavenLootRetreatCorpse', 95, retreat),
+                self.loot_list(FormIds.LOOT_RETREAT_BOSS_CHEST, 'RavenLootRetreatBossChest', 75, retreat),
+                self.loot_list(FormIds.LOOT_RETREAT_VENDOR, 'RavenLootRetreatVendor', 50, retreat)]
 
     def ctda(self, operator, value, function, param1=0, param2=0, run_on=0, reference=0, flags=0):
         """A condition. With CONDITION_USE_GLOBAL in flags, value is a GLOB Form ID compared against."""
