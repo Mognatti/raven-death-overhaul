@@ -36,6 +36,16 @@ class Dds:
     """BC7 DDS files with a DX10 header and a full mip chain (linear, for the game's default shader)."""
 
     @staticmethod
+    def half(img):
+        """img at half size, each channel on its own.
+
+        Resizing RGBA in Pillow premultiplies by alpha: where alpha is a specular mask near 0 (the normal map), the
+        mips came out black and the label showed dark holes in game.
+        """
+        size = (max(1, img.size[0] // 2), max(1, img.size[1] // 2))
+        return Image.merge('RGBA', [band.resize(size, Image.LANCZOS) for band in img.split()])
+
+    @staticmethod
     def write(path, img):
         """Compresses img and writes it to path."""
         img = img.convert('RGBA')
@@ -48,7 +58,7 @@ class Dds:
             mips.append(etcpak.compress_bc7(np.ascontiguousarray(a).tobytes(), pw, ph))
             if cur.size == (1, 1):
                 break
-            cur = cur.resize((max(1, cur.size[0] // 2), max(1, cur.size[1] // 2)), Image.LANCZOS)
+            cur = Dds.half(cur)
         w, h = img.size
         u32 = lambda *v: struct.pack('<' + 'I' * len(v), *v)
         head = b'DDS ' + u32(124, 0x1 | 0x2 | 0x4 | 0x1000 | 0x20000 | 0x80000, h, w, len(mips[0]), 0, len(mips))
