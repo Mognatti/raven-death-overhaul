@@ -2,8 +2,9 @@
 
 namespace Raven
 {
-	/// @brief The checkpoint widget on the HUD (Prisma UI, Data/PrismaUI/views/Raven/hud.html): the place of the
-	/// current checkpoint, where the menu puts it. Hidden with no checkpoint, in menus, while loading and with the HUD off.
+	/// @brief The respawn widget on the HUD (Prisma UI, Data/PrismaUI/views/Raven/hud.html): where you would respawn
+	/// now (the destination the menu picks, with its fallbacks) and its place, on the side and spot the menu sets.
+	/// Hidden in menus, while loading, on the downed screen and with the HUD off.
 	class Hud : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 	public:
@@ -15,11 +16,11 @@ namespace Raven
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
-		/// @brief True when no menu covers the world and the HUD is showing.
+		/// @brief True for a menu that covers the world (inventory, map, loading screen...).
+		static bool Covers(std::string_view a_menu);
+		/// @brief True when no covering menu is open and the HUD is showing.
 		static bool WorldShowing();
-		/// @brief "Riverwood" from the checkpoint label "Checkpoint: Riverwood"; empty with no checkpoint.
-		static std::string Place();
-		/// @brief Sends the widget its state when it changed: after a new checkpoint, a menu, or a setting. Game thread.
+		/// @brief Sends the widget its state when it changed: after a new place, a menu, or a setting. Game thread.
 		static void Update();
 		/// @brief Sends the state again even if unchanged (the page has just loaded).
 		static void Resend();

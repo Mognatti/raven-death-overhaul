@@ -20,7 +20,8 @@
 		user-select: none;
 	}
 
-	/* The checkpoint widget. Position (left/top, % of the screen), size and opacity come from the plugin. */
+	/* The respawn widget. Side, position (% of the screen from that side and from the top), size and opacity come
+	   from the plugin. On the right it is mirrored: red edge, fade and text all face the screen edge. */
 	#checkpoint {
 		position: fixed;
 		left: 2vw;
@@ -33,6 +34,19 @@
 		background: linear-gradient(to right, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0) 100%);
 		transform-origin: top left;
 		opacity: 0;
+	}
+
+	#checkpoint.right {
+		flex-direction: row-reverse;
+		text-align: right;
+		padding: 0.8vh 1.2vh 0.8vh 6vh;
+		border-left: none;
+		border-right: 2px solid rgba(158, 27, 27, 0.85);
+		background: linear-gradient(to left, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0) 100%);
+		transform-origin: top right;
+	}
+
+	#checkpoint.shown {
 		transition: opacity 0.4s ease;
 	}
 
@@ -63,7 +77,7 @@
 <div id="checkpoint">
 	<img id="icon" src="raven.svg" alt="">
 	<div>
-		<div id="title">Checkpoint</div>
+		<div id="title">Respawn</div>
 		<div id="place"></div>
 	</div>
 </div>
@@ -83,7 +97,7 @@
 	}
 
 	// Called from the plugin. Argument: JSON string.
-	// { visible, title, place, x (% from left), y (% from top), scale (%), opacity (%) }
+	// { visible, right, title, place, x (% from the side), y (% from top), scale (%), opacity (%) }
 	window.ravenHud = function (json) {
 		let data;
 		try {
@@ -92,11 +106,16 @@
 			console.error("ravenHud: bad JSON " + err);
 			return;
 		}
-		titleEl.textContent = data.title || "Checkpoint";
+		titleEl.textContent = data.title || "Respawn";
 		placeEl.textContent = data.place || "";
-		box.style.left = number(data.x, 2, 0, 100) + "vw";
+		const side = number(data.x, 2, 0, 100) + "vw";
+		box.classList.toggle("right", !!data.right);
+		box.style.left = data.right ? "auto" : side;
+		box.style.right = data.right ? side : "auto";
 		box.style.top = number(data.y, 30, 0, 100) + "vh";
 		box.style.transform = "scale(" + number(data.scale, 100, 10, 400) / 100 + ")";
+		// Fades in; hides at once (the plugin also hides the whole view).
+		box.classList.toggle("shown", !!data.visible);
 		box.style.opacity = data.visible ? String(number(data.opacity, 85, 0, 100) / 100) : "0";
 	};
 })();

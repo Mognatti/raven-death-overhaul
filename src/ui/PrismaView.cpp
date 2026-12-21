@@ -134,12 +134,18 @@ namespace Raven
 		g_onHudReady = a_onReady;
 	}
 
-	void PrismaView::Hud(const std::string& a_json)
+	void PrismaView::Hud(const std::string& a_json, bool a_visible)
 	{
 		if (!g_api || !g_hudView) {
 			return;
 		}
+		if (!a_visible) {
+			g_api->Hide(g_hudView);
+		}
 		g_api->InteropCall(g_hudView, "ravenHud", a_json.c_str());
+		if (a_visible) {
+			g_api->Show(g_hudView);
+		}
 	}
 
 	int PrismaView::ToVirtualKey(int a_dik)

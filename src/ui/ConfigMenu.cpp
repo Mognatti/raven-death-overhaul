@@ -186,25 +186,34 @@ namespace Raven
 				"Game hours between time-left reminders. 0: off.");
 		}
 
-		void __stdcall RenderHud()
+		/// @brief Refreshes the HUD widget when a setting it shows changed (sliders move it live).
+		void WatchHud()
 		{
-			ImGuiMCP::SeparatorText("Checkpoint");
-			CheckboxSetting("Show the checkpoint", Key::bHudCheckpoint, "Where your checkpoint is. Needs Prisma UI.");
-			if (Settings::GetBool(Key::bHudCheckpoint)) {
-				SliderSetting("Left", Key::fHudX, 0.0f, 95.0f, "%.1f%%", "Distance from the left edge of the screen.");
-				SliderSetting("Top", Key::fHudY, 0.0f, 95.0f, "%.1f%%", "Distance from the top edge of the screen.");
-				SliderSetting("Size", Key::fHudScale, 50.0f, 200.0f, "%.0f%%", "");
-				SliderSetting("Opacity", Key::fHudOpacity, 10.0f, 100.0f, "%.0f%%", "");
-			}
 			static std::string shown;
 			std::string now;
-			for (const char* key : { Key::bHudCheckpoint, Key::fHudX, Key::fHudY, Key::fHudScale, Key::fHudOpacity }) {
+			for (const char* key : { Key::bHudRespawn, Key::iHudSide, Key::fHudX, Key::fHudY, Key::fHudScale, Key::fHudOpacity,
+					 Key::iRespawnDestination, Key::bAllowRespawnWhereFell }) {
 				now += std::to_string(Settings::Get(key)) + ";";
 			}
 			if (now != shown) {
 				shown = now;
 				Hud::Refresh();
 			}
+		}
+
+		void __stdcall RenderHud()
+		{
+			ImGuiMCP::SeparatorText("Respawn point");
+			CheckboxSetting("Show where you respawn", Key::bHudRespawn, "The destination set in Respawn, and its place. Needs Prisma UI.");
+			if (Settings::GetBool(Key::bHudRespawn)) {
+				static const char* kSides[] = { "Left", "Right" };
+				ComboSetting("Side", Key::iHudSide, kSides, 2, "");
+				SliderSetting("From the side", Key::fHudX, 0.0f, 95.0f, "%.1f%%", "Distance from that edge of the screen.");
+				SliderSetting("From the top", Key::fHudY, 0.0f, 95.0f, "%.1f%%", "");
+				SliderSetting("Size", Key::fHudScale, 50.0f, 200.0f, "%.0f%%", "");
+				SliderSetting("Opacity", Key::fHudOpacity, 10.0f, 100.0f, "%.0f%%", "");
+			}
+			WatchHud();
 			SaveButton();
 		}
 
@@ -565,6 +574,7 @@ namespace Raven
 					ImGuiMCP::TextUnformatted(label.c_str());
 				}
 			}
+			WatchHud();
 			SaveButton();
 		}
 

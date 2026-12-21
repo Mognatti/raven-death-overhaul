@@ -27,8 +27,9 @@ namespace Raven
 
 		/// @brief Called when the HUD page has loaded (and may have missed earlier updates).
 		static void SetHudReady(void (*a_onReady)());
-		/// @param a_json {visible, title, place, x, y, scale, opacity}: see hud.html.
-		static void Hud(const std::string& a_json);
+		/// @param a_json {visible, right, title, place, x, y, scale, opacity}: see hud.html.
+		/// @param a_visible Shows or hides the whole view (a hidden view draws nothing, also during loading screens).
+		static void Hud(const std::string& a_json, bool a_visible);
 
 		/// @return Windows virtual-key code for a DirectInput scan code, 0 when there is none.
 		static int ToVirtualKey(int a_dik);
