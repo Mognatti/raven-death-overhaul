@@ -1,5 +1,5 @@
 Scriptname RavenTIFEaseToll extends TopicInfo Hidden
-{Temple priest line "It is done": takes RavenTollPrice in gold and sets the Toll to 0. The line only shows when the player carries enough gold.}
+{Temple priest line "It is done" (after "Here is the gold."): takes RavenTollPrice in gold, sets the Toll to 0 and shows the toll notification. The line only shows when the player carries enough gold.}
 
 Function Fragment_0(ObjectReference akSpeakerRef)
 	Actor player = Game.GetPlayer()
@@ -13,5 +13,10 @@ Function Fragment_0(ObjectReference akSpeakerRef)
 		EndIf
 		toll.SetValue(0)
 		RavenNative.Log("A priest eased the Toll to 0 for " + cost + " gold", 1)
+		String count = "Raven's Toll 0"
+		If !RavenNative.GetBool("bTollNoLimit")
+			count += " / " + RavenNative.GetInt("iTollLimit")
+		EndIf
+		RavenNative.Notify("The Raven looks away", count, "toll")
 	EndIf
 EndFunction

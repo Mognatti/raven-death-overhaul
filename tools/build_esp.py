@@ -91,6 +91,12 @@ class FormIds:
     """RavenLootRetreatBossChest: one Raven Retreat, added by the plugin to draugr boss chests."""
     LOOT_RETREAT_VENDOR = 0x01000836
     """RavenLootRetreatVendor: one Raven Retreat, added by the plugin to shady merchants' chests."""
+    EASE_TOLL_OFFER = 0x01000837
+    """The priest names the price (<Global=RavenTollPrice>) and offers the two choices below."""
+    EASE_TOLL_ACCEPT_TOPIC = 0x01000838
+    """"Here is the gold.": the priest takes it (EASE_TOLL_PAID) or says you lack it (EASE_TOLL_SHORT)."""
+    EASE_TOLL_DECLINE_TOPIC = 0x01000839
+    EASE_TOLL_DECLINE = 0x0100083A
 
     CLASS_PRIEST = 0x00013276
     CLASS_CHILD = 0x00013279
@@ -226,7 +232,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 69, 0x837)),
+            sub('HEDR', struct.pack('<fII', 1.71, 75, 0x83B)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -251,6 +257,7 @@ class RavenPlugin(Writer):
             sub('VMAD', self.alias_vmad()),
             sub('FULL', z('Raven - A Death Overhaul')),
             sub('DNAM', struct.pack('<HBBII', self.QUEST_START_GAME_ENABLED, 60, 0xff, 0, 0)),
+            sub('QTGL', u32(FormIds.TOLL_PRICE)),
             sub('NEXT', b''),
             sub('ANAM', u32(1)),
             sub('ALST', u32(0)),
@@ -586,8 +593,11 @@ class RavenPlugin(Writer):
 
     INFO_RANDOM = 0x0002
 
-    def info(self, form_id, editor_id, text, conditions, fragment=None, flags=0):
-        """A response line with no voice: Fuz Ro D-oh shows it for the right time."""
+    def info(self, form_id, editor_id, text, conditions, fragment=None, flags=0, choices=()):
+        """A response line with no voice: Fuz Ro D-oh shows it for the right time.
+
+        choices: the topics the player picks from after the line (TCLT).
+        """
         sub, z = self.sub, self.zstring
         subs = [sub('EDID', z(editor_id))]
         if fragment:
@@ -595,6 +605,7 @@ class RavenPlugin(Writer):
         subs += [
             sub('ENAM', struct.pack('<HH', flags, 0)),
             sub('CNAM', b'\x00'),
+            *(sub('TCLT', self.u32(c)) for c in choices),
             sub('TRDT', struct.pack('<IIIB3xIB3x', 0, 50, 0, 1, 0, 1)),
             sub('NAM1', z(text)),
             sub('NAM2', b'\x00'),
@@ -616,8 +627,19 @@ class RavenPlugin(Writer):
         ])
         return branch, dial + self.child_group(topic_id, 7, infos)
 
+    def follow_up(self, branch_id, topic_id, editor_id, prompt, infos):
+        """A topic offered only by an info's choices (TCLT), in that info's branch, and its group of infos."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        dial = self.record('DIAL', topic_id, [
+            sub('EDID', z(editor_id)), sub('FULL', z(prompt)), sub('PNAM', struct.pack('<f', 50.0)),
+            sub('BNAM', u32(branch_id)), sub('QNAM', u32(FormIds.QUEST)), sub('DATA', bytes(4)),
+            sub('SNAM', b'CUST'), sub('TIFC', u32(len(infos))),
+        ])
+        return dial + self.child_group(topic_id, 7, infos)
+
     def priest_topics(self):
-        """Two lines for temple priests: pay the debt, and ease the Toll for gold. First matching info wins."""
+        """Two lines for temple priests: pay the debt, and ease the Toll for gold (the priest names the price, then
+        "Here is the gold." or "Not now."). First matching info wins."""
         priest = self.priest_conditions()
         debt, toll, price = FormIds.DEBT, FormIds.TOLL, FormIds.TOLL_PRICE
         pay = self.topic(FormIds.PAY_DEBT_BRANCH, FormIds.PAY_DEBT_TOPIC, 'RavenPayDebtTopic',
@@ -633,13 +655,23 @@ class RavenPlugin(Writer):
                           "Can you ease the Raven's Toll?", [
             self.info(FormIds.EASE_TOLL_NOTHING, 'RavenEaseTollNothing', 'The Raven has not marked you. Go in peace.',
                       priest + [self.global_is(self.OPERATOR_EQUAL, toll, 0.0)]),
+            self.info(FormIds.EASE_TOLL_OFFER, 'RavenEaseTollOffer',
+                      'For an offering of <Global=RavenTollPrice> gold, the temple will ask the Raven to forget your face.',
+                      priest, choices=(FormIds.EASE_TOLL_ACCEPT_TOPIC, FormIds.EASE_TOLL_DECLINE_TOPIC)),
+        ])
+        accept = self.follow_up(FormIds.EASE_TOLL_BRANCH, FormIds.EASE_TOLL_ACCEPT_TOPIC, 'RavenEaseTollAccept',
+                                'Here is the gold.', [
             self.info(FormIds.EASE_TOLL_PAID, 'RavenEaseTollPaid',
                       'It is done. The Raven forgets your face, for now. The temple thanks you for your offering.',
                       priest + [self.player_gold_at_least(price)], fragment='RavenTIFEaseToll'),
             self.info(FormIds.EASE_TOLL_SHORT, 'RavenEaseTollShort',
-                      'Such a blessing asks for an offering, and you do not carry enough gold. Come back when you do.',
-                      priest),
+                      'You do not carry enough gold. Come back when you do.', priest),
         ])
+        decline = self.follow_up(FormIds.EASE_TOLL_BRANCH, FormIds.EASE_TOLL_DECLINE_TOPIC, 'RavenEaseTollDecline',
+                                 'Not now.', [
+            self.info(FormIds.EASE_TOLL_DECLINE, 'RavenEaseTollDeclined', 'As you wish. The Raven is patient.', priest),
+        ])
+        ease = ease[0], ease[1] + accept + decline
         return [pay[0], ease[0]], pay[1] + ease[1]
 
     REVIVE_TEXTS = ('Up you get. Not today.', 'Stay with me! Come on, on your feet.',

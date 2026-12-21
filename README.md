@@ -50,7 +50,8 @@ debug log in SKSE Menu Framework).
   debt also keeps Forgotten Deaths from getting you up.
 - **Paying**: in the menu (Pay the price > Pay debt, as much as you carry) or to a temple priest
   ("I want to pay the Raven's price", the whole debt). Priests in temples (LocTypeTemple, Priest
-  class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold.
+  class or JobPriestFaction) also ease the Toll to 0 for an offering: Toll x level x 25 gold. The priest names the price first; the player
+  answers "Here is the gold." or "Not now." (fixed lines, so player voice mods voice them once).
   The lines have no voice; Fuz Ro D-oh shows them for the right time.
 - **Backpack**: on a respawn, a glowing satchel stays where you fell with 20% of each stack you carry and 50%
   of your gold, marked by a Misc objective until you take something from it. Worn items stay unless you turn
