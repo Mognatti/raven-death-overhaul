@@ -19,6 +19,8 @@ Framework).
 - **Raven's Toll**: each get-up with help (a Forgotten Death, or followers) adds 1. At the limit
   (3 by default) only respawning is left. Respawning resets it, and it eases by 1 for every few hours
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
+- **Followers**: the nearest ones run to you. Getting you up takes 5 seconds (menu); a hit stops it,
+  and they fight that enemy before trying again.
 - **Wounds**: the Toll weighs on you like an injury: a minor wound (-10% maximum Health), a major one
   (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, an offering to a
   temple priest, or a Forgotten Death drunk while standing (one step down).

@@ -75,6 +75,14 @@ namespace Raven
 		g_api->InteropCall(g_view, "ravenUpdate", a_json.c_str());
 	}
 
+	void PrismaView::Rescue(const std::string& a_json)
+	{
+		if (!g_api) {
+			return;
+		}
+		g_api->InteropCall(g_view, "ravenRescue", a_json.c_str());
+	}
+
 	void PrismaView::Hide()
 	{
 		if (!g_api) {

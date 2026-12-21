@@ -66,6 +66,15 @@ namespace Raven
 
 		bool IsFightOver(RE::StaticFunctionTag*, float a_radius) { return Followers::IsFightOver(a_radius); }
 
+		void WatchRescuers(RE::StaticFunctionTag*, std::vector<RE::Actor*> a_rescuers) { Followers::WatchRescuers(a_rescuers); }
+
+		RE::Actor* TakeRescuerAttacker(RE::StaticFunctionTag*, RE::Actor* a_rescuer) { return Followers::TakeAttacker(a_rescuer); }
+
+		void ShowRescueProgress(RE::StaticFunctionTag*, RE::BSFixedString a_name, float a_progress)
+		{
+			DownedMenu::SetRescue(a_name.c_str(), a_progress);
+		}
+
 		std::int32_t ConsumeDebugRequest(RE::StaticFunctionTag*) { return ToInt(Requests::Consume()); }
 		void EndBleedoutCamera(RE::StaticFunctionTag*) { DownedMenu::EndBleedoutCamera(); }
 		void RefreshHands(RE::StaticFunctionTag*) { Hands::Refresh(); }
@@ -114,6 +123,9 @@ namespace Raven
 		a_vm->RegisterFunction("Notify"sv, kClass, PapyrusNotify, true);
 		a_vm->RegisterFunction("FindRescuers"sv, kClass, FindRescuers);
 		a_vm->RegisterFunction("IsFightOver"sv, kClass, IsFightOver);
+		a_vm->RegisterFunction("WatchRescuers"sv, kClass, WatchRescuers, true);
+		a_vm->RegisterFunction("TakeRescuerAttacker"sv, kClass, TakeRescuerAttacker, true);
+		a_vm->RegisterFunction("ShowRescueProgress"sv, kClass, ShowRescueProgress, true);
 		a_vm->RegisterFunction("ConsumeDebugRequest"sv, kClass, ConsumeDebugRequest, true);
 		a_vm->RegisterFunction("EndBleedoutCamera"sv, kClass, EndBleedoutCamera);
 		a_vm->RegisterFunction("RefreshHands"sv, kClass, RefreshHands);

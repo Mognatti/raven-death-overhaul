@@ -234,6 +234,38 @@
 	#root.looking #look-hint {
 		opacity: 0;
 	}
+	/* A follower getting the player up: stays visible while looking around */
+	#rescue {
+		position: absolute;
+		left: 50%;
+		bottom: 11vh;
+		width: 32vh;
+		transform: translateX(-50%);
+		text-align: center;
+		color: var(--bone);
+		font-family: Georgia, serif;
+		font-size: 1.8vh;
+		opacity: 0;
+		transition: opacity 0.4s ease;
+	}
+
+	#rescue.on {
+		opacity: 0.9;
+	}
+
+	#rescue-track {
+		margin-top: 0.8vh;
+		height: 0.5vh;
+		background: rgba(232, 225, 211, 0.15);
+	}
+
+	#rescue-fill {
+		height: 100%;
+		width: 0;
+		background: var(--bone);
+		transition: width 0.4s linear;
+	}
+
 	.num {
 		font-family: "RavenTitle", Georgia, serif;
 		font-size: 0.92em;
@@ -248,6 +280,7 @@
 	<div id="options"></div>
 	<div id="timer"></div>
 	<div id="look-hint"></div>
+	<div id="rescue"><div id="rescue-text"></div><div id="rescue-track"><div id="rescue-fill"></div></div></div>
 </div>
 
 <script>
@@ -276,6 +309,9 @@
 	const timerEl = document.getElementById("timer");
 	const titleEl = document.getElementById("title");
 	const lookHintEl = document.getElementById("look-hint");
+	const rescueEl = document.getElementById("rescue");
+	const rescueTextEl = document.getElementById("rescue-text");
+	const rescueFillEl = document.getElementById("rescue-fill");
 
 	let options = [];   // { id, label, sub, key, enabled }
 	let selected = 0;
@@ -439,6 +475,7 @@
 
 		// Restart the CSS animations
 		root.classList.remove("shown", "ready", "looking");
+		rescueEl.classList.remove("on");
 		void root.offsetWidth;
 		root.classList.add("shown");
 		clearTimeout(readyTimer);
@@ -461,8 +498,35 @@
 		render();
 	};
 
+	// A follower getting the player up. { text, progress (0 to 1) }; empty text hides it.
+	window.ravenRescue = function (json) {
+		let data;
+		try {
+			data = JSON.parse(json);
+		} catch (err) {
+			console.error("ravenRescue: bad JSON " + err);
+			return;
+		}
+		if (!data.text) {
+			rescueEl.classList.remove("on");
+			return;
+		}
+		rescueTextEl.textContent = data.text;
+		const percent = Math.max(0, Math.min(1, Number(data.progress) || 0)) * 100;
+		if (!rescueEl.classList.contains("on")) {
+			rescueFillEl.style.transition = "none";
+			rescueFillEl.style.width = percent + "%";
+			void rescueFillEl.offsetWidth;
+			rescueFillEl.style.transition = "";
+			rescueEl.classList.add("on");
+		} else {
+			rescueFillEl.style.width = percent + "%";
+		}
+	};
+
 	window.ravenHide = function () {
 		open = false;
+		rescueEl.classList.remove("on");
 		clearTimeout(readyTimer);
 		clearInterval(tickTimer);
 		root.classList.remove("shown", "ready", "looking");

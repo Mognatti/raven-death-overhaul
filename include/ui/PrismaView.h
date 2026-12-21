@@ -16,6 +16,8 @@ namespace Raven
 		/// @brief Replaces the options of the open screen without restarting its timer or animations.
 		static void Update(const std::string& a_json);
 		static void Hide();
+		/// @param a_json {text, progress}; empty text hides the bar.
+		static void Rescue(const std::string& a_json);
 
 		/// @brief Releases the cursor so the camera can move (true), or takes it back (false).
 		static void SetLooking(bool a_looking);

@@ -1,9 +1,34 @@
 #include "game/Followers.h"
+#include "common/Log.h"
 
 namespace Raven
 {
 	namespace
 	{
+		std::mutex                                       g_hitLock;
+		std::unordered_map<RE::FormID, RE::ActorHandle> g_attackers;  ///< Rescuer -> last attacker (null = none yet).
+
+		/// @brief Records who hits a watched rescuer.
+		class HitSink final : public RE::BSTEventSink<RE::TESHitEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent* a_event, RE::BSTEventSource<RE::TESHitEvent>*) override
+			{
+				if (!a_event || !a_event->target || !a_event->cause) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				auto* attacker = a_event->cause->As<RE::Actor>();
+				if (!attacker || attacker->IsPlayerRef() || attacker->IsPlayerTeammate()) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				std::lock_guard lock(g_hitLock);
+				if (auto it = g_attackers.find(a_event->target->GetFormID()); it != g_attackers.end()) {
+					it->second = attacker->GetHandle();
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+
 		template <class F>
 		void ForEachNearbyActor(F&& a_fn)
 		{
@@ -70,5 +95,40 @@ namespace Raven
 			}
 		});
 		return followerStanding && !enemyFighting;
+	}
+
+	void Followers::Register()
+	{
+		static HitSink sink;
+		if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton()) {
+			holder->AddEventSink<RE::TESHitEvent>(&sink);
+			Log::Info("Rescuer hit tracking registered");
+		}
+	}
+
+	void Followers::WatchRescuers(const std::vector<RE::Actor*>& a_rescuers)
+	{
+		std::lock_guard lock(g_hitLock);
+		g_attackers.clear();
+		for (auto* actor : a_rescuers) {
+			if (actor) {
+				g_attackers.emplace(actor->GetFormID(), RE::ActorHandle{});
+			}
+		}
+	}
+
+	RE::Actor* Followers::TakeAttacker(RE::Actor* a_rescuer)
+	{
+		if (!a_rescuer) {
+			return nullptr;
+		}
+		std::lock_guard lock(g_hitLock);
+		auto it = g_attackers.find(a_rescuer->GetFormID());
+		if (it == g_attackers.end()) {
+			return nullptr;
+		}
+		auto attacker = it->second.get();
+		it->second = RE::ActorHandle{};
+		return attacker.get();
 	}
 }

@@ -28,6 +28,10 @@ Int Property kRequestRemoveShaken = 13 AutoReadOnly
 Int Property kRequestGainVengeance = 14 AutoReadOnly
 Int Property kRequestGiveForgottenDeath = 15 AutoReadOnly
 Int Property kRequestGiveRavenRetreat = 16 AutoReadOnly
+{What each rescuing follower is doing.}
+Int Property kRescueRunning = 0 AutoReadOnly
+Int Property kRescueGettingUp = 1 AutoReadOnly
+Int Property kRescueFighting = 2 AutoReadOnly
 
 Keyword Property LocTypeInn Auto
 Static Property XMarker Auto
@@ -90,6 +94,13 @@ ObjectReference[] kCheckpointParts
 Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
 Bool bCheckpointGlowOn = False
+Int[] iRescueState
+; Per rescuer: kRescueRunning, kRescueGettingUp or kRescueFighting.
+Actor[] kRescueFoe
+; Per rescuer: the attacker it fights before trying again.
+Int iRescuer = -1
+; The rescuer getting the player up now, -1 for none.
+Float fRescueDone = 0.0
 Location kConfirmedLoc = None
 Bool bConfirmedSet = False
 Location kPendingLoc = None
@@ -708,6 +719,10 @@ Bool Function StartRescue(Actor[] akOut)
 		RavenNative.Log("Rescue: no follower close enough", 1)
 		Return False
 	EndIf
+	iRescueState = new Int[3]
+	kRescueFoe = new Actor[3]
+	iRescuer = -1
+	fRescueDone = 0.0
 	Int i = 0
 	String names = ""
 	While i < found.Length && i < 3
@@ -718,43 +733,134 @@ Bool Function StartRescue(Actor[] akOut)
 		names += found[i].GetLeveledActorBase().GetName() + " "
 		i += 1
 	EndWhile
+	RavenNative.WatchRescuers(akOut)
 	RavenNative.Log("Rescue: " + i + " follower(s) running: " + names, 1)
 	Return True
 EndFunction
 
 Actor Function CheckRescuers(Actor[] akRescuers, Actor akPlayer, Int aiTick)
-{The first rescuer within reach of the player, or None.}
+{Called every 0.4 s while down. Returns the follower who finished getting the player up, or None.
+The first follower in reach kneels for fReviveSeconds. A hit sends it to fight that attacker; once the attacker is dead or gone, it runs back and starts over.}
 	Float reach = 200.0
+	Float needed = RavenNative.GetFloat("fReviveSeconds")
 	Int i = 0
 	While i < akRescuers.Length
 		Actor a = akRescuers[i]
 		If a && !a.IsDead() && !a.IsBleedingOut()
-			If a.GetDistance(akPlayer) <= reach
-				Return a
-			EndIf
-			If a.IsInCombat()
-				a.StopCombat()
-			EndIf
-			If aiTick % 8 == 0
-				a.EvaluatePackage()
-				Package current = a.GetCurrentPackage()
-				Int packageID = 0
-				If current
-					packageID = current.GetFormID()
+			If iRescueState[i] == kRescueFighting
+				CheckRescuerFight(i, a)
+			ElseIf iRescueState[i] == kRescueGettingUp
+				Actor foe = RavenNative.TakeRescuerAttacker(a)
+				If foe
+					InterruptRescue(i, a, foe)
+				Else
+					If a.IsInCombat()
+						a.StopCombat()
+					EndIf
+					fRescueDone += 0.4
+					If fRescueDone >= needed
+						FinishRescue(a)
+						Return a
+					EndIf
+					RavenNative.ShowRescueProgress(a.GetLeveledActorBase().GetName(), fRescueDone / needed)
 				EndIf
-				RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " is " + a.GetDistance(akPlayer) as Int + " away, package " + packageID + ", running " + a.IsRunning() + ", in combat " + a.IsInCombat() + ", in alias " + (a == (RescueQuest.GetAlias(i) as ReferenceAlias).GetActorReference()), 0)
+			ElseIf iRescuer < 0 && a.GetDistance(akPlayer) <= reach
+				If needed <= 0.0
+					Return a
+				EndIf
+				BeginRescue(i, a, akPlayer)
+			Else
+				If a.IsInCombat()
+					a.StopCombat()
+				EndIf
+				If aiTick % 8 == 0
+					a.EvaluatePackage()
+					Package current = a.GetCurrentPackage()
+					Int packageID = 0
+					If current
+						packageID = current.GetFormID()
+					EndIf
+					RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " is " + a.GetDistance(akPlayer) as Int + " away, package " + packageID + ", running " + a.IsRunning() + ", in combat " + a.IsInCombat() + ", in alias " + (a == (RescueQuest.GetAlias(i) as ReferenceAlias).GetActorReference()), 0)
+				EndIf
 			EndIf
+		ElseIf a && iRescuer == i
+			RavenNative.Log("Rescue: " + a.GetLeveledActorBase().GetName() + " went down while getting you up", 1)
+			iRescuer = -1
+			iRescueState[i] = kRescueRunning
+			RavenNative.ShowRescueProgress("", -1.0)
 		EndIf
 		i += 1
 	EndWhile
 	Return None
 EndFunction
 
+Function BeginRescue(Int aiIndex, Actor akRescuer, Actor akPlayer)
+{akRescuer reached the player: kneels and starts the fReviveSeconds count. Hits taken on the way do not count.}
+	RavenNative.TakeRescuerAttacker(akRescuer)
+	iRescueState[aiIndex] = kRescueGettingUp
+	iRescuer = aiIndex
+	fRescueDone = 0.0
+	akRescuer.StopCombat()
+	akRescuer.SetLookAt(akPlayer)
+	Idle kneel = Game.GetFormFromFile(0x000E8E52, "Skyrim.esm") as Idle
+	If kneel
+		akRescuer.PlayIdle(kneel)
+	EndIf
+	String name = akRescuer.GetLeveledActorBase().GetName()
+	RavenNative.ShowRescueProgress(name, 0.0)
+	RavenNative.Log("Rescue: " + name + " is getting you up", 1)
+EndFunction
+
+Function FinishRescue(Actor akRescuer)
+{The count is over: akRescuer stands up from kneeling.}
+	RavenNative.ShowRescueProgress("", -1.0)
+	Idle stand = Game.GetFormFromFile(0x000E8E53, "Skyrim.esm") as Idle
+	If stand
+		akRescuer.PlayIdle(stand)
+	EndIf
+EndFunction
+
+Function InterruptRescue(Int aiIndex, Actor akRescuer, Actor akFoe)
+{akRescuer was hit while getting the player up: it leaves the rescue package and fights akFoe.}
+	iRescueState[aiIndex] = kRescueFighting
+	kRescueFoe[aiIndex] = akFoe
+	iRescuer = -1
+	fRescueDone = 0.0
+	RavenNative.ShowRescueProgress("", -1.0)
+	akRescuer.ClearLookAt()
+	(RescueQuest.GetAlias(aiIndex) as ReferenceAlias).Clear()
+	akRescuer.EvaluatePackage()
+	akRescuer.StartCombat(akFoe)
+	RavenNative.Log("Rescue: " + akRescuer.GetLeveledActorBase().GetName() + " was hit by " + akFoe.GetLeveledActorBase().GetName() + "; fighting back", 1)
+EndFunction
+
+Function CheckRescuerFight(Int aiIndex, Actor akRescuer)
+{Back to the rescue once the attacker is dead, down, disabled or unloaded; until then it keeps fighting it.}
+	Actor foe = kRescueFoe[aiIndex]
+	If foe && !foe.IsDead() && !foe.IsBleedingOut() && !foe.IsDisabled() && foe.Is3DLoaded()
+		If !akRescuer.IsInCombat()
+			akRescuer.StartCombat(foe)
+		EndIf
+		Return
+	EndIf
+	kRescueFoe[aiIndex] = None
+	iRescueState[aiIndex] = kRescueRunning
+	(RescueQuest.GetAlias(aiIndex) as ReferenceAlias).ForceRefTo(akRescuer)
+	akRescuer.StopCombat()
+	akRescuer.EvaluatePackage()
+	RavenNative.TakeRescuerAttacker(akRescuer)
+	RavenNative.Log("Rescue: " + akRescuer.GetLeveledActorBase().GetName() + " is coming back", 1)
+EndFunction
+
 Function ClearRescue(Actor[] akRescuers)
+	RavenNative.ShowRescueProgress("", -1.0)
+	RavenNative.WatchRescuers(new Actor[1])
+	iRescuer = -1
 	Int i = 0
 	While i < akRescuers.Length
 		(RescueQuest.GetAlias(i) as ReferenceAlias).Clear()
 		If akRescuers[i]
+			akRescuers[i].ClearLookAt()
 			akRescuers[i].EvaluatePackage()
 		EndIf
 		i += 1

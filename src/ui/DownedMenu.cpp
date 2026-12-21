@@ -20,6 +20,8 @@ namespace Raven
 		std::atomic<Choice> g_choice{ Choice::kNone };
 		MENU_WINDOW       g_window = nullptr;
 		bool              g_looking = false;  ///< Look key held.
+		std::string       g_rescueText;       ///< "<name> is getting you up...", empty when nobody is.
+		float             g_rescueProgress = 0.0f;
 
 		void LogLook(bool a_looking);
 
@@ -301,6 +303,11 @@ namespace Raven
 			ImGuiMCP::Spacing();
 
 			const ImGuiMCP::ImVec2 size{ 320.0f, 64.0f };
+			if (!g_rescueText.empty()) {
+				ImGuiMCP::TextUnformatted(g_rescueText.c_str());
+				ImGuiMCP::ProgressBar(g_rescueProgress, ImGuiMCP::ImVec2{ size.x, 0.0f }, "");
+				ImGuiMCP::Spacing();
+			}
 
 			const std::string fdLabel = "Use Forgotten Death" + KeyHint(Key::iKeyForgottenDeath) + "\n" + std::to_string(g_offer.forgottenDeaths) + " left##RavenFD";
 			ImGuiMCP::BeginDisabled(!g_offer.canUseForgottenDeath);
@@ -436,6 +443,7 @@ namespace Raven
 			g_choice = Choice::kNone;
 			g_visible = true;
 			g_looking = false;
+			g_rescueText.clear();
 			if (PrismaView::Available()) {
 				PrismaView::Show(ScreenJson());
 			}
@@ -503,6 +511,23 @@ namespace Raven
 			Choose(Choice::kTimerExpired, "timer ran out");
 		}
 		return g_choice.load();
+	}
+
+	void DownedMenu::SetRescue(const std::string& a_name, float a_progress)
+	{
+		std::string json;
+		{
+			std::lock_guard lock(g_lock);
+			if (!g_visible) {
+				return;
+			}
+			g_rescueText = a_progress < 0.0f ? std::string() : a_name + " is getting you up...";
+			g_rescueProgress = std::clamp(a_progress, 0.0f, 1.0f);
+			json = "{\"text\":\"" + Json::Escape(g_rescueText) + "\",\"progress\":" + std::to_string(g_rescueProgress) + "}";
+		}
+		if (PrismaView::Available()) {
+			PrismaView::Rescue(json);
+		}
 	}
 
 	bool DownedMenu::IsVisible()

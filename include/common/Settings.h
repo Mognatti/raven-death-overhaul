@@ -33,6 +33,7 @@ namespace Raven
 		static constexpr const char* iRescueMax = "iRescueMax";
 		static constexpr const char* fRescueDistance = "fRescueDistance";
 		static constexpr const char* fReviveHealth = "fReviveHealth";
+		static constexpr const char* fReviveSeconds = "fReviveSeconds";
 		static constexpr const char* bShaken = "bShaken";
 		static constexpr const char* fShakenHours = "fShakenHours";
 		static constexpr const char* bPayThePrice = "bPayThePrice";

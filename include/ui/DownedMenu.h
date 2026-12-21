@@ -17,6 +17,8 @@ namespace Raven
 		/// @brief The choice made so far (Choice::kNone while there is none); also notices the timer running out.
 		static Choice Poll();
 		static bool IsVisible();
+		/// @brief Shows "<name> is getting you up..." with a bar at a_progress (0 to 1); a negative progress hides it.
+		static void SetRescue(const std::string& a_name, float a_progress);
 		/// @brief After getting up: stops the bleedout camera's looping sound (the heartbeat) and leaves that
 		/// camera if the game kept it. Game thread.
 		static void EndBleedoutCamera();

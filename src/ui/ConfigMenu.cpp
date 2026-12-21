@@ -417,13 +417,15 @@ namespace Raven
 
 			ImGuiMCP::SeparatorText("Followers run to you");
 			CheckboxSetting("Followers run to get you up", Key::bFollowerRescue,
-				"Nearest followers run to you; the first one gets you up (+1 Toll).");
+				"Nearest followers run to you and get you up (+1 Toll).");
 			CheckboxSetting("Followers say a line when they get you up", Key::bFollowerLines,
 				"Subtitle only (Fuz Ro D-oh).");
 			if (Settings::GetBool(Key::bFollowerRescue)) {
 				IntSliderSetting("How many followers come", Key::iRescueMax, 1, 3, "");
 				SliderSetting("Farthest follower that comes", Key::fRescueDistance, 1000.0f, 12000.0f, "%.0f units",
 					"Farther followers stay. ~70 units = 1 m.");
+				SliderSetting("Time to get you up", Key::fReviveSeconds, 0.0f, 30.0f, "%.0f s",
+					"A hit stops it; they fight back, then try again.");
 			}
 
 			ImGuiMCP::SeparatorText("Getting up");

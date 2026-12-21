@@ -45,6 +45,15 @@ Actor[] Function FindRescuers(Float afMaxDistance, Int aiMaxCount) global native
 Bool Function IsFightOver(Float afRadius) global native
 {True when a teammate is standing and no hostile within afRadius is in combat.}
 
+Function WatchRescuers(Actor[] akRescuers) global native
+{Records who hits these followers from now on (TakeRescuerAttacker). An empty array stops it.}
+
+Actor Function TakeRescuerAttacker(Actor akRescuer) global native
+{Who last hit akRescuer since the previous call, or None. The player and teammates do not count.}
+
+Function ShowRescueProgress(String asName, Float afProgress) global native
+{Shows "<name> is getting you up..." with a bar at afProgress (0 to 1) on the downed screen. Negative hides it.}
+
 Function EndBleedoutCamera() global native
 {After getting up: stops the bleedout camera's heartbeat and leaves that camera if the game kept it.}
 
