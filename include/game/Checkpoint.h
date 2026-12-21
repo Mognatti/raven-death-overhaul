@@ -4,8 +4,9 @@ namespace Raven
 {
 	/// @brief What sets a checkpoint from the plugin's side, through the "Raven_Checkpoint" mod event:
 	/// the checkpoint key (iKeyCheckpoint; the player script decides whether a Raven Retreat is used up, or none with
-	/// bCheckpointFree) and, with the Campfire patch, resting at a fire (free, bCampfireCheckpoint): sitting at a campfire
-	/// you built, or sitting down or opening the wait/sleep menu next to any fire Campfire counts as one (world fires too).
+	/// bCheckpointFree), with the Campfire patch resting at a fire (free, bCampfireCheckpoint): sitting at a campfire
+	/// you built, or sitting down or waiting next to any fire Campfire counts as one (world fires too), never in a bed;
+	/// and sleeping in any bed (free, bBedCheckpoint, off by default).
 	class Checkpoint final :
 		public RE::BSTEventSink<RE::InputEvent*>,
 		public RE::BSTEventSink<RE::TESFurnitureEvent>,
@@ -17,10 +18,10 @@ namespace Raven
 
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override;
 
-		/// @brief Sitting down at a campfire (Campfire's own sit marker, or any seat next to a fire) sends "campfire".
+		/// @brief Sitting down at a campfire (Campfire's own sit marker, or any seat next to a fire, not a bed) sends "campfire".
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*) override;
 
-		/// @brief Opening the wait/sleep menu next to a fire sends "campfire".
+		/// @brief Opening the sleep menu in a bed sends "bed" (bBedCheckpoint); opening the wait menu next to a fire sends "campfire".
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
@@ -28,7 +29,7 @@ namespace Raven
 		/// SKSE Menu Framework open or the game paused, so the key only works in the world.
 		static bool CanUseKey();
 
-		/// @brief Sends the mod event on the game thread. a_source is "key" or "campfire".
+		/// @brief Sends the mod event on the game thread. a_source is "key", "campfire" or "bed".
 		static void Request(const char* a_source);
 
 		/// @brief Whether a_base is one of Campfire's sit markers for the player (_Camp_CampfireSitMarkerPlayer and its VR twin).
@@ -36,6 +37,12 @@ namespace Raven
 
 		/// @brief True when the Campfire patch and bCampfireCheckpoint are on.
 		static bool CampfireCheckpointsOn();
+
+		/// @brief True when bBedCheckpoint is on (no patch needed).
+		static bool BedCheckpointsOn();
+
+		/// @brief Whether the player is getting into, or lying in, a bed (sit/sleep state 5 to 7).
+		static bool InBed();
 
 		/// @brief Whether an enabled fire from Campfire's _Camp_HeatSources_Fire list (world fires and built ones) is within
 		/// kFireReach of the player.

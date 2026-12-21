@@ -120,7 +120,7 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/78244</description
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Campfire">
-							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire sets your checkpoint. Adds Raven - Campfire.esp.
+							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint. Adds Raven - Campfire.esp.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/667</description>
 							<files>

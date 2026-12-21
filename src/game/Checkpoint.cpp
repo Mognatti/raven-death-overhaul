@@ -61,6 +61,22 @@ namespace Raven
 		return Settings::GetBool(Key::bCampfireCheckpoint) && Patches::Has(Patches::kCampfire);
 	}
 
+	bool Checkpoint::BedCheckpointsOn()
+	{
+		return Settings::GetBool(Key::bBedCheckpoint);
+	}
+
+	bool Checkpoint::InBed()
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
+			return false;
+		}
+		using State = RE::SIT_SLEEP_STATE;
+		const auto state = player->AsActorState()->GetSitSleepState();
+		return state == State::kWantToSleep || state == State::kWaitingForSleepAnim || state == State::kIsSleeping;
+	}
+
 	bool Checkpoint::NearFire()
 	{
 		auto* data = RE::TESDataHandler::GetSingleton();
@@ -88,15 +104,26 @@ namespace Raven
 			!a_event->targetFurniture || !CampfireCheckpointsOn()) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
-		if (IsCampfireSeat(a_event->targetFurniture->GetBaseObject()) || NearFire()) {
-			Request("campfire");
-		}
+		const bool seat = IsCampfireSeat(a_event->targetFurniture->GetBaseObject());
+		SKSE::GetTaskInterface()->AddTask([seat] {
+			// A frame later the sit/sleep state tells a bed from a seat: beds only count with bBedCheckpoint.
+			if (!InBed() && (seat || NearFire())) {
+				Request("campfire");
+			}
+		});
 		return RE::BSEventNotifyControl::kContinue;
 	}
 
 	RE::BSEventNotifyControl Checkpoint::ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)
 	{
-		if (a_event && a_event->opening && a_event->menuName == RE::SleepWaitMenu::MENU_NAME && CampfireCheckpointsOn() && NearFire()) {
+		if (!a_event || !a_event->opening || a_event->menuName != RE::SleepWaitMenu::MENU_NAME) {
+			return RE::BSEventNotifyControl::kContinue;
+		}
+		if (InBed()) {
+			if (BedCheckpointsOn()) {
+				Request("bed");
+			}
+		} else if (CampfireCheckpointsOn() && NearFire()) {
 			Request("campfire");
 		}
 		return RE::BSEventNotifyControl::kContinue;

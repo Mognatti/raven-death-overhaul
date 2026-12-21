@@ -34,7 +34,7 @@ debug log in SKSE Menu Framework).
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
-  menus or while typing.
+  menus or while typing. Free checkpoints: sleeping in any bed (off by default) and, with Campfire, resting at a fire.
 
 ## On screen
 - **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and
@@ -87,7 +87,7 @@ Models: Raven vial (default) or the vanilla flask.
 Raven works alone. FOMOD patches:
 - **[Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549)**: keeps its injuries working and clears them on respawn.
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
-- **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire sets your checkpoint.
+- **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint.
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial. The vanilla flask needs no patch.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.

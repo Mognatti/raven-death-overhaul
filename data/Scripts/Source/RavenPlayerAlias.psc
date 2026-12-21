@@ -306,10 +306,13 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 EndEvent
 
 Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form akSender)
-{From the plugin: asStrArg "key" is the checkpoint key (iKeyCheckpoint), which uses up a Raven Retreat, or nothing with bCheckpointFree; "campfire" is sitting at a campfire with the Campfire patch, always free.}
+{From the plugin: asStrArg "key" is the checkpoint key (iKeyCheckpoint), which uses up a Raven Retreat, or nothing with bCheckpointFree; "campfire" is resting at a fire with the Campfire patch and "bed" is sleeping in a bed (bBedCheckpoint), both always free.}
 	Actor player = Game.GetPlayer()
 	If asStrArg == "campfire"
 		SetCheckpoint("Resting at the campfire")
+		Return
+	ElseIf asStrArg == "bed"
+		SetCheckpoint("Resting in bed")
 		Return
 	EndIf
 	Bool free = RavenNative.GetBool("bCheckpointFree")

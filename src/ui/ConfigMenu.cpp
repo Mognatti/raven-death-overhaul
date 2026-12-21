@@ -572,7 +572,8 @@ namespace Raven
 			ImGuiMCP::TextDisabled("Recipe and how many you carry: see Loot.");
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Resting at a fire sets a checkpoint", Key::bCampfireCheckpoint,
-				"Sit or wait next to any fire. Free, like a bonfire.");
+				"Sit or wait next to any fire, not in a bed. Free, like a bonfire.");
+			CheckboxSetting("Sleeping in a bed sets a checkpoint", Key::bBedCheckpoint, "Any bed. Free.");
 			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "Skull, feather and a dim green light.");
 			if (Settings::GetBool(Key::bCheckpointMarker)) {
 				static const char* kParticles[] = { "None", "Green flame", "Dark mist" };

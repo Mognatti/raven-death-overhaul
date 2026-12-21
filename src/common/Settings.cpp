@@ -65,6 +65,7 @@ namespace Raven
 			{ Key::iKeyCheckpoint, 0 },
 			{ Key::bCheckpointFree, 0 },
 			{ Key::bCampfireCheckpoint, 1 },
+			{ Key::bBedCheckpoint, 0 },
 			{ Key::bCheckpointMarker, 1 },
 			{ Key::bCheckpointGlow, 0 },
 			{ Key::iCheckpointParticles, 1 },
