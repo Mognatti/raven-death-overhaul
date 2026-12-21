@@ -428,19 +428,6 @@ namespace Raven
 			}
 		}
 
-		void __stdcall RenderForgottenDeath()
-		{
-			ImGuiMCP::SeparatorText("Forgotten Death");
-			ImGuiMCP::TextWrapped("Down: gets you up (+1 Toll). Standing: eases the Toll by 1.");
-			ImGuiMCP::Text("You carry: %d", Crafting::Carried(Crafting::kForgottenDeath));
-
-			ImGuiMCP::SeparatorText("Recipe");
-			RecipeLines(Crafting::kForgottenDeathRecipe);
-
-			ImGuiMCP::TextDisabled("Where it turns up: see Loot.");
-			SaveButton();
-		}
-
 		/// @brief The chances of one item in the three places it turns up.
 		void LootChances(const char* a_corpseKey, const char* a_bossChestKey, const char* a_vendorKey)
 		{
@@ -451,12 +438,27 @@ namespace Raven
 				"Babette, Falion, Khajiit caravans and similar. 0: off.");
 		}
 
+		/// @brief One item on the Loot page: what it does, how many you carry, its recipe and where it turns up.
+		void LootItem(const char* a_name, const char* a_effect, RE::FormID a_item, RE::FormID a_recipe,
+			const char* a_corpseKey, const char* a_bossChestKey, const char* a_vendorKey)
+		{
+			ImGuiMCP::SeparatorText(a_name);
+			ImGuiMCP::TextWrapped("%s", a_effect);
+			ImGuiMCP::Text("You carry: %d", Crafting::Carried(a_item));
+			ImGuiMCP::TextDisabled("Recipe");
+			RecipeLines(a_recipe);
+			ImGuiMCP::TextDisabled("Where it turns up");
+			LootChances(a_corpseKey, a_bossChestKey, a_vendorKey);
+		}
+
 		void __stdcall RenderLoot()
 		{
-			ImGuiMCP::SeparatorText("Forgotten Death");
-			LootChances(Key::iLootCorpseChance, Key::iLootBossChestChance, Key::iLootVendorChance);
-			ImGuiMCP::SeparatorText("Raven Retreat");
-			LootChances(Key::iLootRetreatCorpseChance, Key::iLootRetreatBossChestChance, Key::iLootRetreatVendorChance);
+			LootItem("Forgotten Death", "Down: gets you up (+1 Toll). Standing: eases the Toll by 1.",
+				Crafting::kForgottenDeath, Crafting::kForgottenDeathRecipe, Key::iLootCorpseChance,
+				Key::iLootBossChestChance, Key::iLootVendorChance);
+			LootItem("Raven Retreat", "Marks a checkpoint where you stand.", Crafting::kRavenRetreat,
+				Crafting::kRavenRetreatRecipe, Key::iLootRetreatCorpseChance, Key::iLootRetreatBossChestChance,
+				Key::iLootRetreatVendorChance);
 			Loot::ApplyChances();
 			SaveButton();
 		}
@@ -567,8 +569,7 @@ namespace Raven
 			ImGuiMCP::SeparatorText("Checkpoint");
 			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");
 			KeySetting("Set a checkpoint", Key::iKeyCheckpoint, "Uses a Raven Retreat unless checkpoints are free.");
-			ImGuiMCP::Text("Raven Retreats you carry: %d", Crafting::Carried(Crafting::kRavenRetreat));
-			RecipeLines(Crafting::kRavenRetreatRecipe);
+			ImGuiMCP::TextDisabled("Recipe and how many you carry: see Loot.");
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Resting at a fire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Sit or wait next to any fire. Free, like a bonfire.");
@@ -645,7 +646,6 @@ namespace Raven
 		SKSEMenuFramework::AddSectionItem("HUD", RenderHud);
 		SKSEMenuFramework::AddSectionItem("Death", RenderDeath);
 		SKSEMenuFramework::AddSectionItem("Raven's Toll", RenderToll);
-		SKSEMenuFramework::AddSectionItem("Forgotten Death", RenderForgottenDeath);
 		SKSEMenuFramework::AddSectionItem("Loot", RenderLoot);
 		SKSEMenuFramework::AddSectionItem("Pay the price", RenderPayThePrice);
 		SKSEMenuFramework::AddSectionItem("Followers", RenderFollowers);
