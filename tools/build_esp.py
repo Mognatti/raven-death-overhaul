@@ -92,7 +92,9 @@ class FormIds:
     LOOT_RETREAT_VENDOR = 0x01000836
     """RavenLootRetreatVendor: one Raven Retreat, added by the plugin to shady merchants' chests."""
     EASE_TOLL_OFFER = 0x01000837
-    """The priest names the price (<Global=RavenTollPrice>) and offers the two choices below."""
+    """The priest asks for an offering (RavenTIFEaseTollOffer shows the price) and offers the two choices below.
+
+    No <Global=...> in the line: the game only fills those in topic prompts, not in responses."""
     EASE_TOLL_ACCEPT_TOPIC = 0x01000838
     """"Here is the gold.": the priest takes it (EASE_TOLL_PAID) or says you lack it (EASE_TOLL_SHORT)."""
     EASE_TOLL_DECLINE_TOPIC = 0x01000839
@@ -257,7 +259,6 @@ class RavenPlugin(Writer):
             sub('VMAD', self.alias_vmad()),
             sub('FULL', z('Raven - A Death Overhaul')),
             sub('DNAM', struct.pack('<HBBII', self.QUEST_START_GAME_ENABLED, 60, 0xff, 0, 0)),
-            sub('QTGL', u32(FormIds.TOLL_PRICE)),
             sub('NEXT', b''),
             sub('ANAM', u32(1)),
             sub('ALST', u32(0)),
@@ -638,7 +639,7 @@ class RavenPlugin(Writer):
         return dial + self.child_group(topic_id, 7, infos)
 
     def priest_topics(self):
-        """Two lines for temple priests: pay the debt, and ease the Toll for gold (the priest names the price, then
+        """Two lines for temple priests: pay the debt, and ease the Toll for gold (the priest asks for an offering, a notification shows the price, then
         "Here is the gold." or "Not now."). First matching info wins."""
         priest = self.priest_conditions()
         debt, toll, price = FormIds.DEBT, FormIds.TOLL, FormIds.TOLL_PRICE
@@ -656,8 +657,8 @@ class RavenPlugin(Writer):
             self.info(FormIds.EASE_TOLL_NOTHING, 'RavenEaseTollNothing', 'The Raven has not marked you. Go in peace.',
                       priest + [self.global_is(self.OPERATOR_EQUAL, toll, 0.0)]),
             self.info(FormIds.EASE_TOLL_OFFER, 'RavenEaseTollOffer',
-                      'For an offering of <Global=RavenTollPrice> gold, the temple will ask the Raven to forget your face.',
-                      priest, choices=(FormIds.EASE_TOLL_ACCEPT_TOPIC, FormIds.EASE_TOLL_DECLINE_TOPIC)),
+                      'For an offering, the temple will ask the Raven to forget your face.',
+                      priest, fragment='RavenTIFEaseTollOffer', choices=(FormIds.EASE_TOLL_ACCEPT_TOPIC, FormIds.EASE_TOLL_DECLINE_TOPIC)),
         ])
         accept = self.follow_up(FormIds.EASE_TOLL_BRANCH, FormIds.EASE_TOLL_ACCEPT_TOPIC, 'RavenEaseTollAccept',
                                 'Here is the gold.', [
