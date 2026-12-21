@@ -4,6 +4,7 @@
 #include "game/Checkpoint.h"
 #include "game/Crafting.h"
 #include "game/Followers.h"
+#include "game/Hands.h"
 #include "game/Loot.h"
 #include "game/Patches.h"
 #include "game/Toll.h"
@@ -28,9 +29,11 @@ namespace
 			Raven::Notify::Register();
 			Raven::Checkpoint::Register();
 			Raven::Followers::Register();
+			Raven::Hands::Register();
 			Raven::Log::Info("Data loaded");
 		} else if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) {
 			Raven::Toll::SyncLimit();
+			Raven::Hands::Note();
 		}
 	}
 }

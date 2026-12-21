@@ -1,6 +1,8 @@
 #include "game/Hands.h"
 #include "common/Log.h"
 
+#include <format>
+
 #undef GetObject
 
 namespace Raven
@@ -11,6 +13,8 @@ namespace Raven
 		std::array<RE::FormID, 2> g_held{};
 		/// @brief Form ID of the shout or power in the voice slot at the fall; 0 for none.
 		RE::FormID g_power = 0;
+		/// @brief Set by Remember() at the fall, cleared by Refresh() on getting up.
+		bool g_frozen = false;
 
 		/// @brief Puts the remembered shout or power back in the voice slot when the fall emptied or changed it.
 		void GiveBackPower(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, RE::BGSDefaultObjectManager* a_defaults, std::string& a_done)
@@ -31,7 +35,11 @@ namespace Raven
 
 		std::string NameOf(const RE::TESForm* a_form)
 		{
-			return a_form ? std::string(a_form->GetName()) : std::string("nothing");
+			if (!a_form) {
+				return "nothing";
+			}
+			const std::string name = a_form->GetName();
+			return name.empty() ? std::format("{:08X}", a_form->GetFormID()) : name;
 		}
 
 		/// @brief Puts a remembered spell, weapon or scroll back in its hand when the hand no longer holds it. A spell was known at the fall, so it is equipped again as is; an item only while it is still carried.
@@ -60,10 +68,28 @@ namespace Raven
 		}
 	}
 
-	void Hands::Remember()
+	void Hands::Register()
+	{
+		static Hands sink;
+		if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) {
+			events->AddEventSink<RE::TESEquipEvent>(&sink);
+		}
+		Note();
+	}
+
+	bool Hands::Standing(RE::PlayerCharacter* a_player)
+	{
+		if (g_frozen || a_player->AsActorState()->IsBleedingOut()) {
+			return false;
+		}
+		auto* values = a_player->AsActorValueOwner();
+		return !values || values->GetActorValue(RE::ActorValue::kHealth) > 0.0f;
+	}
+
+	void Hands::Note()
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
-		if (!player) {
+		if (!player || !Standing(player)) {
 			return;
 		}
 		auto* right = player->GetEquippedObject(false);
@@ -71,7 +97,23 @@ namespace Raven
 		auto* power = player->GetActorRuntimeData().selectedPower;
 		g_held = { right ? right->GetFormID() : 0, left ? left->GetFormID() : 0 };
 		g_power = power ? power->GetFormID() : 0;
-		Log::Info("Hands at the fall: right " + NameOf(right) + ", left " + NameOf(left) + ", power " + NameOf(power));
+	}
+
+	RE::BSEventNotifyControl Hands::ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (a_event && player && a_event->actor.get() == player) {
+			// The equip change is applied after the event, so note the hands on the next frame.
+			SKSE::GetTaskInterface()->AddTask([] { Note(); });
+		}
+		return RE::BSEventNotifyControl::kContinue;
+	}
+
+	void Hands::Remember()
+	{
+		g_frozen = true;
+		const auto name = [](RE::FormID a_id) { return NameOf(a_id ? RE::TESForm::LookupByID(a_id) : nullptr); };
+		Log::Info("Hands before the fall: right " + name(g_held[0]) + ", left " + name(g_held[1]) + ", power " + name(g_power));
 	}
 
 	void Hands::Refresh()
@@ -114,7 +156,7 @@ namespace Raven
 		if (!given.empty()) {
 			Log::Info("Given back after getting up: " + given);
 		}
-		g_held = {};
-		g_power = 0;
+		g_frozen = false;
+		SKSE::GetTaskInterface()->AddTask([] { Note(); });
 	}
 }
