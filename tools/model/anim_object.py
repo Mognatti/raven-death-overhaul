@@ -2,10 +2,11 @@
 
 UAP NG finds that copy by the item model's file name in meshes\\AnimObjects. Its own copies are a "Scene Root"
 BSFadeNode with a Prn = AnimObjectR string, the bottle's shape and no collision, lowered a little so the hand
-holds the body of the bottle. Used for the vanilla flask:
+holds the body of the bottle. Usage:
 
-    python3 tools/model/anim_object.py <PoisonDamageHealth05.nif from Assorted mesh fixes> \\
-        "optional/Forgotten Death vanilla flask/meshes/AnimObjects/PoisonDamageHealth05.nif"
+    python3 tools/model/anim_object.py <world mesh.nif> <out: meshes/AnimObjects/<same name>.nif>
+
+vial_build.py also uses its NIF reader and writer.
 """
 import argparse
 import struct

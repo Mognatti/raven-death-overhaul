@@ -5,41 +5,12 @@
 		<folder source="core" destination="" />
 	</requiredInstallFiles>
 	<installSteps order="Explicit">
-		<installStep name="Forgotten Death model">
-			<optionalFileGroups order="Explicit">
-				<group name="Textures" type="SelectExactlyOne">
-					<plugins order="Explicit">
-						<plugin name="Raven vial">
-							<description>Raven's vial: see-through glass, green liquid, black feather, raven label. Vanilla meshes and textures. Works with UAP NG and DBL.</description>
-							<conditionFlags>
-								<flag name="model">vial</flag>
-							</conditionFlags>
-							<typeDescriptor>
-								<type name="Recommended" />
-							</typeDescriptor>
-						</plugin>
-						<plugin name="Vanilla flask">
-							<description>The game's dark poison vial (PoisonDamageHealth05.nif); bottle replacers change it too. Adds Raven - Vanilla Flask.esp, load after Raven.esp. Works with UAP NG; DBL fills it natively.</description>
-							<conditionFlags>
-								<flag name="model">vanilla</flag>
-							</conditionFlags>
-							<files>
-								<folder source="vanilla" destination="" priority="1" />
-							</files>
-							<typeDescriptor>
-								<type name="Optional" />
-							</typeDescriptor>
-						</plugin>
-					</plugins>
-				</group>
-			</optionalFileGroups>
-		</installStep>
 		<installStep name="Compatibility">
 			<optionalFileGroups order="Explicit">
 				<group name="Patches" type="SelectAny">
 					<plugins order="Explicit">
-						<plugin name="⚠ Dynamic Bottle Liquids SE (Raven vial)">
-							<description>DBL fills the Raven vial with moving liquid, with glowing green streaks. Not needed for the vanilla flask: DBL fills it natively. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+						<plugin name="⚠ Dynamic Bottle Liquids SE">
+							<description>DBL fills the Raven vial with moving liquid, with glowing green streaks. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/199666</description>
 							<conditionFlags>
@@ -49,12 +20,6 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/199666</descriptio
 								<dependencyType>
 									<defaultType name="Optional" />
 									<patterns>
-										<pattern>
-											<dependencies operator="And">
-												<flagDependency flag="model" value="vanilla" />
-											</dependencies>
-											<type name="NotUsable" />
-										</pattern>
 										<pattern>
 											<dependencies operator="And">
 												<fileDependency file="SKSE\Plugins\DynamicBottleLiquidsSE.dll" state="Active" />
@@ -167,8 +132,8 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/180015</descriptio
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
-						<plugin name="⚠ Ultimate Animated Potions NG (all models)">
-							<description>The bottle in your hand while drinking, matching your model. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+						<plugin name="⚠ Ultimate Animated Potions NG">
+							<description>The vial in your hand while drinking. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/97674</description>
 							<conditionFlags>
@@ -198,7 +163,6 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/97674</description
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="dbl" destination="" priority="2" />
@@ -207,7 +171,6 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/97674</description
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="uap" destination="" priority="3" />
@@ -216,17 +179,7 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/97674</description
 			<pattern>
 				<dependencies operator="And">
 					<flagDependency flag="uap" value="on" />
-					<flagDependency flag="model" value="vanilla" />
-				</dependencies>
-				<files>
-					<folder source="uap-vanilla" destination="" priority="3" />
-				</files>
-			</pattern>
-			<pattern>
-				<dependencies operator="And">
-					<flagDependency flag="uap" value="on" />
 					<flagDependency flag="dbl" value="on" />
-					<flagDependency flag="model" value="vial" />
 				</dependencies>
 				<files>
 					<folder source="uap-dbl" destination="" priority="4" />

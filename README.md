@@ -80,10 +80,8 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2.
-The FOMOD asks for the Forgotten Death model and the patches. Patches marked ⚠ are for DLL-only mods: tick them by
-hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` or `Raven - Vanilla Flask.esp` if installed (after `Raven.esp`).
-
-Models: Raven vial (default) or the vanilla flask.
+The FOMOD asks for the patches. Patches marked ⚠ are for DLL-only mods: tick them by
+hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` if installed (after `Raven.esp`).
 
 ## Compatibility
 Raven works alone. FOMOD patches:
@@ -91,7 +89,7 @@ Raven works alone. FOMOD patches:
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
 - **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint.
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
-- **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial. The vanilla flask needs no patch.
+- **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.
 - **Needs Widget AIO 3**: shows Raven's Toll on the HUD (icon included, no patch).
 
@@ -116,10 +114,10 @@ Not compatible with other death, defeat or bleedout overhauls.
   no painted liquid, the glass named after a DBL profile, and that profile in `SKSE/Plugins/DynamicBottleLiquidsSE/profiles.d/`.
   The glass gets its own texture, `vial_dbl.dds`, whose lower right quarter is the liquid's pattern (`liquid_texture_rect`).
   It prints the OBND that `tools/build_esp.py` uses
-- `tools/model/anim_object.py`: makes that hand-held copy from a game mesh (used for the vanilla flask's vial)
+- `tools/model/anim_object.py`: NIF reading and writing shared with `vial_build.py`, and making a hand-held copy from a game mesh
 - `fomod/`: the installer. The build packs the plugin and `data/` as `core`, and the `optional/` folders as
-  `vanilla` (the vanilla flask), `dbl` (the vial's DBL patch) and the other patches. The `meshes/AnimObjects/` of
-  `core`, `dbl` and `vanilla` move to their own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
+  `dbl` (the vial's DBL patch) and the other patches. The `meshes/AnimObjects/` of
+  `core` and `dbl` move to their own `uap*` folders, installed only with the Ultimate Animated Potions NG patch
 - Logs: `Documents/My Games/Skyrim Special Edition/SKSE/Raven.log`
 
 ## AI disclosure
@@ -131,9 +129,6 @@ The Raven vial is the game's own meshes and textures, edited by a script written
 
 ## Credits
 - The Raven vial is made from Skyrim's own meshes and textures (Bethesda Game Studios).
-- The vanilla flask's hand-held vial (Ultimate Animated Potions NG patch) is built from the fixed
-  `PoisonDamageHealth05.nif` of [Assorted mesh fixes](https://www.nexusmods.com/skyrimspecialedition/mods/32117)
-  by wankingSkeever, whose permissions allow use of its assets with credit.
 - The DBL patch's cavity (rings and section of the vial's glass) comes from the PoisonParalyze04 profile of
   [Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666) (GPL-3).
 
