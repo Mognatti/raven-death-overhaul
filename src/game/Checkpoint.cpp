@@ -57,6 +57,12 @@ namespace Raven
 		return std::ranges::any_of(kSeats, [&](RE::FormID a_local) { return data->LookupForm(a_local, "Campfire.esm") == a_base; });
 	}
 
+	bool Checkpoint::IsWorkstation(const RE::TESForm* a_base)
+	{
+		const auto* furniture = a_base ? a_base->As<RE::TESFurniture>() : nullptr;
+		return furniture && furniture->workBenchData.benchType.get() != RE::TESFurniture::WorkBenchData::BenchType::kNone;
+	}
+
 	bool Checkpoint::CampfireCheckpointsOn()
 	{
 		// "Last bed" respawns at the bed or a Raven Retreat's checkpoint: fires do not move it.
@@ -102,7 +108,11 @@ namespace Raven
 			!a_event->targetFurniture || !CampfireCheckpointsOn()) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
-		const bool seat = IsCampfireSeat(a_event->targetFurniture->GetBaseObject());
+		const auto* base = a_event->targetFurniture->GetBaseObject();
+		const bool seat = IsCampfireSeat(base);
+		if (!seat && IsWorkstation(base)) {
+			return RE::BSEventNotifyControl::kContinue;  // a cooking pot, forge or other crafting station next to a fire is not a rest
+		}
 		SKSE::GetTaskInterface()->AddTask([seat] {
 			// A frame later the sit/sleep state tells a bed from a seat: beds never count (the last bed is its own destination).
 			if (!InBed() && (seat || NearFire())) {

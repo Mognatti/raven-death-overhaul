@@ -18,7 +18,7 @@ namespace Raven
 
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override;
 
-		/// @brief Sitting down at a campfire (Campfire's own sit marker, or any seat next to a fire, not a bed) sends "campfire".
+		/// @brief Sitting down at a campfire (Campfire's own sit marker, or any seat next to a fire, not a bed or a crafting station) sends "campfire".
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESFurnitureEvent* a_event, RE::BSTEventSource<RE::TESFurnitureEvent>*) override;
 
 		/// @brief Opening the wait menu next to a fire, not in a bed, sends "campfire".
@@ -34,6 +34,9 @@ namespace Raven
 
 		/// @brief Whether a_base is one of Campfire's sit markers for the player (_Camp_CampfireSitMarkerPlayer and its VR twin).
 		static bool IsCampfireSeat(const RE::TESForm* a_base);
+
+		/// @brief Whether a_base is a crafting station (cooking pot, forge, alchemy table...): using one is not resting.
+		static bool IsWorkstation(const RE::TESForm* a_base);
 
 		/// @brief True when the Campfire patch and bCampfireCheckpoint are on, and the respawn is not "Last bed"
 		/// (bed or Raven Retreat only).
