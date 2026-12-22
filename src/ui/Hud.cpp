@@ -7,6 +7,8 @@
 #include "ui/PrismaView.h"
 #include "vendor/SKSEMenuFramework.h"
 
+#include <thread>
+
 namespace Raven
 {
 	namespace
@@ -14,6 +16,15 @@ namespace Raven
 		std::mutex                         g_lock;
 		std::string                        g_sent;      ///< The last state sent, to skip repeats.
 		std::set<std::string, std::less<>> g_covering;  ///< Covering menus open now, from the open/close events.
+		std::atomic_bool                   g_overlay{ false };   ///< An overlay was open at the last Update.
+		std::atomic_bool                   g_watching{ false };  ///< The watch thread is running.
+		std::atomic<std::uint64_t>         g_watchUntil{ 0 };    ///< Tick count the watch runs to, at least.
+
+		/// @brief True while the watch thread should keep queueing updates.
+		bool KeepWatching()
+		{
+			return g_overlay || GetTickCount64() < g_watchUntil;
+		}
 
 		std::string Number(float a_value)
 		{
@@ -58,11 +69,20 @@ namespace Raven
 		if (!ui || !player || !player->Is3DLoaded() || !ui->IsShowingMenus() || DownedMenu::IsVisible()) {
 			return false;
 		}
-		if (SKSEMenuFramework::IsInstalled() && SKSEMenuFramework::IsAnyBlockingWindowOpened()) {
+		if (OverlayOpen()) {
 			return false;
 		}
 		std::lock_guard lock(g_lock);
 		return g_covering.empty();
+	}
+
+	bool Hud::OverlayOpen()
+	{
+		if (SKSEMenuFramework::IsInstalled() && SKSEMenuFramework::IsAnyBlockingWindowOpened()) {
+			return true;
+		}
+		const auto* main = RE::Main::GetSingleton();
+		return main && main->freezeTime;
 	}
 
 	void Hud::Refresh()
@@ -74,6 +94,10 @@ namespace Raven
 
 	void Hud::Update()
 	{
+		g_overlay = OverlayOpen();
+		if (g_overlay) {
+			Watch(0);
+		}
 		const auto destination = Destinations::Pick(Settings::GetInt(Key::iRespawnDestination), Settings::GetBool(Key::bAllowRespawnWhereFell));
 		const std::string name = Destinations::kNames[ToInt(destination)];
 		std::string place = Destinations::Label(destination);
@@ -112,31 +136,34 @@ namespace Raven
 		Refresh();
 	}
 
-	void Hud::Watch(int a_frames)
+	void Hud::Watch(std::uint64_t a_ms)
 	{
-		if (a_frames <= 0) {
+		const auto until = GetTickCount64() + a_ms;
+		for (auto old = g_watchUntil.load(); old < until && !g_watchUntil.compare_exchange_weak(old, until);) {}
+		if (g_watching.exchange(true)) {
 			return;
 		}
-		SKSE::GetTaskInterface()->AddTask([a_frames] {
-			Update();
-			Watch(a_frames - 1);
-		});
+		// A thread, not a task that queues itself again: SKSE runs the queue until it is empty, so that would never end.
+		std::thread([] {
+			do {
+				while (KeepWatching()) {
+					std::this_thread::sleep_for(100ms);
+					SKSE::GetTaskInterface()->AddTask([] { Update(); });
+				}
+				g_watching = false;
+			} while (KeepWatching() && !g_watching.exchange(true));
+		}).detach();
 	}
 
 	RE::BSEventNotifyControl Hud::ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*)
 	{
-		static std::atomic<std::uint64_t> s_last{ 0 };
-		if (!a_events || !PrismaView::Available() || !SKSEMenuFramework::IsInstalled()) {
+		if (!a_events || !PrismaView::Available()) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
 		for (auto* event = *a_events; event; event = event->next) {
 			auto* button = event->AsButtonEvent();
 			if (button && button->IsDown()) {
-				// One watch at a time: a press restarts it at most every 100 ms.
-				const auto now = static_cast<std::uint64_t>(GetTickCount64());
-				if (now - s_last.exchange(now) > 100) {
-					Watch(30);
-				}
+				Watch(1500);
 				break;
 			}
 		}
