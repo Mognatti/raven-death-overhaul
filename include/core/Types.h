@@ -16,7 +16,8 @@ namespace Raven
 
 	inline constexpr int kDestinationCount = 5;
 
-	/// @brief iRespawnDestination value that is not a place: "Checkpoint or last bed", whichever was saved last.
+	/// @brief iRespawnDestination value that is not a place: "Checkpoint or last bed", whichever was saved last
+	/// (bed, Raven Retreat or fire). "Last bed" (0) also takes a newer Raven Retreat checkpoint, but fires do not count.
 	inline constexpr int kRespawnLatestRest = 5;
 
 	/// @brief What ended the downed state. 0 to 3 come from the downed menu; the rest are decided by the script.

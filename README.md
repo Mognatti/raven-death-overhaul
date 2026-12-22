@@ -35,7 +35,8 @@ debug log in SKSE Menu Framework).
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
   menus or while typing. With Campfire, resting at a fire (not in a bed) also sets it, free.
-- **Checkpoint or last bed**: whichever of the two you set last.
+- Respawn choices: **Last bed** (bed or Raven Retreat), **Checkpoint** (fire or Raven Retreat) and
+  **Checkpoint or last bed** (any of them); the newest wins.
 
 ## On screen
 - **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and

@@ -41,7 +41,7 @@ namespace Raven
 
 	Destination Destinations::Pick(int a_preferred, bool a_allowWhereFell)
 	{
-		if (a_preferred == kRespawnLatestRest) {
+		if (a_preferred == kRespawnLatestRest || a_preferred == ToInt(Destination::kBed)) {
 			Destination latest;
 			{
 				std::lock_guard lock(s_lock);

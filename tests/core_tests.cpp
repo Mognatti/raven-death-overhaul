@@ -48,6 +48,8 @@ int main()
 	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kBed, "latest rest: slept last");
 	Destinations::SetLatestRest(Destination::kCheckpoint);
 	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kCheckpoint, "latest rest: checkpoint last");
+	Check(Destinations::Pick(0, false) == Destination::kCheckpoint, "last bed: a newer Raven Retreat wins");
+	Check(Destinations::Pick(3, false) == Destination::kBed, "where you fell not allowed: still the bed");
 	Destinations::SetLabel(Destination::kCheckpoint, "");
 	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kBed, "latest rest unknown: the other one");
 

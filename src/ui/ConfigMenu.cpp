@@ -564,7 +564,7 @@ namespace Raven
 			CheckboxSetting("Allow respawning where you fell", Key::bAllowRespawnWhereFell,
 				"Off: used only as a last resort.");
 			ComboSetting("Respawn at", Key::iRespawnDestination, kItems.data(), static_cast<int>(kItems.size()),
-				"Last location: where you entered the current place (e.g. a dungeon door). Checkpoint or last bed: the newer one. Unknown place: checkpoint, bed, inn, location.");
+				"Last bed: bed or Raven Retreat. Checkpoint: fire or Raven Retreat. Checkpoint or last bed: any of them. The newest wins. Last location: where you entered the current place (e.g. a dungeon door).");
 
 			ImGuiMCP::SeparatorText("Checkpoint");
 			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");

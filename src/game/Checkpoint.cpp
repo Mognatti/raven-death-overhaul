@@ -1,6 +1,7 @@
 #include "game/Checkpoint.h"
 #include "common/Log.h"
 #include "common/Settings.h"
+#include "core/Types.h"
 #include "game/Patches.h"
 #include "vendor/SKSEMenuFramework.h"
 
@@ -58,7 +59,9 @@ namespace Raven
 
 	bool Checkpoint::CampfireCheckpointsOn()
 	{
-		return Settings::GetBool(Key::bCampfireCheckpoint) && Patches::Has(Patches::kCampfire);
+		// "Last bed" respawns at the bed or a Raven Retreat's checkpoint: fires do not move it.
+		return Settings::GetBool(Key::bCampfireCheckpoint) && Patches::Has(Patches::kCampfire) &&
+		       Settings::GetInt(Key::iRespawnDestination) != ToInt(Destination::kBed);
 	}
 
 	bool Checkpoint::InBed()

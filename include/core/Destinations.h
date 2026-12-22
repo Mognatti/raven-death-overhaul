@@ -23,7 +23,8 @@ namespace Raven
 
 		/// @brief The destination a respawn goes to: the preferred one when known, else checkpoint, bed, inn, location,
 		/// and where you fell as the last resort. "Where you fell" as the preference falls back to the bed when not allowed.
-		/// kRespawnLatestRest prefers the newer of the checkpoint and the last bed, then the other one.
+		/// "Last bed" and kRespawnLatestRest prefer the newer of the checkpoint and the last bed, then the other one
+		/// (with "Last bed", fires do not set the checkpoint, so it only holds a Raven Retreat's).
 		static Destination Pick(int a_preferred, bool a_allowWhereFell);
 
 		/// @brief Menu name of each destination, in Destination order.

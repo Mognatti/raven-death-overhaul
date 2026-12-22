@@ -35,7 +35,8 @@ namespace Raven
 		/// @brief Whether a_base is one of Campfire's sit markers for the player (_Camp_CampfireSitMarkerPlayer and its VR twin).
 		static bool IsCampfireSeat(const RE::TESForm* a_base);
 
-		/// @brief True when the Campfire patch and bCampfireCheckpoint are on.
+		/// @brief True when the Campfire patch and bCampfireCheckpoint are on, and the respawn is not "Last bed"
+		/// (bed or Raven Retreat only).
 		static bool CampfireCheckpointsOn();
 
 		/// @brief Whether the player is getting into, or lying in, a bed (sit/sleep state 5 to 7).
