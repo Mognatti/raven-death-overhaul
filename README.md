@@ -67,7 +67,7 @@ debug log in SKSE Menu Framework).
 - **Vengeance**: kill the enemy who killed you to get 25 more Health and Stamina for 24 h and its
   level x 10 gold. A tracked Misc objective points at them. Only a death counts (respawn or pay the
   price), not getting up with a Forgotten Death or a follower; the menu can make every fall count.
-  If the enemy is gone (despawned or disabled), the objective ends.
+  If the enemy is gone (despawned or disabled), the objective ends and leaves the journal.
   The one to blame is the enemy who hit you in the last 3 seconds before you fell (set in the menu);
   with no hit that recent, no one is. A new death moves the marker to the new culprit, and an accident
   (a fall, a trap) clears it.

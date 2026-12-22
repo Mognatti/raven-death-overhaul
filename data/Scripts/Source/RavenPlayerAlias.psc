@@ -1178,22 +1178,30 @@ Function MarkFoe(Bool abDeath)
 EndFunction
 
 Function EndVengeanceQuest(Bool abDone)
-{Takes the Vengeance marker away: completed when you took it, failed silently when the foe died some other way.}
+{Takes the Vengeance marker away: completed when you took it, hidden when the foe died some other way or is gone. Stop alone leaves a displayed objective in the journal.}
 	If VengeanceQuest && VengeanceQuest.IsRunning()
 		If abDone
 			VengeanceQuest.SetObjectiveCompleted(10, True)
+		Else
+			VengeanceQuest.SetObjectiveDisplayed(10, False)
 		EndIf
 		VengeanceQuest.Stop()
 	EndIf
 EndFunction
 
 Function CheckVengeance()
-{When the foe dies by the player's hand: Vengeance for fVengeanceHours and level x fVengeanceGoldPerLevel gold. Takes Vengeance away when its time is up. A foe that is gone (its reference deleted by a cell reset, disabled, or an empty alias) ends the quest, so no objective points at "[...]".}
+{When the foe dies by the player's hand: Vengeance for fVengeanceHours and level x fVengeanceGoldPerLevel gold. Takes Vengeance away when its time is up. A foe that is gone (its reference deleted by a cell reset, disabled, or an empty alias) ends the quest, so no objective points at "[...]". An objective that an older version left displayed on a stopped quest is hidden.}
 	Actor player = Game.GetPlayer()
 	If VengeanceSpell && player.HasSpell(VengeanceSpell) && (Utility.GetCurrentGameTime() >= fVengeanceUntil || !RavenNative.GetBool("bVengeance"))
 		player.RemoveSpell(VengeanceSpell)
 		RavenNative.TrackEffect("Vengeance", 0.0)
 		RavenNative.Log("Vengeance wore off", 1)
+	EndIf
+	If VengeanceQuest && !VengeanceQuest.IsRunning() && VengeanceQuest.IsObjectiveDisplayed(10) && !VengeanceQuest.IsObjectiveCompleted(10)
+		RavenNative.Log("Vengeance: stale objective left in the journal; removed", 1)
+		VengeanceQuest.Start()
+		VengeanceQuest.SetObjectiveDisplayed(10, False)
+		VengeanceQuest.Stop()
 	EndIf
 	If VengeanceQuest && VengeanceQuest.IsRunning()
 		Actor marked = (VengeanceQuest.GetAlias(0) as ReferenceAlias).GetActorReference()
