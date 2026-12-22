@@ -78,13 +78,14 @@ jobs:
       # CommonLib is most of the build time and only changes when the submodule moves, so its
       # objects are kept between runs. The key carries the runner image (compiler version) and
       # the CommonLib commit; restore-keys still reuse it when only our CMake files changed.
+      # The repository name is in the key: CMake refuses a cache made in another folder (after a rename).
       - name: Cache build folder
         id: buildcache
         uses: actions/cache@v6
         with:
           path: build
-          key: build-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-${{ hashFiles('CMakeLists.txt', 'vcpkg.json', 'vcpkg-configuration.json') }}
-          restore-keys: build-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-
+          key: build-${{ github.event.repository.name }}-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-${{ hashFiles('CMakeLists.txt', 'vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: build-${{ github.event.repository.name }}-${{ steps.baseline.outputs.image }}-${{ steps.baseline.outputs.commonlib }}-
 
       # A fresh checkout gives every file a new timestamp, which would make Ninja rebuild CommonLib
       # anyway. Its sources are byte-identical to the cached build (same commit in the key), so date
