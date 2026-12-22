@@ -5,6 +5,7 @@
 #include "core/Destinations.h"
 #include "ui/DownedMenu.h"
 #include "ui/PrismaView.h"
+#include "vendor/SKSEMenuFramework.h"
 
 namespace Raven
 {
@@ -29,6 +30,9 @@ namespace Raven
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(&sink);
 		}
+		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
+			input->AddEventSink<RE::InputEvent*>(&sink);
+		}
 		{
 			std::lock_guard lock(g_lock);
 			g_covering.emplace("Main Menu");  // the game starts there; its close event clears it
@@ -52,6 +56,9 @@ namespace Raven
 		auto* ui = RE::UI::GetSingleton();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (!ui || !player || !player->Is3DLoaded() || !ui->IsShowingMenus() || DownedMenu::IsVisible()) {
+			return false;
+		}
+		if (SKSEMenuFramework::IsInstalled() && SKSEMenuFramework::IsAnyBlockingWindowOpened()) {
 			return false;
 		}
 		std::lock_guard lock(g_lock);
@@ -103,6 +110,37 @@ namespace Raven
 			g_sent.clear();
 		}
 		Refresh();
+	}
+
+	void Hud::Watch(int a_frames)
+	{
+		if (a_frames <= 0) {
+			return;
+		}
+		SKSE::GetTaskInterface()->AddTask([a_frames] {
+			Update();
+			Watch(a_frames - 1);
+		});
+	}
+
+	RE::BSEventNotifyControl Hud::ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*)
+	{
+		static std::atomic<std::uint64_t> s_last{ 0 };
+		if (!a_events || !PrismaView::Available() || !SKSEMenuFramework::IsInstalled()) {
+			return RE::BSEventNotifyControl::kContinue;
+		}
+		for (auto* event = *a_events; event; event = event->next) {
+			auto* button = event->AsButtonEvent();
+			if (button && button->IsDown()) {
+				// One watch at a time: a press restarts it at most every 100 ms.
+				const auto now = static_cast<std::uint64_t>(GetTickCount64());
+				if (now - s_last.exchange(now) > 100) {
+					Watch(30);
+				}
+				break;
+			}
+		}
+		return RE::BSEventNotifyControl::kContinue;
 	}
 
 	RE::BSEventNotifyControl Hud::ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)

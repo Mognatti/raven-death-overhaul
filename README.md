@@ -40,7 +40,7 @@ debug log in SKSE Menu Framework).
 
 ## On screen
 - **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and
-  opacity in the menu's HUD page. Hidden in menus and loading screens.
+  opacity in the menu's HUD page. Hidden in menus, loading screens and while the SKSE menu is open.
 - **Notifications**: short messages for getting up, the Toll, saved places, debt, Vengeance and timed effects, each
   one switchable. With Prisma UI, their position, size and opacity are in the menu.
 
