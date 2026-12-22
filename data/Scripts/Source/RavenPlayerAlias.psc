@@ -1188,12 +1188,21 @@ Function EndVengeanceQuest(Bool abDone)
 EndFunction
 
 Function CheckVengeance()
-{When the foe dies by the player's hand: Vengeance for fVengeanceHours and level x fVengeanceGoldPerLevel gold. Takes Vengeance away when its time is up.}
+{When the foe dies by the player's hand: Vengeance for fVengeanceHours and level x fVengeanceGoldPerLevel gold. Takes Vengeance away when its time is up. A foe that is gone (its reference deleted by a cell reset, disabled, or an empty alias) ends the quest, so no objective points at "[...]".}
 	Actor player = Game.GetPlayer()
 	If VengeanceSpell && player.HasSpell(VengeanceSpell) && (Utility.GetCurrentGameTime() >= fVengeanceUntil || !RavenNative.GetBool("bVengeance"))
 		player.RemoveSpell(VengeanceSpell)
 		RavenNative.TrackEffect("Vengeance", 0.0)
 		RavenNative.Log("Vengeance wore off", 1)
+	EndIf
+	If VengeanceQuest && VengeanceQuest.IsRunning()
+		Actor marked = (VengeanceQuest.GetAlias(0) as ReferenceAlias).GetActorReference()
+		If !kFoe || !marked || marked != kFoe || kFoe.IsDisabled()
+			RavenNative.Log("Vengeance: the foe is gone (despawned, disabled or forgotten); marker removed", 1)
+			kFoe = None
+			EndVengeanceQuest(False)
+			Return
+		EndIf
 	EndIf
 	If !kFoe || !kFoe.IsDead()
 		Return
