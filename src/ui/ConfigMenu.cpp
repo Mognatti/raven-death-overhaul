@@ -559,12 +559,12 @@ namespace Raven
 
 		void __stdcall RenderRespawn()
 		{
-			const auto& kItems = Destinations::kNames;
+			const auto& kItems = Destinations::kPreferenceNames;
 			ImGuiMCP::SeparatorText("Destination");
 			CheckboxSetting("Allow respawning where you fell", Key::bAllowRespawnWhereFell,
 				"Off: used only as a last resort.");
-			ComboSetting("Respawn at", Key::iRespawnDestination, kItems.data(), kDestinationCount,
-				"Last location: where you entered the current place (e.g. a dungeon door). Unknown place: checkpoint, bed, inn, location.");
+			ComboSetting("Respawn at", Key::iRespawnDestination, kItems.data(), static_cast<int>(kItems.size()),
+				"Last location: where you entered the current place (e.g. a dungeon door). Checkpoint or last bed: the newer one. Unknown place: checkpoint, bed, inn, location.");
 
 			ImGuiMCP::SeparatorText("Checkpoint");
 			ImGuiMCP::TextWrapped("Use a Raven Retreat or the key to mark a checkpoint. Not in combat.");
@@ -573,7 +573,6 @@ namespace Raven
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Resting at a fire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Sit or wait next to any fire, not in a bed. Free, like a bonfire.");
-			CheckboxSetting("Sleeping in a bed sets a checkpoint", Key::bBedCheckpoint, "Any bed. Free.");
 			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "Skull, feather and a dim green light.");
 			if (Settings::GetBool(Key::bCheckpointMarker)) {
 				static const char* kParticles[] = { "None", "Green flame", "Dark mist" };

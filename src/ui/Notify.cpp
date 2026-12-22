@@ -2,6 +2,7 @@
 #include "common/Json.h"
 #include "common/Log.h"
 #include "common/Settings.h"
+#include "core/Types.h"
 #include "ui/PrismaView.h"
 
 #include <algorithm>
@@ -33,7 +34,9 @@ namespace Raven
 		if (a_kind.starts_with("saved")) {
 			const int mode = Settings::GetInt(Key::iNotifySaved);
 			const int index = a_kind.size() > 5 ? a_kind[5] - '0' : -1;
-			return mode == 2 || (mode == 1 && index == Settings::GetInt(Key::iRespawnDestination));
+			const int preferred = Settings::GetInt(Key::iRespawnDestination);
+			const bool rest = preferred == kRespawnLatestRest && (index == ToInt(Destination::kBed) || index == ToInt(Destination::kCheckpoint));
+			return mode == 2 || (mode == 1 && (index == preferred || rest));
 		}
 		if (a_kind == "debt") {
 			return Settings::GetBool(Key::bNotifyDebt);

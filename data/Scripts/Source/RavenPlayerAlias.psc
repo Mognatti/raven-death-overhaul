@@ -79,6 +79,7 @@ Int iTick = 0
 Int iToll = 0
 MusicType kDownedMusic = None
 Float fSleepStartedAt = 0.0
+Int iLatestRest = 4 ; kDestBed or kDestCheckpoint, whichever was saved last: the "Checkpoint or last bed" respawn
 Float fTollDecayHoursBanked = 0.0
 Float fLastDecayCheck = 0.0
 Float fShakenUntil = 0.0
@@ -271,6 +272,8 @@ Event OnSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime)
 	Markers[kDestBed].MoveTo(Game.GetPlayer())
 	HasMarker[kDestBed] = True
 	UpdateLabel(kDestBed)
+	iLatestRest = kDestBed
+	RavenNative.SetLatestRest(iLatestRest)
 	RavenNative.Log("Saved last bed: " + LabelFor(kDestBed), 1)
 EndEvent
 
@@ -306,13 +309,10 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 EndEvent
 
 Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form akSender)
-{From the plugin: asStrArg "key" is the checkpoint key (iKeyCheckpoint), which uses up a Raven Retreat, or nothing with bCheckpointFree; "campfire" is resting at a fire with the Campfire patch and "bed" is sleeping in a bed (bBedCheckpoint), both always free.}
+{From the plugin: asStrArg "key" is the checkpoint key (iKeyCheckpoint), which uses up a Raven Retreat, or nothing with bCheckpointFree; "campfire" is resting at a fire (not in a bed) with the Campfire patch, always free.}
 	Actor player = Game.GetPlayer()
 	If asStrArg == "campfire"
 		SetCheckpoint("Resting at the campfire")
-		Return
-	ElseIf asStrArg == "bed"
-		SetCheckpoint("Resting in bed")
 		Return
 	EndIf
 	Bool free = RavenNative.GetBool("bCheckpointFree")
@@ -342,6 +342,8 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 	Markers[kDestCheckpoint].MoveTo(player)
 	HasMarker[kDestCheckpoint] = True
 	UpdateLabel(kDestCheckpoint)
+	iLatestRest = kDestCheckpoint
+	RavenNative.SetLatestRest(iLatestRest)
 	PlaceCheckpointMarker()
 	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
 	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
@@ -1062,6 +1064,7 @@ Function UpdateLabels()
 		UpdateLabel(i)
 		i += 1
 	EndWhile
+	RavenNative.SetLatestRest(iLatestRest)
 EndFunction
 
 Function PayThePrice(Int aiPrice)

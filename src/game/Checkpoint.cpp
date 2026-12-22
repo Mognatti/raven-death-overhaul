@@ -61,11 +61,6 @@ namespace Raven
 		return Settings::GetBool(Key::bCampfireCheckpoint) && Patches::Has(Patches::kCampfire);
 	}
 
-	bool Checkpoint::BedCheckpointsOn()
-	{
-		return Settings::GetBool(Key::bBedCheckpoint);
-	}
-
 	bool Checkpoint::InBed()
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -106,7 +101,7 @@ namespace Raven
 		}
 		const bool seat = IsCampfireSeat(a_event->targetFurniture->GetBaseObject());
 		SKSE::GetTaskInterface()->AddTask([seat] {
-			// A frame later the sit/sleep state tells a bed from a seat: beds only count with bBedCheckpoint.
+			// A frame later the sit/sleep state tells a bed from a seat: beds never count (the last bed is its own destination).
 			if (!InBed() && (seat || NearFire())) {
 				Request("campfire");
 			}
@@ -119,11 +114,7 @@ namespace Raven
 		if (!a_event || !a_event->opening || a_event->menuName != RE::SleepWaitMenu::MENU_NAME) {
 			return RE::BSEventNotifyControl::kContinue;
 		}
-		if (InBed()) {
-			if (BedCheckpointsOn()) {
-				Request("bed");
-			}
-		} else if (CampfireCheckpointsOn() && NearFire()) {
+		if (!InBed() && CampfireCheckpointsOn() && NearFire()) {
 			Request("campfire");
 		}
 		return RE::BSEventNotifyControl::kContinue;

@@ -10,7 +10,7 @@ namespace Raven
 		std::string                   g_lastSave;    ///< Result of the last Save, for the log and the menu.
 		std::string                   g_loadedFrom;  ///< The file Load read, empty when none was found.
 
-		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.
+		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint, 5 checkpoint or last bed (the newer).
 		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iTollDecayMode: 0 never, 1 while sleeping, 2 as time passes.
 		/// iKey*: DirectInput codes.
 		const std::vector<std::pair<std::string, double>> kDefaults = {
@@ -65,7 +65,6 @@ namespace Raven
 			{ Key::iKeyCheckpoint, 0 },
 			{ Key::bCheckpointFree, 0 },
 			{ Key::bCampfireCheckpoint, 1 },
-			{ Key::bBedCheckpoint, 0 },
 			{ Key::bCheckpointMarker, 1 },
 			{ Key::bCheckpointGlow, 0 },
 			{ Key::iCheckpointParticles, 1 },

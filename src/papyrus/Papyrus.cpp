@@ -44,6 +44,12 @@ namespace Raven
 			Hud::Refresh();
 		}
 
+		void SetLatestRest(RE::StaticFunctionTag*, std::int32_t a_index)
+		{
+			Destinations::SetLatestRest(static_cast<Destination>(a_index));
+			Hud::Refresh();
+		}
+
 		RE::BSFixedString DestinationName(RE::StaticFunctionTag*, std::int32_t a_index)
 		{
 			return a_index >= 0 && a_index < kDestinationCount ? Destinations::kNames[a_index] : "";
@@ -122,6 +128,7 @@ namespace Raven
 		a_vm->RegisterFunction("HideDownedMenu"sv, kClass, HideDownedMenu, true);
 		a_vm->RegisterFunction("PollDownedChoice"sv, kClass, PollDownedChoice, true);
 		a_vm->RegisterFunction("SetDestinationLabel"sv, kClass, SetDestinationLabel, true);
+		a_vm->RegisterFunction("SetLatestRest"sv, kClass, SetLatestRest, true);
 		a_vm->RegisterFunction("Notify"sv, kClass, PapyrusNotify, true);
 		a_vm->RegisterFunction("FindRescuers"sv, kClass, FindRescuers);
 		a_vm->RegisterFunction("IsFightOver"sv, kClass, IsFightOver);

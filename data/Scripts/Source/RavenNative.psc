@@ -36,6 +36,9 @@ Function Notify(String asTitle, String asText = "", String asKind = "") global n
 Function SetDestinationLabel(Int aiIndex, String asLabel) global native
 {aiIndex: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint.}
 
+Function SetLatestRest(Int aiIndex) global native
+{0 (last bed) or 4 (checkpoint): whichever was saved last. "Checkpoint or last bed" (iRespawnDestination 5) respawns there.}
+
 Int Function ConsumeDebugRequest() global native
 {The pending request from the settings menu (kRequest* in RavenPlayerAlias), 0 for none.}
 

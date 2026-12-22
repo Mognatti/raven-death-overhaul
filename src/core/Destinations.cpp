@@ -31,8 +31,25 @@ namespace Raven
 		return !Label(a_destination).empty();
 	}
 
+	void Destinations::SetLatestRest(Destination a_destination)
+	{
+		if (a_destination == Destination::kBed || a_destination == Destination::kCheckpoint) {
+			std::lock_guard lock(s_lock);
+			s_latestRest = a_destination;
+		}
+	}
+
 	Destination Destinations::Pick(int a_preferred, bool a_allowWhereFell)
 	{
+		if (a_preferred == kRespawnLatestRest) {
+			Destination latest;
+			{
+				std::lock_guard lock(s_lock);
+				latest = s_latestRest;
+			}
+			const auto other = latest == Destination::kBed ? Destination::kCheckpoint : Destination::kBed;
+			a_preferred = ToInt(Known(latest) ? latest : other);
+		}
 		auto preferred = static_cast<Destination>(a_preferred);
 		if (preferred == Destination::kWhereFell) {
 			if (a_allowWhereFell) {

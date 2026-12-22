@@ -44,6 +44,12 @@ int main()
 	Destinations::SetLabel(Destination::kBed, "Last bed: Breezehome");
 	Check(Destinations::Pick(3, false) == Destination::kBed, "where you fell not allowed: bed");
 	Check(Destinations::Pick(42, false) == Destination::kCheckpoint, "bad preference uses the fallbacks");
+	Destinations::SetLatestRest(Destination::kBed);
+	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kBed, "latest rest: slept last");
+	Destinations::SetLatestRest(Destination::kCheckpoint);
+	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kCheckpoint, "latest rest: checkpoint last");
+	Destinations::SetLabel(Destination::kCheckpoint, "");
+	Check(Destinations::Pick(Raven::kRespawnLatestRest, false) == Destination::kBed, "latest rest unknown: the other one");
 
 	Check(Rules::CanBeHelped(2, 3, false), "under the limit");
 	Check(!Rules::CanBeHelped(3, 3, false), "at the limit");

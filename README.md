@@ -34,7 +34,8 @@ debug log in SKSE Menu Framework).
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
-  menus or while typing. Free checkpoints: sleeping in any bed (off by default) and, with Campfire, resting at a fire.
+  menus or while typing. With Campfire, resting at a fire (not in a bed) also sets it, free.
+- **Checkpoint or last bed**: whichever of the two you set last.
 
 ## On screen
 - **Respawn widget** (Prisma UI): where you would respawn now and its place. Left or right side, position, size and

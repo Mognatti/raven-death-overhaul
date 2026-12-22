@@ -16,6 +16,9 @@ namespace Raven
 
 	inline constexpr int kDestinationCount = 5;
 
+	/// @brief iRespawnDestination value that is not a place: "Checkpoint or last bed", whichever was saved last.
+	inline constexpr int kRespawnLatestRest = 5;
+
 	/// @brief What ended the downed state. 0 to 3 come from the downed menu; the rest are decided by the script.
 	/// The numbers are shared with RavenPlayerAlias.psc (kChoice* constants).
 	enum class Choice : std::int32_t
