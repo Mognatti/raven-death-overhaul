@@ -35,7 +35,8 @@ namespace Raven
 		/// @brief Whether a_base is one of Campfire's sit markers for the player (_Camp_CampfireSitMarkerPlayer and its VR twin).
 		static bool IsCampfireSeat(const RE::TESForm* a_base);
 
-		/// @brief Whether a_base is a crafting station (cooking pot, forge, alchemy table...): using one is not resting.
+		/// @brief Whether a_base is a crafting station (a bench type, or a Crafting* keyword: cooking pot, smelter, forge,
+		/// tanning rack...): using one is not resting.
 		static bool IsWorkstation(const RE::TESForm* a_base);
 
 		/// @brief True when the Campfire patch and bCampfireCheckpoint are on, and the respawn is not "Last bed"

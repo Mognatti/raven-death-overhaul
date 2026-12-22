@@ -60,7 +60,20 @@ namespace Raven
 	bool Checkpoint::IsWorkstation(const RE::TESForm* a_base)
 	{
 		const auto* furniture = a_base ? a_base->As<RE::TESFurniture>() : nullptr;
-		return furniture && furniture->workBenchData.benchType.get() != RE::TESFurniture::WorkBenchData::BenchType::kNone;
+		if (!furniture) {
+			return false;
+		}
+		if (furniture->workBenchData.benchType.get() != RE::TESFurniture::WorkBenchData::BenchType::kNone) {
+			return true;
+		}
+		// Some stations (smelters, tanning racks, mods' benches) carry no bench type, only a Crafting* keyword.
+		bool crafting = false;
+		furniture->ForEachKeyword([&](const RE::BGSKeyword* a_keyword) {
+			const std::string_view id = a_keyword ? a_keyword->GetFormEditorID() : "";
+			crafting = id.starts_with("Crafting") || id.starts_with("isCrafting") || id == "isSmelter" || id == "isTanning";
+			return crafting ? RE::BSContainer::ForEachResult::kStop : RE::BSContainer::ForEachResult::kContinue;
+		});
+		return crafting;
 	}
 
 	bool Checkpoint::CampfireCheckpointsOn()
