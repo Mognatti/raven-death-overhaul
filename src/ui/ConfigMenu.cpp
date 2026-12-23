@@ -589,6 +589,10 @@ namespace Raven
 				}
 			}
 
+			static const char* kQuestModes[] = { "Off", "In the journal", "Tracked" };
+			ComboSetting("Map marker", Key::iCheckpointQuest, kQuestModes, 3,
+				"A Misc objective on the checkpoint. In the journal: track it there to see it on the map.");
+
 			ImGuiMCP::SeparatorText("Raven's Fire");
 			static const char* kRestCosts[] = { "Off", "Free", "1 Raven Retreat", "Gold", "1 dragon soul" };
 			ComboSetting("Rest", Key::iBonfireRest, kRestCosts, 5,

@@ -110,6 +110,8 @@ class FormIds:
     """RavenBonfireTollCost: iBonfireToll (0 off, 1 gold, 2 dragon soul), for the menu's buttons."""
     BONFIRE_RESTED = 0x0100083F
     """RavenBonfireRested: 1 once you rested at this checkpoint's fire, which hides the rest buttons."""
+    CHECKPOINT_QUEST = 0x01000840
+    """RavenCheckpointQuest: Misc quest whose objective points at the checkpoint, to find it on the map."""
     CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
     """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
 
@@ -247,7 +249,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 80, 0x840)),
+            sub('HEDR', struct.pack('<fII', 1.71, 81, 0x841)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -806,6 +808,27 @@ class RavenPlugin(Writer):
         subs.append(sub('ITXT', z('Leave')))
         return self.record('MESG', FormIds.BONFIRE_MENU, subs)
 
+    def checkpoint_quest(self):
+        """RavenCheckpointQuest: Misc quest, run by the alias script while a checkpoint exists, objective 10 on the
+        Checkpoint alias (the checkpoint's marker)."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        return self.record('QUST', FormIds.CHECKPOINT_QUEST, [
+            sub('EDID', z('RavenCheckpointQuest')),
+            sub('FULL', z("Raven's Checkpoint")),
+            sub('DNAM', struct.pack('<HBBII', 0, 50, 0xff, 0, self.QUEST_TYPE_MISC)),
+            sub('NEXT', b''),
+            sub('QOBJ', struct.pack('<H', 10)),
+            sub('FNAM', u32(0)),
+            sub('NNAM', z('Your checkpoint')),
+            sub('QSTA', struct.pack('<iI', 0, 0)),
+            sub('ANAM', u32(1)),
+            sub('ALST', u32(0)),
+            sub('ALID', z('Checkpoint')),
+            sub('FNAM', u32(self.ALIAS_OPTIONAL_RESERVED)),
+            sub('VTCK', u32(0)),
+            sub('ALED', b''),
+        ])
+
     def build(self):
         """The whole plugin."""
         group = self.group
@@ -830,7 +853,8 @@ class RavenPlugin(Writer):
         body += group('LVLI', self.loot_lists())
         branches, topics = self.priest_topics()
         body += group('DIAL', [topics, self.revive_topic()])
-        body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest(), self.vengeance_quest()])
+        body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest(), self.vengeance_quest(),
+                               self.checkpoint_quest()])
         body += group('PACK', [self.rescue_package()])
         body += group('MESG', [self.bonfire_menu()])
         body += group('DLBR', branches)

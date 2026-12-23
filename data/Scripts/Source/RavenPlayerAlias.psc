@@ -96,6 +96,8 @@ Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
 Bool bCheckpointGlowOn = False
 Bool bBonfireRested = False
+Int iCheckpointQuestMode = 0
+; The iCheckpointQuest the checkpoint's quest runs with now (0 = not running).
 ; True once the player rested at this checkpoint's fire: one rest per checkpoint, and the flame burns low.
 Int[] iRescueState
 ; Per rescuer: kRescueRunning, kRescueGettingUp or kRescueFighting.
@@ -456,6 +458,38 @@ Function CheckCheckpointMarker()
 	EndIf
 EndFunction
 
+Function CheckCheckpointQuest()
+{Every tick: RavenCheckpointQuest runs while a checkpoint exists and iCheckpointQuest is not 0, its objective on the checkpoint's marker (the marker moves with the checkpoint, so the alias stays). 2 tracks it, so the map and the compass show it; 1 leaves it untracked in the journal.}
+	Quest q = Game.GetFormFromFile(0x00000840, "Raven.esp") as Quest
+	If !q
+		Return
+	EndIf
+	Int mode = RavenNative.GetInt("iCheckpointQuest")
+	If !HasMarker[kDestCheckpoint]
+		mode = 0
+	EndIf
+	If mode == iCheckpointQuestMode && (mode == 0) == !q.IsRunning()
+		Return
+	EndIf
+	If mode == 0
+		If q.IsRunning()
+			q.SetObjectiveDisplayed(10, False)
+			(q.GetAlias(0) as ReferenceAlias).Clear()
+			q.Stop()
+		EndIf
+		iCheckpointQuestMode = 0
+		Return
+	EndIf
+	If !q.IsRunning()
+		q.Start()
+		(q.GetAlias(0) as ReferenceAlias).ForceRefTo(Markers[kDestCheckpoint])
+		q.SetObjectiveDisplayed(10, True, False)
+	EndIf
+	q.SetActive(mode == 2)
+	iCheckpointQuestMode = mode
+	RavenNative.Log("Checkpoint quest: mode " + mode + ", running " + q.IsRunning(), 1)
+EndFunction
+
 Function OpenBonfire(ObjectReference akFire)
 {Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Not in combat or while down.}
 	Actor player = Game.GetPlayer()
@@ -665,6 +699,7 @@ Event OnUpdate()
 	CheckVengeance()
 	CheckWounds()
 	CheckCheckpointMarker()
+	CheckCheckpointQuest()
 
 	Bool inside = player.IsInInterior()
 	If inside && !bWasInterior

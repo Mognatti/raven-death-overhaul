@@ -38,6 +38,7 @@ debug log in SKSE Menu Framework).
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   **Raven's Fire**, a green fire, marks the spot (or a skull and feather, in the menu). The key does nothing in
   menus or while typing. With Campfire, resting at a fire (not in a bed) also sets it, free.
+  A tracked Misc objective shows it on the map (or untracked in the journal, or off, in the menu).
 - **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with
   those patches; once per checkpoint, then the flame burns low) or **ease the Toll** to 0. Costs in the menu: rest
   is free, a Raven Retreat (default), gold or a dragon soul; the Toll costs the temple's price in gold (default) or
