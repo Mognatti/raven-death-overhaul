@@ -97,6 +97,31 @@ namespace Raven
 		return crafting;
 	}
 
+	bool Checkpoint::IsTask(const RE::TESForm* a_base)
+	{
+		const auto* furniture = a_base ? a_base->As<RE::TESFurniture>() : nullptr;
+		if (!furniture) {
+			return false;
+		}
+		using Marker = RE::TESFurniture::ActiveMarker;
+		if (!furniture->furnFlags.any(Marker::kCanSit, Marker::kCanSleep)) {
+			return true;  // lean markers
+		}
+		constexpr std::array<std::string_view, 7> kRests{ "isSitCrossLegged", "isSitLedge", "isBarStool", "isJarlChair", "isLayDown",
+			"isWritingChair", "isBeastRace" };
+		constexpr std::array<std::string_view, 4> kWork{ "FurnitureWoodChoppingBlock", "FurnitureResourceObjectSawmill", "FurnitureExecutioner",
+			"FurnitureCounterLeanMarker" };
+		bool task = false;
+		furniture->ForEachKeyword([&](const RE::BGSKeyword* a_keyword) {
+			const std::string_view id = a_keyword ? a_keyword->GetFormEditorID() : "";
+			const bool interaction = id.size() > 2 && (id[0] == 'i' || id[0] == 'I') && id[1] == 's' && std::isupper(static_cast<unsigned char>(id[2]));
+			task = (interaction && !std::ranges::any_of(kRests, [&](std::string_view a_rest) { return a_rest == id; })) ||
+			       std::ranges::any_of(kWork, [&](std::string_view a_work) { return a_work == id; });
+			return task ? RE::BSContainer::ForEachResult::kStop : RE::BSContainer::ForEachResult::kContinue;
+		});
+		return task;
+	}
+
 	bool Checkpoint::CampfireCheckpointsOn()
 	{
 		// "Last bed" respawns at the bed or a Raven Retreat's checkpoint: fires do not move it.
@@ -144,8 +169,8 @@ namespace Raven
 		}
 		const auto* base = a_event->targetFurniture->GetBaseObject();
 		const bool seat = IsCampfireSeat(base);
-		if (!seat && IsWorkstation(base)) {
-			return RE::BSEventNotifyControl::kContinue;  // a cooking pot, forge or other crafting station next to a fire is not a rest
+		if (!seat && (IsWorkstation(base) || IsTask(base))) {
+			return RE::BSEventNotifyControl::kContinue;  // a cooking pot, a dig site or other task next to a fire is not a rest
 		}
 		SKSE::GetTaskInterface()->AddTask([seat] {
 			// A frame later the sit/sleep state tells a bed from a seat: beds never count (the last bed is its own destination).

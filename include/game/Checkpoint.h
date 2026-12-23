@@ -43,6 +43,11 @@ namespace Raven
 		/// tanning rack...): using one is not resting.
 		static bool IsWorkstation(const RE::TESForm* a_base);
 
+		/// @brief Whether a_base is furniture for a task, not a seat: lean-only markers, or an "is*" interaction keyword
+		/// other than sitting or lying down (digging, chiseling, mining, writing, praying...), or a work keyword such as
+		/// FurnitureWoodChoppingBlock. Using one is not resting.
+		static bool IsTask(const RE::TESForm* a_base);
+
 		/// @brief True when the Campfire patch and bCampfireCheckpoint are on, and the respawn is not "Last bed"
 		/// (bed or Raven Retreat only).
 		static bool CampfireCheckpointsOn();
