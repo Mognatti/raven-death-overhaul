@@ -7,8 +7,7 @@ namespace Raven
 	/// Hidden in menus, while loading, on the downed screen, with the SKSE Menu Framework or a time-freezing overlay open,
 	/// and with the HUD off.
 	class Hud :
-		public RE::BSTEventSink<RE::MenuOpenCloseEvent>,
-		public RE::BSTEventSink<RE::InputEvent*>
+		public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 	public:
 		static void Register();
@@ -22,10 +21,6 @@ namespace Raven
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
-		/// @brief A key or button press may open an overlay, which sends no menu event: the widget checks again over the
-		/// next moments. Overlays block input, so their closing is caught by Watch, which runs while one is open.
-		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override;
-
 	private:
 		/// @brief True for a menu that covers the world (inventory, map, loading screen...).
 		static bool Covers(std::string_view a_menu);
@@ -35,8 +30,9 @@ namespace Raven
 		static void Update();
 		/// @brief Sends the state again even if unchanged (the page has just loaded).
 		static void Resend();
-		/// @brief Runs Update every 100 ms for the next a_ms, and for as long as an overlay stays open. Any thread.
-		static void Watch(std::uint64_t a_ms);
+		/// @brief Starts the thread that queues Update every 100 ms, from Register on: overlays such as the SKSE Menu
+		/// Framework send no menu event and may swallow the key that opened them, so the widget polls. Any thread.
+		static void Watch();
 
 	};
 }

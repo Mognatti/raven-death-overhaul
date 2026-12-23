@@ -8,6 +8,7 @@
 #include "ui/PrismaView.h"
 #include "vendor/SKSEMenuFramework.h"
 
+#include <cctype>
 #include <thread>
 
 namespace Raven
@@ -19,13 +20,6 @@ namespace Raven
 		std::set<std::string, std::less<>> g_covering;  ///< Covering menus open now, from the open/close events.
 		std::atomic_bool                   g_overlay{ false };   ///< An overlay was open at the last Update.
 		std::atomic_bool                   g_watching{ false };  ///< The watch thread is running.
-		std::atomic<std::uint64_t>         g_watchUntil{ 0 };    ///< Tick count the watch runs to, at least.
-
-		/// @brief True while the watch thread should keep queueing updates.
-		bool KeepWatching()
-		{
-			return g_overlay || GetTickCount64() < g_watchUntil;
-		}
 
 		std::string Number(float a_value)
 		{
@@ -42,14 +36,12 @@ namespace Raven
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(&sink);
 		}
-		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
-			input->AddEventSink<RE::InputEvent*>(&sink);
-		}
 		{
 			std::lock_guard lock(g_lock);
 			g_covering.emplace("Main Menu");  // the game starts there; its close event clears it
 		}
 		PrismaView::SetHudReady(Resend);
+		Watch();
 		Log::Info("Respawn HUD registered");
 	}
 
@@ -95,9 +87,11 @@ namespace Raven
 
 	void Hud::Update()
 	{
-		g_overlay = OverlayOpen();
-		if (g_overlay) {
-			Watch(0);
+		const bool overlay = OverlayOpen();
+		if (overlay != g_overlay.exchange(overlay)) {
+			const auto* main = RE::Main::GetSingleton();
+			Log::Info(std::format("Overlay {}: SKSE Menu Framework window {}, time frozen {}", overlay ? "open" : "closed",
+				SKSEMenuFramework::IsInstalled() && SKSEMenuFramework::IsAnyBlockingWindowOpened(), main && main->freezeTime));
 		}
 		PrismaView::ShowNotifications(!g_overlay);  // toasts showing when the overlay opened would stay on top of it
 		if (!g_overlay) {
@@ -106,8 +100,10 @@ namespace Raven
 		const auto destination = Destinations::Pick(Settings::GetInt(Key::iRespawnDestination), Settings::GetBool(Key::bAllowRespawnWhereFell));
 		const std::string name = Destinations::kNames[ToInt(destination)];
 		std::string place = Destinations::Label(destination);
-		if (place.starts_with(name + ": ")) {
-			place = place.substr(name.size() + 2);
+		if (place.size() > name.size() + 1 && place[name.size()] == ':' &&
+			std::ranges::equal(place.substr(0, name.size()), name, [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b)); })) {
+			place = place.substr(name.size() + 1);
+			place.erase(0, place.find_first_not_of(' '));
 		}
 		std::string title = name;
 		if (destination == Destination::kWhereFell) {
@@ -141,38 +137,18 @@ namespace Raven
 		Refresh();
 	}
 
-	void Hud::Watch(std::uint64_t a_ms)
+	void Hud::Watch()
 	{
-		const auto until = GetTickCount64() + a_ms;
-		for (auto old = g_watchUntil.load(); old < until && !g_watchUntil.compare_exchange_weak(old, until);) {}
 		if (g_watching.exchange(true)) {
 			return;
 		}
 		// A thread, not a task that queues itself again: SKSE runs the queue until it is empty, so that would never end.
 		std::thread([] {
-			do {
-				while (KeepWatching()) {
-					std::this_thread::sleep_for(100ms);
-					SKSE::GetTaskInterface()->AddTask([] { Update(); });
-				}
-				g_watching = false;
-			} while (KeepWatching() && !g_watching.exchange(true));
-		}).detach();
-	}
-
-	RE::BSEventNotifyControl Hud::ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*)
-	{
-		if (!a_events || !PrismaView::Available()) {
-			return RE::BSEventNotifyControl::kContinue;
-		}
-		for (auto* event = *a_events; event; event = event->next) {
-			auto* button = event->AsButtonEvent();
-			if (button && button->IsDown()) {
-				Watch(1500);
-				break;
+			while (true) {
+				std::this_thread::sleep_for(100ms);
+				SKSE::GetTaskInterface()->AddTask([] { Update(); });
 			}
-		}
-		return RE::BSEventNotifyControl::kContinue;
+		}).detach();
 	}
 
 	RE::BSEventNotifyControl Hud::ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)

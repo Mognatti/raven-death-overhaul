@@ -358,15 +358,15 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 		Return False
 	EndIf
 	Bool firstPerson = False
-	Idle kneel = Game.GetFormFromFile(0x000E8E52, "Skyrim.esm") as Idle
-	Idle stand = Game.GetFormFromFile(0x000E8E53, "Skyrim.esm") as Idle
-	Bool kneeling = abKneel && !abAtWorldFire && kneel && stand && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
+	Idle kneel = Game.GetFormFromFile(0x000EFC64, "Skyrim.esm") as Idle ; IdleSearchBody: kneels (event IdleKneeling), no conditions
+	Bool kneeling = abKneel && !abAtWorldFire && kneel && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
 	If kneeling
 		firstPerson = RavenNative.IsFirstPerson()
 		If firstPerson
 			Game.ForceThirdPerson()
 		EndIf
-		player.PlayIdle(kneel)
+		Bool played = player.PlayIdle(kneel)
+		RavenNative.Log("Kneeling to lay the fire: " + played, 1)
 		Utility.Wait(1.6)
 	EndIf
 	Markers[kDestCheckpoint].MoveTo(player)
@@ -380,7 +380,7 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 	PlaceCheckpointMarker()
 	If kneeling
 		Utility.Wait(0.8)
-		player.PlayIdle(stand)
+		Debug.SendAnimationEvent(player, "IdleForceDefaultState")
 		If firstPerson
 			Utility.Wait(1.2)
 			Game.ForceFirstPerson()

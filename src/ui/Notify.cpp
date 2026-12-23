@@ -54,7 +54,7 @@ namespace Raven
 	bool Notify::Blocked()
 	{
 		auto* ui = RE::UI::GetSingleton();
-		return Hud::OverlayOpen() || (ui && std::ranges::any_of(kBlockingMenus, [ui](std::string_view a_menu) { return ui->IsMenuOpen(a_menu); }));
+		return (PrismaView::Available() && Hud::OverlayOpen()) || (ui && std::ranges::any_of(kBlockingMenus, [ui](std::string_view a_menu) { return ui->IsMenuOpen(a_menu); }));
 	}
 
 	void Notify::Show(const Message& a_message)
