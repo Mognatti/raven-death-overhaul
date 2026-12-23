@@ -7,6 +7,7 @@
 #include "core/Rules.h"
 #include "game/Backpack.h"
 #include "game/Effects.h"
+#include "game/Foes.h"
 #include "game/Followers.h"
 #include "game/Hands.h"
 #include "game/Patches.h"
@@ -91,6 +92,8 @@ namespace Raven
 
 		std::int32_t CountItems(RE::StaticFunctionTag*, RE::TESObjectREFR* a_container) { return Backpack::CountItems(a_container); }
 
+		std::int32_t HealFoes(RE::StaticFunctionTag*, float a_percent) { return Foes::Heal(a_percent); }
+
 		float GetMaxHealth(RE::StaticFunctionTag*, RE::Actor* a_actor)
 		{
 			return a_actor ? a_actor->GetActorValueMax(RE::ActorValue::kHealth) : 0.0f;
@@ -142,6 +145,7 @@ namespace Raven
 		a_vm->RegisterFunction("CountItems"sv, kClass, CountItems);
 		a_vm->RegisterFunction("IsMenuOpen"sv, kClass, IsMenuOpen, true);
 		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
+		a_vm->RegisterFunction("HealFoes"sv, kClass, HealFoes);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);

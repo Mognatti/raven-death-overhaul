@@ -22,6 +22,8 @@ debug log in SKSE Menu Framework).
   of sleep or of game time (your choice in the menu). A no-limit option is off by default.
 - **Followers**: the nearest ones run to you. Getting you up takes 5 seconds (menu); a hit stops it,
   and they fight that enemy before trying again.
+- **Enemies heal**: each time you get up, enemies fighting you heal a share of their maximum Health
+  (0 to 100%, off by default).
 - **Wounds**: the Toll weighs on you like an injury: a minor wound (-10% maximum Health), a major one
   (-25%) and a critical one at the limit (-50%). They heal as the Toll eases: rest, an offering to a
   temple priest, or a Forgotten Death drunk while standing (one step down).

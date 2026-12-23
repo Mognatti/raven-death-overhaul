@@ -75,6 +75,9 @@ Bool Function IsMenuOpen(String asMenu) global native
 Float Function GetMaxHealth(Actor akActor) global native
 {Maximum Health with every bonus (level ups, race, fortify effects, debuffs), also while at 0 or below.}
 
+Int Function HealFoes(Float afPercent) global native
+{Heals every nearby enemy in combat with the player by afPercent of its maximum Health. Returns how many.}
+
 Function SetBackpack(ObjectReference akBackpack) global native
 {Tells the plugin which satchel holds the items left on the last respawn (None when there is none), for the cheats menu.}
 

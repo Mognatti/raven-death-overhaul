@@ -39,6 +39,7 @@ namespace Raven
 			{ Key::iRescueMax, 3 },
 			{ Key::fRescueDistance, 6000 },
 			{ Key::fReviveHealth, 40 },
+			{ Key::fFoeHeal, 0 },
 			{ Key::fReviveSeconds, 5 },
 			{ Key::bShaken, 1 },
 			{ Key::fShakenHours, 24 },

@@ -491,6 +491,8 @@ namespace Raven
 			ImGuiMCP::SeparatorText("Getting up");
 			SliderSetting("Health when helped up", Key::fReviveHealth, 10.0f, 100.0f, "%.0f%%",
 				"When followers get you up.");
+			SliderSetting("Enemies heal", Key::fFoeHeal, 0.0f, 100.0f, "%.0f%%",
+				"Every time you get up, enemies fighting you heal this much of their max Health. 0 = off.");
 			SaveButton();
 		}
 

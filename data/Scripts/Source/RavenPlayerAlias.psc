@@ -795,6 +795,7 @@ Event OnEnterBleedout()
 		GetUpWithHelp(None, "Your companions won the fight")
 	ElseIf choice == kChoiceLeftBleedout
 		ExitDowned(False)
+		HealFoes()
 		RavenNative.Notify("You got back up", "", "getup")
 	Else
 		RavenNative.Log("Downed state ended elsewhere (choice " + choice + "); nothing to do", 2)
@@ -837,6 +838,7 @@ Function GetUpWithHelp(Actor akHelper, String asTitle)
 		player.DamageActorValue("Health", now - target)
 	EndIf
 	ExitDowned(False)
+	HealFoes()
 	Int waited = 0
 	While player.IsBleedingOut() && waited < 30
 		Utility.Wait(0.1)
@@ -1112,6 +1114,14 @@ Function CheckShaken()
 		fShakenUntil = 0.0
 		RavenNative.TrackEffect("Shaken", 0.0)
 		RavenNative.Log("Shaken wore off", 1)
+	EndIf
+EndFunction
+
+Function HealFoes()
+{Getting up in a fight has a price: enemies fighting the player heal fFoeHeal % of their maximum Health (0 = off).}
+	Float percent = RavenNative.GetFloat("fFoeHeal")
+	If percent > 0.0
+		RavenNative.HealFoes(percent)
 	EndIf
 EndFunction
 
