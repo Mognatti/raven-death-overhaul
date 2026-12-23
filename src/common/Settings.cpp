@@ -12,7 +12,8 @@ namespace Raven
 
 		/// @brief Defaults. iRespawnDestination: 0 last bed, 1 last location, 2 last inn, 3 where you fell, 4 checkpoint, 5 checkpoint or last bed (the newer).
 		/// iDownedMusic: 0 none, 1 MUSSpecialDeath, 2 MUSDread. iTollDecayMode: 0 never, 1 while sleeping, 2 as time passes.
-		/// iKey*: DirectInput codes.
+		/// iCheckpointStyle: 0 Raven's Fire, 1 skull and feather. iBonfireRest: 0 off, 1 free, 2 Raven Retreat, 3 gold,
+		/// 4 dragon soul. iBonfireToll: 0 off, 1 gold (the priest's price), 2 dragon soul. iKey*: DirectInput codes.
 		const std::vector<std::pair<std::string, double>> kDefaults = {
 			{ Key::bEnabled, 1 },
 			{ Key::bTimerEnabled, 1 },
@@ -69,6 +70,10 @@ namespace Raven
 			{ Key::bCheckpointMarker, 1 },
 			{ Key::bCheckpointGlow, 0 },
 			{ Key::iCheckpointParticles, 1 },
+			{ Key::iCheckpointStyle, 0 },
+			{ Key::iBonfireRest, 2 },
+			{ Key::fBonfireRestGoldPerLevel, 10 },
+			{ Key::iBonfireToll, 1 },
 			{ Key::bHudRespawn, 1 },
 			{ Key::fNotifyX, 50 },
 			{ Key::fNotifyY, 14 },

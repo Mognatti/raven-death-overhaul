@@ -29,6 +29,10 @@ namespace Raven
 		/// SKSE Menu Framework open or the game paused, so the key only works in the world.
 		static bool CanUseKey();
 
+		/// @brief With the Campfire patch, adds Raven's Fire to Campfire's fire lists: a cooking pot works next to it (and
+		/// Frostfall reads them for warmth), and waiting there is resting at a fire. Done at every data load, so nothing is kept in the save.
+		static void AddFireToCampfire();
+
 		/// @brief Sends the mod event on the game thread. a_source is "key" or "campfire".
 		static void Request(const char* a_source);
 

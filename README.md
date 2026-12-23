@@ -34,8 +34,12 @@ debug log in SKSE Menu Framework).
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
-  A skull, a feather and a dim green light mark the spot (glow and particles in the menu). The key does nothing in
+  **Raven's Fire**, a green fire, marks the spot (or a skull and feather, in the menu). The key does nothing in
   menus or while typing. With Campfire, resting at a fire (not in a bed) also sets it, free.
+- **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with
+  those patches; once per checkpoint, then the flame burns low) or **ease the Toll** to 0. Costs in the menu: rest
+  is free, a Raven Retreat (default), gold or a dragon soul; the Toll costs the temple's price in gold (default) or
+  a dragon soul. Not in combat. With Campfire it counts as a fire in Campfire's fire lists (a cooking pot works next to it).
 - Respawn choices: **Last bed** (bed or Raven Retreat), **Checkpoint** (fire or Raven Retreat) and
   **Checkpoint or last bed** (any of them); the newest wins.
 
@@ -90,7 +94,7 @@ hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` if installed (after `Raven
 Raven works alone. FOMOD patches:
 - **[Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549)**: keeps its injuries working and clears them on respawn.
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
-- **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint.
+- **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint; Raven's Fire counts as a Campfire fire.
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.

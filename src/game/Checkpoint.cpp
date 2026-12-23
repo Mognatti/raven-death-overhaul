@@ -20,6 +20,27 @@ namespace Raven
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(&sink);
 		}
+		AddFireToCampfire();
+	}
+
+	void Checkpoint::AddFireToCampfire()
+	{
+		if (!Patches::Has(Patches::kCampfire)) {
+			return;
+		}
+		auto* data = RE::TESDataHandler::GetSingleton();
+		auto* fire = data ? data->LookupForm(0x83B, "Raven.esp") : nullptr;  ///< RavenBonfire
+		if (!fire) {
+			return;
+		}
+		// _Camp_HeatSources_Fire, _Camp_HeatSources_Fire_Medium and _Camp_HeatSources_All, read from Campfire.esm
+		for (const RE::FormID id : { 0x02899Fu, 0x028F03u, 0x028F06u }) {
+			auto* list = data->LookupForm<RE::BGSListForm>(id, "Campfire.esm");
+			if (list && !list->HasForm(fire)) {
+				list->AddForm(fire);
+			}
+		}
+		Log::Info("Raven's Fire counts as a fire for Campfire");
 	}
 
 	bool Checkpoint::CanUseKey()

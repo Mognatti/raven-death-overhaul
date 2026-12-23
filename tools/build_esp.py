@@ -99,6 +99,19 @@ class FormIds:
     """"Here is the gold.": the priest takes it (EASE_TOLL_PAID) or says you lack it (EASE_TOLL_SHORT)."""
     EASE_TOLL_DECLINE_TOPIC = 0x01000839
     EASE_TOLL_DECLINE = 0x0100083A
+    BONFIRE = 0x0100083B
+    """RavenBonfire: the checkpoint's fire, an activator with the vanilla unlit campfire logs and RavenBonfire on it.
+    The alias script places it with a green Dwemer flame and a green light."""
+    BONFIRE_MENU = 0x0100083C
+    """RavenBonfireMenu: what activating the fire shows: rest, ease the Toll or leave, each with its cost."""
+    BONFIRE_REST_COST = 0x0100083D
+    """RavenBonfireRestCost: iBonfireRest (0 off, 1 free, 2 Raven Retreat, 3 gold, 4 dragon soul), for the menu's buttons."""
+    BONFIRE_TOLL_COST = 0x0100083E
+    """RavenBonfireTollCost: iBonfireToll (0 off, 1 gold, 2 dragon soul), for the menu's buttons."""
+    BONFIRE_RESTED = 0x0100083F
+    """RavenBonfireRested: 1 once you rested at this checkpoint's fire, which hides the rest buttons."""
+    CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
+    """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
 
     CLASS_PRIEST = 0x00013276
     CLASS_CHILD = 0x00013279
@@ -234,7 +247,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 75, 0x83B)),
+            sub('HEDR', struct.pack('<fII', 1.71, 80, 0x840)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -748,6 +761,51 @@ class RavenPlugin(Writer):
             sub('ALED', b''),
         ])
 
+    def bonfire(self):
+        """RavenBonfire: activating it runs RavenBonfire, which asks the player alias for the fire's menu."""
+        sub, z = self.sub, self.zstring
+        vmad = struct.pack('<hhH', 5, 2, 1) + self.wstring('RavenBonfire') + b'\x00' + struct.pack('<H', 0)
+        return self.record('ACTI', FormIds.BONFIRE, [
+            sub('EDID', z('RavenBonfire')),
+            sub('VMAD', vmad),
+            sub('OBND', struct.pack('<6h', -104, -102, -2, 92, 93, 60)),
+            sub('FULL', z("Raven's Fire")),
+            sub('MODL', z(FormIds.CAMPFIRE_LOGS_MODEL)),
+            sub('RNAM', z('Rest')),
+            sub('FNAM', struct.pack('<H', 0)),
+        ])
+
+    BONFIRE_BUTTONS = [
+        ('Rest', FormIds.BONFIRE_REST_COST, 1.0),
+        ('Rest (1 Raven Retreat)', FormIds.BONFIRE_REST_COST, 2.0),
+        ('Rest (gold)', FormIds.BONFIRE_REST_COST, 3.0),
+        ('Rest (1 dragon soul)', FormIds.BONFIRE_REST_COST, 4.0),
+        ('Ease the Toll (gold)', FormIds.BONFIRE_TOLL_COST, 1.0),
+        ('Ease the Toll (1 dragon soul)', FormIds.BONFIRE_TOLL_COST, 2.0),
+    ]
+    """Menu buttons 0 to 5 with the cost global and value that shows each; button 6 is Leave. Show() returns the
+    button's own index even when others are hidden."""
+
+    def bonfire_menu(self):
+        """RavenBonfireMenu: a message box. Rest buttons hide once rested, Toll buttons while the Toll is 0."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        subs = [
+            sub('EDID', z('RavenBonfireMenu')),
+            sub('DESC', z("Raven's Toll: %.0f\nRest heals your injuries and restores your needs, once per fire.")),
+            sub('FULL', z("Raven's Fire")),
+            sub('INAM', u32(0)),
+            sub('DNAM', u32(1)),
+        ]
+        for i, (text, cost, value) in enumerate(self.BONFIRE_BUTTONS):
+            subs.append(sub('ITXT', z(text)))
+            subs.append(self.global_is(self.OPERATOR_EQUAL, cost, value))
+            if i < 4:
+                subs.append(self.global_is(self.OPERATOR_EQUAL, FormIds.BONFIRE_RESTED, 0.0))
+            else:
+                subs.append(self.global_is(self.OPERATOR_GREATER, FormIds.TOLL, 0.0))
+        subs.append(sub('ITXT', z('Leave')))
+        return self.record('MESG', FormIds.BONFIRE_MENU, subs)
+
     def build(self):
         """The whole plugin."""
         group = self.group
@@ -755,10 +813,14 @@ class RavenPlugin(Writer):
         body += group('GLOB', [self.global_short(FormIds.TOLL, 'RavenToll', 0),
                                self.global_short(FormIds.TOLL_LIMIT, 'RavenTollLimit', 3),
                                self.global_short(FormIds.DEBT, 'RavenDebt', 0, b'l'),
-                               self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l')])
+                               self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l'),
+                               self.global_short(FormIds.BONFIRE_REST_COST, 'RavenBonfireRestCost', 2),
+                               self.global_short(FormIds.BONFIRE_TOLL_COST, 'RavenBonfireTollCost', 1),
+                               self.global_short(FormIds.BONFIRE_RESTED, 'RavenBonfireRested', 0)])
         body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects() + [self.price_effect()]
                       + self.vengeance_effects() + self.wound_effects() + [self.retreat_effect()])
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
+        body += group('ACTI', [self.bonfire()])
         body += group('CONT', [self.backpack()])
         body += group('STAT', [self.checkpoint_feather()])
         body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
@@ -770,6 +832,7 @@ class RavenPlugin(Writer):
         body += group('DIAL', [topics, self.revive_topic()])
         body += group('QUST', [self.quest(), self.rescue_quest(), self.backpack_quest(), self.vengeance_quest()])
         body += group('PACK', [self.rescue_package()])
+        body += group('MESG', [self.bonfire_menu()])
         body += group('DLBR', branches)
         return self.header() + body
 

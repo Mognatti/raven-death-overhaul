@@ -575,12 +575,27 @@ namespace Raven
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Resting at a fire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Sit or wait next to any fire, not in a bed. Free, like a bonfire.");
-			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "Skull, feather and a dim green light.");
+			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "");
 			if (Settings::GetBool(Key::bCheckpointMarker)) {
-				static const char* kParticles[] = { "None", "Green flame", "Dark mist" };
-				CheckboxSetting("Glow", Key::bCheckpointGlow, "The skull glows.");
-				ComboSetting("Particles", Key::iCheckpointParticles, kParticles, 3, "");
+				static const char* kStyles[] = { "Raven's Fire", "Skull and feather" };
+				ComboSetting("Look", Key::iCheckpointStyle, kStyles, 2,
+					"Raven's Fire: a green fire you can rest at. With Campfire it counts as a Campfire fire.");
+				if (Settings::GetInt(Key::iCheckpointStyle) == 1) {
+					static const char* kParticles[] = { "None", "Green flame", "Dark mist" };
+					CheckboxSetting("Glow", Key::bCheckpointGlow, "The skull glows.");
+					ComboSetting("Particles", Key::iCheckpointParticles, kParticles, 3, "");
+				}
 			}
+
+			ImGuiMCP::SeparatorText("Raven's Fire");
+			static const char* kRestCosts[] = { "Off", "Free", "1 Raven Retreat", "Gold", "1 dragon soul" };
+			ComboSetting("Rest", Key::iBonfireRest, kRestCosts, 5,
+				"Heals Health, Magicka, Stamina and injuries, restores needs. Once per checkpoint, not in combat.");
+			if (Settings::GetInt(Key::iBonfireRest) == 3) {
+				SliderSetting("Rest gold per level", Key::fBonfireRestGoldPerLevel, 1.0f, 100.0f, "%.0f", "Your level x this.");
+			}
+			static const char* kTollCosts[] = { "Off", "Gold", "1 dragon soul" };
+			ComboSetting("Ease the Toll", Key::iBonfireToll, kTollCosts, 3, "Sets the Toll to 0. Gold: the temple's price.");
 
 			ImGuiMCP::SeparatorText("On respawn");
 			PatchSetting(Patches::kSmi, "Reset hunger, cold and fatigue", Key::bRestoreNeeds, "");
