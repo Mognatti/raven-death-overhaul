@@ -33,11 +33,11 @@ debug log in SKSE Menu Framework).
 - **Last location**: where you stood before entering the place you are in now, such as the door of a
   dungeon or the edge of a town. A new place counts after 5 seconds in it. Fast travel or carriage saves
   the arrival point.
-- **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
+- **Checkpoint**: use a **Raven Retreat** (firewood; 1 Firewood, 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   **Raven's Fire**, a green fire, marks the spot (you kneel to lay it; off in the menu). The key does nothing in
-  menus or while typing. With Campfire, resting at a fire (sitting or waiting; not a bed, workbench or task like digging) also sets it, free.
+  menus or while typing. With Campfire, resting at a fire (sitting or waiting; not a bed, workbench or task like digging) also sets it, free, with no Raven's Fire on top.
   A tracked Misc objective shows it on the map (or untracked in the journal, or off, in the menu); with CoMAP, also a campfire icon.
 - **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with
   those patches; once per checkpoint, then the flame burns low) or **ease the Toll** to 0. Costs in the menu: rest

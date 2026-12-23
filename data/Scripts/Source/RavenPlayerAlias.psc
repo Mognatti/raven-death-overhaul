@@ -95,6 +95,8 @@ ObjectReference[] kCheckpointParts
 Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
 Bool bBonfireRested = False
+Bool bCheckpointAtWorldFire = False
+; The checkpoint was set by resting at a fire already there (Campfire patch): no Raven's Fire is laid on top of it.
 Int iCheckpointQuestMode = 0
 Int iMapIconSynced = -1
 ; What the CoMAP map icon was last set to: -1 unknown (resync), 0 hidden, else 1 + iCheckpointMoves.
@@ -328,7 +330,7 @@ Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form 
 		If HasMarker[kDestCheckpoint] && player.GetDistance(Markers[kDestCheckpoint]) < 600.0
 			Return ; resting at the checkpoint's own fire: it stays as it is, rested or not
 		EndIf
-		SetCheckpoint("Resting at the campfire")
+		SetCheckpoint("Resting at the campfire", False, True)
 		Return
 	EndIf
 	Bool free = RavenNative.GetBool("bCheckpointFree")
@@ -341,8 +343,8 @@ Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form 
 	EndIf
 EndEvent
 
-Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = False)
-{Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. abKneel (Raven Retreat or the key, with bCheckpointKneel): the player kneels to lay the fire, in third person. True when it was saved.}
+Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = False, Bool abAtWorldFire = False)
+{Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. abKneel (Raven Retreat or the key, with bCheckpointKneel): the player kneels to lay the fire, in third person. abAtWorldFire (resting at a fire already there): no Raven's Fire is laid. True when it was saved.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut() || player.IsDead()
 		Return False
@@ -358,7 +360,7 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 	Bool firstPerson = False
 	Idle kneel = Game.GetFormFromFile(0x000E8E52, "Skyrim.esm") as Idle
 	Idle stand = Game.GetFormFromFile(0x000E8E53, "Skyrim.esm") as Idle
-	Bool kneeling = abKneel && kneel && stand && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
+	Bool kneeling = abKneel && !abAtWorldFire && kneel && stand && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
 	If kneeling
 		firstPerson = RavenNative.IsFirstPerson()
 		If firstPerson
@@ -373,6 +375,7 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 	iLatestRest = kDestCheckpoint
 	RavenNative.SetLatestRest(iLatestRest)
 	bBonfireRested = False
+	bCheckpointAtWorldFire = abAtWorldFire
 	iCheckpointMoves += 1
 	PlaceCheckpointMarker()
 	If kneeling
@@ -389,8 +392,8 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 EndFunction
 
 Int Function CheckpointLook()
-{The marker as one number: 0 none (bCheckpointMarker off or no checkpoint), 100 Raven's Fire, 101 after resting there.}
-	If !RavenNative.GetBool("bCheckpointMarker")
+{The marker as one number: 0 none (bCheckpointMarker off, or the checkpoint is a fire already there), 100 Raven's Fire, 101 after resting there.}
+	If !RavenNative.GetBool("bCheckpointMarker") || bCheckpointAtWorldFire
 		Return 0
 	ElseIf bBonfireRested
 		Return 101
