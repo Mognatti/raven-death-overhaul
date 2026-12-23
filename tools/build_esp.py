@@ -118,7 +118,7 @@ class FormIds:
     """RavenBonfireCook: 1 while the Campfire patch is installed, which shows the fire menu's Cook button."""
     BONFIRE_LIGHT = 0x01000842
     BONFIRE_BED = 0x01000843
-    """RavenBonfireBed: an invisible bedroll the fire menu's Sleep places, so you sleep there (and level up in Survival Mode)."""
+    """RavenBonfireBed: a bedroll the fire menu's Sleep lays beside it while you sleep (you level up there in Survival Mode)."""
     """RavenBonfireLight: the fire's green light, brighter and wider than the vanilla DefaultGreen01NS, flickering."""
     CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
     """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
@@ -790,25 +790,25 @@ class RavenPlugin(Writer):
         ])
 
     def bonfire_bed(self):
-        """RavenBonfireBed: the furniture data of the vanilla DA11AltarInvisibleBed (Skyrim.esm FURN 0xE605D: the
-        invisible lay down marker, sleep flags) with the FurnitureBedRoll keyword of BedrollGround (0xB8371)."""
+        """RavenBonfireBed: the vanilla BedrollGround (Skyrim.esm FURN 0xB8371): its model, keywords and furniture data."""
         sub, z, u32 = self.sub, self.zstring, self.u32
         return self.record('FURN', FormIds.BONFIRE_BED, [
             sub('EDID', z('RavenBonfireBed')),
-            sub('OBND', struct.pack('<6h', -84, -86, -10, 87, 86, 24)),
-            sub('FULL', z("Raven's Fire")),
-            sub('MODL', z('Furniture\\Invisible\\LayDownMarker01.nif')),
-            sub('KSIZ', u32(1)),
-            sub('KWDA', u32(self.FURNITURE_BEDROLL)),
+            sub('OBND', struct.pack('<6h', -59, -123, -14, 63, 61, 21)),
+            sub('FULL', z('Bedroll')),
+            sub('MODL', z('Furniture\\Bedroll\\BedrollGround.nif')),
+            sub('KSIZ', u32(2)),
+            sub('KWDA', struct.pack('<2I', self.FURNITURE_BEDROLL, self.RACE_TO_SCALE)),
             sub('PNAM', u32(0)),
             sub('FNAM', struct.pack('<H', 0)),
             sub('KNAM', u32(0x00013794)),
             sub('MNAM', u32(0x88000001)),
             sub('WBDT', bytes([0, 0xFF])),
-            sub('FNPR', struct.pack('<HH', 2, 0x0C)),
+            sub('FNPR', struct.pack('<HH', 2, 0x0D)),
         ])
 
     FURNITURE_BEDROLL = 0x000E4AD6
+    RACE_TO_SCALE = 0x000FD0E1
 
     BONFIRE_BUTTONS = [
         ('Rest', FormIds.BONFIRE_REST_COST, 1.0),

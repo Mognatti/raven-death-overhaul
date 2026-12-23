@@ -506,7 +506,7 @@ Function CheckCheckpointQuest()
 EndFunction
 
 Function OpenBonfire(ObjectReference akFire)
-{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Cook (Campfire patch) opens Campfire's cooking menu. Sleep lies down on an invisible bedroll (BonfireSleep). Not in combat or while down.}
+{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Cook (Campfire patch) opens Campfire's cooking menu. Sleep lays a bedroll beside the fire (BonfireSleep). Not in combat or while down.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut()
 		Return
@@ -558,7 +558,7 @@ Function OpenBonfire(ObjectReference akFire)
 EndFunction
 
 Function BonfireSleep(ObjectReference akFire)
-{Sleep at the fire: lays an invisible bedroll (RavenBonfireBed) beside it and lies down, which opens the sleep menu like any bed (in Survival Mode you level up there). The bedroll goes once you get up.}
+{Sleep at the fire: lays a vanilla bedroll (RavenBonfireBed) beside it and lies down, which opens the sleep menu like any bed (in Survival Mode you level up there). The bedroll goes once you get up.}
 	Actor player = Game.GetPlayer()
 	Furniture bed = Game.GetFormFromFile(0x00000843, "Raven.esp") as Furniture
 	If !bed || !akFire
@@ -566,7 +566,7 @@ Function BonfireSleep(ObjectReference akFire)
 	EndIf
 	ObjectReference spot = akFire.PlaceAtMe(bed, 1, False, True)
 	Float angle = akFire.GetAngleZ()
-	spot.MoveTo(akFire, 90.0 * Math.Sin(angle), 90.0 * Math.Cos(angle), 0.0)
+	spot.MoveTo(akFire, 130.0 * Math.Sin(angle), 130.0 * Math.Cos(angle), 0.0)
 	spot.SetAngle(0.0, 0.0, angle + 90.0)
 	spot.Enable()
 	Utility.Wait(0.2)
