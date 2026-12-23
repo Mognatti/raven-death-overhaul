@@ -232,6 +232,12 @@ namespace Raven
 			SliderSetting("Who brought you down: last hit within", Key::fBlameSeconds, 1.0f, 15.0f, "%.0f s",
 				"Real seconds. No hit in this time (falls, traps): no one to blame.");
 
+			ImGuiMCP::SeparatorText("Getting up");
+			SliderSetting("Health when you get up", Key::fReviveHealth, 10.0f, 100.0f, "%.0f%%",
+				"Forgotten Death, followers or paying the price.");
+			SliderSetting("Enemies heal", Key::fFoeHeal, 0.0f, 100.0f, "%.0f%%",
+				"When you get up or respawn, enemies fighting you heal this much of their max Health. 0 = off.");
+
 			ImGuiMCP::SeparatorText("Death");
 			ImGuiMCP::TextWrapped("When you respawn or pay the price.");
 			CheckboxSetting("Vengeance", Key::bVengeance,
@@ -488,11 +494,6 @@ namespace Raven
 					"A hit stops it; they fight back, then try again.");
 			}
 
-			ImGuiMCP::SeparatorText("Getting up");
-			SliderSetting("Health when helped up", Key::fReviveHealth, 10.0f, 100.0f, "%.0f%%",
-				"When followers get you up.");
-			SliderSetting("Enemies heal", Key::fFoeHeal, 0.0f, 100.0f, "%.0f%%",
-				"When you get up or respawn, enemies fighting you heal this much of their max Health. 0 = off.");
 			SaveButton();
 		}
 
