@@ -45,7 +45,7 @@ Potion Property ForgottenDeath Auto
 EffectShader Property ForgottenDeathShader Auto
 VisualEffect Property ForgottenDeathArt Auto
 Sound Property ForgottenDeathSound Auto
-{The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1.}
+{The Forgotten Death item. Used from the downed menu it gets you up; drunk at any other time it eases the Toll by 1 (unless bFdOnlyDown: then it is given back).}
 Spell Property ShakenSpell Auto
 {RavenShaken: the ability added for fShakenHours of game time after every fall (bShaken).}
 GlobalVariable Property DebtGlobal Auto
@@ -294,6 +294,12 @@ Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 		Return
 	EndIf
 	If akBaseObject && akBaseObject == ForgottenDeath && !bDowned
+		If RavenNative.GetBool("bFdOnlyDown")
+			Game.GetPlayer().AddItem(ForgottenDeath, 1, True)
+			RavenNative.Log("Drank a Forgotten Death standing with bFdOnlyDown on: given back", 1)
+			RavenNative.Notify("Forgotten Death kept", "It only works when you are down.", "toll")
+			Return
+		EndIf
 		Int toll = TollGlobal.GetValueInt()
 		If toll <= 0
 			Game.GetPlayer().AddItem(ForgottenDeath, 1, True)

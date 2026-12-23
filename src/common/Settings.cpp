@@ -30,6 +30,7 @@ namespace Raven
 			{ Key::fWoundMajor, 25 },
 			{ Key::fWoundCritical, 50 },
 			{ Key::iTollDecayMode, 1 },
+			{ Key::bFdOnlyDown, 0 },
 			{ Key::fTollDecayHours, 8 },
 			{ Key::bFollowersWin, 1 },
 			{ Key::fFightOverRadius, 4000 },

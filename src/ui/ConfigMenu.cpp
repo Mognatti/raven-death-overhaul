@@ -364,6 +364,8 @@ namespace Raven
 			static const char* const kDecay[] = { "Never", "While sleeping", "As time passes" };
 			ComboSetting("The Toll eases", Key::iTollDecayMode, kDecay, 3,
 				"How the Toll drops by itself, 1 at a time.");
+			CheckboxSetting("Forgotten Death only when down", Key::bFdOnlyDown,
+				"On: it only gets you up and does nothing standing. Off: drinking one standing eases the Toll by 1.");
 			if (Settings::GetInt(Key::iTollDecayMode) != 0) {
 				SliderSetting("Hours for each point", Key::fTollDecayHours, 1.0f, 48.0f, "%.0f h",
 					"Game hours per point.");
@@ -453,7 +455,7 @@ namespace Raven
 
 		void __stdcall RenderLoot()
 		{
-			LootItem("Forgotten Death", "Down: gets you up (+1 Toll). Standing: eases the Toll by 1.",
+			LootItem("Forgotten Death", "Down: gets you up (+1 Toll). Standing: eases the Toll by 1 (optional).",
 				Crafting::kForgottenDeath, Crafting::kForgottenDeathRecipe, Key::iLootCorpseChance,
 				Key::iLootBossChestChance, Key::iLootVendorChance);
 			LootItem("Raven Retreat", "Marks a checkpoint where you stand.", Crafting::kRavenRetreat,

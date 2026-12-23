@@ -26,6 +26,7 @@ namespace Raven
 		static constexpr const char* fWoundMajor = "fWoundMajor";
 		static constexpr const char* fWoundCritical = "fWoundCritical";
 		static constexpr const char* iTollDecayMode = "iTollDecayMode";
+		static constexpr const char* bFdOnlyDown = "bFdOnlyDown";
 		static constexpr const char* fTollDecayHours = "fTollDecayHours";
 		static constexpr const char* bFollowersWin = "bFollowersWin";
 		static constexpr const char* fFightOverRadius = "fFightOverRadius";

@@ -11,8 +11,9 @@ debug log in SKSE Menu Framework).
 
 ## Forgotten Death and Raven's Toll
 - **Forgotten Death**: while you are down, the downed menu spends one to get you back up. Drunk while
-  standing, it eases the Toll by 1 and does nothing else. Recipe: 1 Charred Skeever Hide, 1 Mudcrab
-  Chitin and 1 Hawk Feathers, at a cooking pot, or in Campfire's survival crafting with the Campfire patch.
+  standing, it eases the Toll by 1 and does nothing else, or only works when down (menu option).
+  Recipe: 1 Charred Skeever Hide, 1 Mudcrab Chitin and 1 Hawk Feathers, at a cooking pot, or in
+  Campfire's survival crafting with the Campfire patch.
   It also turns up on dead draugr (from any mod), necromancers and conjurers (5%), in draugr boss chests
   (25%) and in the stock of shady merchants (50% per restock): Babette, Grave Concoctions, The Hag's Cure,
   Falion, the orc wise women, Atub and the Khajiit caravans. Recipe, count and chances are on the menu's Loot page (0: off).
