@@ -94,6 +94,12 @@ namespace Raven
 
 		std::int32_t HealFoes(RE::StaticFunctionTag*, float a_percent) { return Foes::Heal(a_percent); }
 
+		bool IsFirstPerson(RE::StaticFunctionTag*)
+		{
+			const auto* camera = RE::PlayerCamera::GetSingleton();
+			return camera && camera->IsInFirstPerson();
+		}
+
 		float GetMaxHealth(RE::StaticFunctionTag*, RE::Actor* a_actor)
 		{
 			return a_actor ? a_actor->GetActorValueMax(RE::ActorValue::kHealth) : 0.0f;
@@ -146,6 +152,7 @@ namespace Raven
 		a_vm->RegisterFunction("IsMenuOpen"sv, kClass, IsMenuOpen, true);
 		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
 		a_vm->RegisterFunction("HealFoes"sv, kClass, HealFoes);
+		a_vm->RegisterFunction("IsFirstPerson"sv, kClass, IsFirstPerson);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);

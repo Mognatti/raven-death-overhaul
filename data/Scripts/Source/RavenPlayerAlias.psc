@@ -295,7 +295,7 @@ EndEvent
 
 Event OnObjectEquipped(Form akBaseObject, ObjectReference akReference)
 	If akBaseObject && RavenRetreat && akBaseObject == RavenRetreat
-		If !SetCheckpoint()
+		If !SetCheckpoint("Checkpoint set", True)
 			Game.GetPlayer().AddItem(RavenRetreat, 1, True)
 		EndIf
 		Return
@@ -336,13 +336,13 @@ Event OnCheckpointKey(String asEventName, String asStrArg, Float afNumArg, Form 
 		RavenNative.Notify("No Raven Retreat", "You need one to set a checkpoint", "checkpoint")
 		Return
 	EndIf
-	If SetCheckpoint() && !free
+	If SetCheckpoint("Checkpoint set", True) && !free
 		player.RemoveItem(RavenRetreat, 1, True)
 	EndIf
 EndEvent
 
-Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
-{Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. True when it was saved.}
+Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = False)
+{Saves where the player stands as the Checkpoint destination. Not while down, in combat or on a horse. abKneel (Raven Retreat or the key, with bCheckpointKneel): the player kneels to lay the fire, in third person. True when it was saved.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut() || player.IsDead()
 		Return False
@@ -355,6 +355,18 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 		RavenNative.Notify("Not now", "Get off your horse first", "checkpoint")
 		Return False
 	EndIf
+	Bool firstPerson = False
+	Idle kneel = Game.GetFormFromFile(0x000E8E52, "Skyrim.esm") as Idle
+	Idle stand = Game.GetFormFromFile(0x000E8E53, "Skyrim.esm") as Idle
+	Bool kneeling = abKneel && kneel && stand && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
+	If kneeling
+		firstPerson = RavenNative.IsFirstPerson()
+		If firstPerson
+			Game.ForceThirdPerson()
+		EndIf
+		player.PlayIdle(kneel)
+		Utility.Wait(1.6)
+	EndIf
 	Markers[kDestCheckpoint].MoveTo(player)
 	HasMarker[kDestCheckpoint] = True
 	UpdateLabel(kDestCheckpoint)
@@ -363,6 +375,14 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 	bBonfireRested = False
 	iCheckpointMoves += 1
 	PlaceCheckpointMarker()
+	If kneeling
+		Utility.Wait(0.8)
+		player.PlayIdle(stand)
+		If firstPerson
+			Utility.Wait(1.2)
+			Game.ForceFirstPerson()
+		EndIf
+	EndIf
 	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
 	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
 	Return True

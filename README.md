@@ -36,7 +36,7 @@ debug log in SKSE Menu Framework).
 - **Checkpoint**: use a **Raven Retreat** (a hagraven feather; 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
-  **Raven's Fire**, a green fire, marks the spot. The key does nothing in
+  **Raven's Fire**, a green fire, marks the spot (you kneel to lay it; off in the menu). The key does nothing in
   menus or while typing. With Campfire, resting at a fire (sitting or waiting; not a bed, workbench or task like digging) also sets it, free.
   A tracked Misc objective shows it on the map (or untracked in the journal, or off, in the menu); with CoMAP, also a campfire icon.
 - **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with

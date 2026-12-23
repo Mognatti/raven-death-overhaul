@@ -78,6 +78,9 @@ Float Function GetMaxHealth(Actor akActor) global native
 Int Function HealFoes(Float afPercent) global native
 {Heals every nearby enemy in combat with the player by afPercent of its maximum Health. Returns how many.}
 
+Bool Function IsFirstPerson() global native
+{Whether the camera is in first person.}
+
 Function SetBackpack(ObjectReference akBackpack) global native
 {Tells the plugin which satchel holds the items left on the last respawn (None when there is none), for the cheats menu.}
 

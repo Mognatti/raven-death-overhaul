@@ -580,6 +580,9 @@ namespace Raven
 			CheckboxSetting("Raven's Fire at the checkpoint", Key::bCheckpointMarker,
 				Patches::Has(Patches::kCampfire) ? "A green fire you can rest at. Campfire patch: cook there; it warms you."
 				                                 : "A green fire you can rest at.");
+			if (Settings::GetBool(Key::bCheckpointMarker)) {
+				CheckboxSetting("Kneel to lay it", Key::bCheckpointKneel, "With a Raven Retreat or the key. Not with a fire you rest at.");
+			}
 
 			static const char* kQuestModes[] = { "Off", "In the journal", "Tracked" };
 			ComboSetting("Map marker", Key::iCheckpointQuest, kQuestModes, 3,
