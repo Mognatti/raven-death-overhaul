@@ -1082,6 +1082,7 @@ Function DoRespawn(Int aiDest)
 		fadeIn.PopTo(fadeHold)
 	EndIf
 
+	HealFoes() ; before combat stops and before the move, so a faraway respawn still heals them
 	player.StopCombat()
 	player.StopCombatAlarm()
 	ExitDowned(True)
@@ -1153,7 +1154,7 @@ Function CheckShaken()
 EndFunction
 
 Function HealFoes()
-{Getting up in a fight has a price: enemies fighting the player heal fFoeHeal % of their maximum Health (0 = off).}
+{Falling in a fight has a price: enemies fighting the player heal fFoeHeal % of their maximum Health (0 = off), on every way out of the downed state: getting up, and respawning (before the move).}
 	Float percent = RavenNative.GetFloat("fFoeHeal")
 	If percent > 0.0
 		RavenNative.HealFoes(percent)
