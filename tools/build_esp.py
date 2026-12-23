@@ -116,6 +116,8 @@ class FormIds:
     """RavenCheckpointQuest: Misc quest whose objective points at the checkpoint, to find it on the map."""
     BONFIRE_COOK = 0x01000841
     """RavenBonfireCook: 1 while the Campfire patch is installed, which shows the fire menu's Cook button."""
+    BONFIRE_LIGHT = 0x01000842
+    """RavenBonfireLight: the fire's green light, brighter and wider than the vanilla DefaultGreen01NS, flickering."""
     CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
     """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
 
@@ -253,7 +255,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 81, 0x842)),
+            sub('HEDR', struct.pack('<fII', 1.71, 82, 0x843)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -771,6 +773,19 @@ class RavenPlugin(Writer):
             sub('FNAM', struct.pack('<H', 0)),
         ])
 
+    def bonfire_light(self):
+        """RavenBonfireLight: DefaultGreen01NS's data (Skyrim.esm LIGH 0xF7CC2) with twice the radius, a brighter
+        green, a flicker and twice the fade, so Raven's Fire reads as a fire by day too."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        dynamic, flicker = 0x1, 0x8
+        data = struct.pack('<iI4BIffffffIf', -1, 512, 60, 255, 90, 0, dynamic | flicker, 1.0, 90.0, 26.8, 0.5, 0.3, 0.0, 0, 0.0)
+        return self.record('LIGH', FormIds.BONFIRE_LIGHT, [
+            sub('EDID', z('RavenBonfireLight')),
+            sub('OBND', struct.pack('<6h', -38, -40, -74, 38, 40, 48)),
+            sub('DATA', data),
+            sub('FNAM', struct.pack('<f', 2.0)),
+        ])
+
     BONFIRE_BUTTONS = [
         ('Rest', FormIds.BONFIRE_REST_COST, 1.0),
         ('Rest (1 Raven Retreat)', FormIds.BONFIRE_REST_COST, 2.0),
@@ -841,6 +856,7 @@ class RavenPlugin(Writer):
                       + self.vengeance_effects() + self.wound_effects() + [self.retreat_effect()])
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('ACTI', [self.bonfire()])
+        body += group('LIGH', [self.bonfire_light()])
         body += group('CONT', [self.backpack()])
         body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),

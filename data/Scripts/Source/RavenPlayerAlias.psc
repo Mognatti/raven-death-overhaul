@@ -406,22 +406,25 @@ Function RemoveCheckpointMarker()
 EndFunction
 
 Function PlaceCheckpointMarker()
-{Raven's Fire on the checkpoint (bCheckpointMarker), vanilla pieces: the unlit campfire logs (RavenBonfire, which you activate for its menu), a green Dwemer flame, low once you rested, and a dim green light. Replaces the old one.}
+{Raven's Fire on the checkpoint (bCheckpointMarker), vanilla pieces: the unlit campfire logs (RavenBonfire, which you activate for its menu), three green Dwemer flames (one low flame once you rested) and RavenBonfireLight. Replaces the old one.}
 	RemoveCheckpointMarker()
 	iCheckpointLook = CheckpointLook()
 	If !HasMarker[kDestCheckpoint] || iCheckpointLook == 0
 		Return
 	EndIf
 	ObjectReference spot = Markers[kDestCheckpoint]
-	kCheckpointParts = new ObjectReference[3]
+	kCheckpointParts = new ObjectReference[5]
 	kCheckpointParts[0] = PlacePart(spot, Game.GetFormFromFile(0x0000083B, "Raven.esp"), 0.0, 0.0, 0.0, 0.0, 1.0) ; RavenBonfire
 	If bBonfireRested
-		kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E7AFB, "Skyrim.esm"), 0.0, 0.0, 6.0, 0.0, 0.5) ; FXDweGreenFlameSputter
+		kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E7AFB, "Skyrim.esm"), 0.0, 0.0, 6.0, 0.0, 1.0) ; FXDweGreenFlameSputter
 	Else
-		kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E76A2, "Skyrim.esm"), 0.0, 0.0, 10.0, 0.0, 1.0) ; FXDweGreenFlameCalm
+		Form flame = Game.GetFormFromFile(0x000E76A2, "Skyrim.esm") ; FXDweGreenFlameCalm, stacked so it shows by day
+		kCheckpointParts[1] = PlacePart(spot, flame, 0.0, 0.0, 8.0, 0.0, 2.2)
+		kCheckpointParts[2] = PlacePart(spot, flame, 10.0, 4.0, 6.0, 120.0, 1.5)
+		kCheckpointParts[3] = PlacePart(spot, flame, -8.0, -6.0, 6.0, 240.0, 1.5)
 	EndIf
-	kCheckpointParts[2] = PlacePart(spot, Game.GetFormFromFile(0x000F7CC2, "Skyrim.esm"), 0.0, 0.0, 60.0, 0.0, 1.0) ; DefaultGreen01NS light
-	RavenNative.Log("Checkpoint fire placed (rested " + bBonfireRested + ", flame " + kCheckpointParts[1] + ")", 1)
+	kCheckpointParts[4] = PlacePart(spot, Game.GetFormFromFile(0x00000842, "Raven.esp"), 0.0, 0.0, 60.0, 0.0, 1.0) ; RavenBonfireLight
+	RavenNative.Log("Checkpoint fire placed (rested " + bBonfireRested + ")", 1)
 EndFunction
 
 Function CheckCheckpointMarker()
