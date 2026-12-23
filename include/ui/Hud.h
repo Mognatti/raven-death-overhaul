@@ -13,6 +13,10 @@ namespace Raven
 	public:
 		static void Register();
 
+		/// @brief True while an overlay that sends no menu event is open: the SKSE Menu Framework, or any tool that
+		/// freezes game time (IED with its "Freeze time" option, photo modes).
+		static bool OverlayOpen();
+
 		/// @brief Queues Update on the game thread. Safe from any thread.
 		static void Refresh();
 
@@ -33,9 +37,6 @@ namespace Raven
 		static void Resend();
 		/// @brief Runs Update every 100 ms for the next a_ms, and for as long as an overlay stays open. Any thread.
 		static void Watch(std::uint64_t a_ms);
-		/// @brief True while an overlay that sends no menu event is open: the SKSE Menu Framework, or any tool that
-		/// freezes game time (IED with its "Freeze time" option, photo modes).
-		static bool OverlayOpen();
 
 	};
 }

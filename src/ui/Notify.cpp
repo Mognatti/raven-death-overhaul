@@ -3,6 +3,7 @@
 #include "common/Log.h"
 #include "common/Settings.h"
 #include "core/Types.h"
+#include "ui/Hud.h"
 #include "ui/PrismaView.h"
 
 #include <algorithm>
@@ -53,7 +54,7 @@ namespace Raven
 	bool Notify::Blocked()
 	{
 		auto* ui = RE::UI::GetSingleton();
-		return ui && std::ranges::any_of(kBlockingMenus, [ui](std::string_view a_menu) { return ui->IsMenuOpen(a_menu); });
+		return Hud::OverlayOpen() || (ui && std::ranges::any_of(kBlockingMenus, [ui](std::string_view a_menu) { return ui->IsMenuOpen(a_menu); }));
 	}
 
 	void Notify::Show(const Message& a_message)
@@ -113,19 +114,22 @@ namespace Raven
 				return RE::BSEventNotifyControl::kContinue;
 			}
 		}
-		SKSE::GetTaskInterface()->AddTask([] {
-			if (Blocked()) {
-				return;
-			}
-			std::vector<Message> waiting;
-			{
-				std::lock_guard lock(s_lock);
-				waiting.swap(s_waiting);
-			}
-			for (const auto& message : waiting) {
-				Show(message);
-			}
-		});
+		SKSE::GetTaskInterface()->AddTask([] { Flush(); });
 		return RE::BSEventNotifyControl::kContinue;
+	}
+
+	void Notify::Flush()
+	{
+		if (Blocked()) {
+			return;
+		}
+		std::vector<Message> waiting;
+		{
+			std::lock_guard lock(s_lock);
+			waiting.swap(s_waiting);
+		}
+		for (const auto& message : waiting) {
+			Show(message);
+		}
 	}
 }

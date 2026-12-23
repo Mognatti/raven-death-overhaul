@@ -129,6 +129,20 @@ namespace Raven
 		g_api->InteropCall(g_notifyView, "ravenNotify", a_json.c_str());
 	}
 
+	void PrismaView::ShowNotifications(bool a_visible)
+	{
+		static bool shown = true;
+		if (!g_api || !g_notifyView || shown == a_visible) {
+			return;
+		}
+		shown = a_visible;
+		if (a_visible) {
+			g_api->Show(g_notifyView);
+		} else {
+			g_api->Hide(g_notifyView);
+		}
+	}
+
 	void PrismaView::SetHudReady(void (*a_onReady)())
 	{
 		g_onHudReady = a_onReady;

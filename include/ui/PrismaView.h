@@ -24,6 +24,9 @@ namespace Raven
 
 		/// @param a_json {title, text, seconds}.
 		static void Notify(const std::string& a_json);
+		/// @brief Shows or hides the toasts' whole view (hidden under overlays such as the SKSE Menu Framework, which
+		/// Prisma UI would draw over). Does nothing when it is already so.
+		static void ShowNotifications(bool a_visible);
 
 		/// @brief Called when the HUD page has loaded (and may have missed earlier updates).
 		static void SetHudReady(void (*a_onReady)());

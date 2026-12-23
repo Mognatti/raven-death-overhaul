@@ -4,6 +4,7 @@
 #include "common/Settings.h"
 #include "core/Destinations.h"
 #include "ui/DownedMenu.h"
+#include "ui/Notify.h"
 #include "ui/PrismaView.h"
 #include "vendor/SKSEMenuFramework.h"
 
@@ -97,6 +98,10 @@ namespace Raven
 		g_overlay = OverlayOpen();
 		if (g_overlay) {
 			Watch(0);
+		}
+		PrismaView::ShowNotifications(!g_overlay);  // toasts showing when the overlay opened would stay on top of it
+		if (!g_overlay) {
+			Notify::Flush();
 		}
 		const auto destination = Destinations::Pick(Settings::GetInt(Key::iRespawnDestination), Settings::GetBool(Key::bAllowRespawnWhereFell));
 		const std::string name = Destinations::kNames[ToInt(destination)];

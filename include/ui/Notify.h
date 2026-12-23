@@ -5,7 +5,8 @@ namespace Raven
 	/// @brief Raven's toasts: a Prisma UI notification, or the vanilla corner message without Prisma UI.
 	///
 	/// Each message has a kind that the Notifications settings can turn off. While the sleep, level up or stats
-	/// menu (or a loading screen) is up, messages wait and show once it closes.
+	/// menu (or a loading screen) is up, or an overlay the HUD hides under (SKSE Menu Framework, frozen time), messages
+	/// wait and show once it closes.
 	class Notify final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
 	{
 	public:
@@ -17,6 +18,9 @@ namespace Raven
 		/// @param a_kind getup, respawn, toll, saved0..saved4 (respawn destination index), debt, vengeance, effects (timers of Shaken and Vengeance); empty
 		/// for messages that are always shown.
 		static void Send(const std::string& a_title, const std::string& a_text, const std::string& a_rawKind = "");
+
+		/// @brief Shows the messages that waited, unless something still blocks them. Call on the game thread.
+		static void Flush();
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
