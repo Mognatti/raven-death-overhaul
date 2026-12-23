@@ -28,10 +28,11 @@ namespace Raven
 		static constexpr std::string_view kBnb = "bnb";
 		static constexpr std::string_view kCampfire = "campfire";
 		static constexpr std::string_view kMyPrecious = "myprecious";
+		static constexpr std::string_view kComap = "comap";
 
 		static void Detect();
 
-		/// @brief Whether the patch with this id (smi, bnb, campfire, myprecious) is installed and its mod is loaded.
+		/// @brief Whether the patch with this id (smi, bnb, campfire, myprecious, comap) is installed and its mod is loaded.
 		static bool Has(std::string_view a_id);
 
 		/// @brief The display name of a patch, for the menu.
@@ -45,11 +46,12 @@ namespace Raven
 		static bool DllLoaded(std::string_view a_dll);
 
 	private:
-		static constexpr std::array<Patch, 4> kPatches{ {
+		static constexpr std::array<Patch, 5> kPatches{ {
 			{ kSmi, "Survival Mode Improved", "Scripts/RavenPatchSMI.pex", "SurvivalModeImproved.esp" },
 			{ kBnb, "Blade and Blunt", "Scripts/RavenPatchBnB.pex", "BladeAndBlunt.esp" },
 			{ kCampfire, "Campfire", "", "Raven - Campfire.esp" },
 			{ kMyPrecious, "My Precious...es - Multiple Rings", "SKSE/Plugins/Raven/Patches/MyPreciouses.ini", "MyPreciouses.dll" },
+			{ kComap, "CoMAP", "Scripts/RavenPatchCoMAP.pex", "Raven - CoMAP.esp" },
 		} };
 
 		static inline std::array<bool, kPatches.size()> s_found{};

@@ -97,6 +97,10 @@ Int iCheckpointLook = -1
 Bool bCheckpointGlowOn = False
 Bool bBonfireRested = False
 Int iCheckpointQuestMode = 0
+Int iMapIconSynced = -1
+; What the CoMAP map icon was last set to: -1 unknown (resync), 0 hidden, else 1 + iCheckpointMoves.
+Int iCheckpointMoves = 0
+; Counts checkpoint moves, so the map icon follows a new checkpoint.
 ; The iCheckpointQuest the checkpoint's quest runs with now (0 = not running).
 ; True once the player rested at this checkpoint's fire: one rest per checkpoint, and the flame burns low.
 Int[] iRescueState
@@ -358,6 +362,7 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 	iLatestRest = kDestCheckpoint
 	RavenNative.SetLatestRest(iLatestRest)
 	bBonfireRested = False
+	iCheckpointMoves += 1
 	PlaceCheckpointMarker()
 	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
 	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
@@ -456,6 +461,22 @@ Function CheckCheckpointMarker()
 		BackpackGlow.Play(skull, -1.0)
 		bCheckpointGlowOn = True
 	EndIf
+EndFunction
+
+Function CheckMapIcon()
+{Every tick, with the CoMAP patch: keeps its map icon on the checkpoint (bCheckpointMapIcon), moved after each new checkpoint and set again after a load.}
+	If !RavenNative.HasPatch("comap")
+		Return
+	EndIf
+	Int want = 0
+	If HasMarker[kDestCheckpoint] && RavenNative.GetBool("bCheckpointMapIcon")
+		want = 1 + iCheckpointMoves
+	EndIf
+	If want == iMapIconSynced
+		Return
+	EndIf
+	RavenPatchCoMAP.Sync(Markers[kDestCheckpoint], want > 0)
+	iMapIconSynced = want
 EndFunction
 
 Function CheckCheckpointQuest()
@@ -700,6 +721,7 @@ Event OnUpdate()
 	CheckWounds()
 	CheckCheckpointMarker()
 	CheckCheckpointQuest()
+	CheckMapIcon()
 
 	Bool inside = player.IsInInterior()
 	If inside && !bWasInterior

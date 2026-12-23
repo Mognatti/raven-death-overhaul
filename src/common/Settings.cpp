@@ -73,6 +73,7 @@ namespace Raven
 			{ Key::iCheckpointParticles, 1 },
 			{ Key::iCheckpointStyle, 0 },
 			{ Key::iCheckpointQuest, 2 },
+			{ Key::bCheckpointMapIcon, 1 },
 			{ Key::iBonfireRest, 2 },
 			{ Key::fBonfireRestGoldPerLevel, 10 },
 			{ Key::iBonfireToll, 1 },

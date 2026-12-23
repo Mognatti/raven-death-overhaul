@@ -38,7 +38,7 @@ debug log in SKSE Menu Framework).
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   **Raven's Fire**, a green fire, marks the spot (or a skull and feather, in the menu). The key does nothing in
   menus or while typing. With Campfire, resting at a fire (not in a bed) also sets it, free.
-  A tracked Misc objective shows it on the map (or untracked in the journal, or off, in the menu).
+  A tracked Misc objective shows it on the map (or untracked in the journal, or off, in the menu); with CoMAP, also a campfire icon.
 - **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with
   those patches; once per checkpoint, then the flame burns low) or **ease the Toll** to 0. Costs in the menu: rest
   is free, a Raven Retreat (default), gold or a dragon soul; the Toll costs the temple's price in gold (default) or
@@ -91,13 +91,14 @@ the Toll, forgive the debt, remove Shaken, give Vengeance, a Forgotten Death or 
 ## Install
 Download the `Raven - A Death Overhaul` artifact from the latest successful Actions run and install it in MO2.
 The FOMOD asks for the patches. Patches marked ⚠ are for DLL-only mods: tick them by
-hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` if installed (after `Raven.esp`).
+hand. Enable `Raven.esp`, plus `Raven - Campfire.esp` and `Raven - CoMAP.esp` if installed (after `Raven.esp`).
 
 ## Compatibility
 Raven works alone. FOMOD patches:
 - **[Blade and Blunt](https://www.nexusmods.com/skyrimspecialedition/mods/34549)**: keeps its injuries working and clears them on respawn.
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn.
 - **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint; Raven's Fire counts as a Campfire fire.
+- **[CoMAP](https://www.nexusmods.com/skyrimspecialedition/mods/56123)**: the checkpoint on the world map with its campfire icon (Skyrim's own map, not interiors or Solstheim).
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.

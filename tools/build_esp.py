@@ -1,9 +1,12 @@
-"""Builds data/Raven.esp (ESL-flagged) from scratch.
+"""Builds data/Raven.esp (ESL-flagged) from scratch, and the patch plugins.
 
-Run: python3 tools/build_esp.py
+Run: python3 tools/build_esp.py [--data path/to/Skyrim Special Edition/Data]
+Raven - CoMAP.esp is only rebuilt with --data: it carries copies of two Update.esm records.
 """
 import pathlib
 import struct
+import sys
+import zlib
 
 
 class FormIds:
@@ -893,10 +896,97 @@ class CampfirePatch(Writer):
         return header + self.group('COBJ', recipes)
 
 
+class CoMAPPatch(Writer):
+    """Raven - CoMAP.esp (ESL): one map marker, initially disabled, that RavenPatchCoMAP moves onto the checkpoint.
+
+    The marker is a persistent reference in Tamriel's persistent cell, so the plugin carries the winning Tamriel WRLD
+    (0x3C, from Update.esm) and that CELL (0xD74, from Update.esm), as xEdit copies them: unchanged, without the
+    large-reference (RNAM) and offset (OFST) subrecords. Its icon is CoMAP's CampfireMarker, set in
+    Data/MapMarkers/Raven - CoMAP.json; without Map Marker Framework it shows the vanilla camp icon (type 5).
+    """
+
+    TAMRIEL = 0x3C
+    TAMRIEL_PERSISTENT_CELL = 0xD74
+    MAP_MARKER = 0x10
+    MARKER = 0x02000800
+    MARKER_TYPE_CAMP = 5
+    FLAG_PERSISTENT = 0x400
+    FLAG_INITIALLY_DISABLED = 0x800
+    FLAG_COMPRESSED = 0x40000
+    MARKER_VISIBLE = 0x01
+    DROPPED = (b'RNAM', b'OFST')
+
+    def __init__(self, data_folder):
+        self.update = (pathlib.Path(data_folder) / 'Update.esm').read_bytes()
+
+    @staticmethod
+    def find_record(plugin, kind, form_id):
+        """The bytes of a record of a plugin, header included, found by type and Form ID anywhere in its groups."""
+        p, end = 0, len(plugin)
+        while p < end:
+            tag = plugin[p:p + 4]
+            size = struct.unpack_from('<I', plugin, p + 4)[0]
+            if tag == b'GRUP':
+                p += 24
+                continue
+            if tag == kind.encode() and struct.unpack_from('<I', plugin, p + 12)[0] == form_id:
+                return plugin[p:p + 24 + size]
+            p += 24 + size
+        raise KeyError(f'{kind} {form_id:08X} not found')
+
+    def without(self, record, dropped):
+        """record, uncompressed, without the subrecords in dropped."""
+        flags = struct.unpack_from('<I', record, 8)[0]
+        data = record[24:]
+        if flags & self.FLAG_COMPRESSED:
+            data = zlib.decompress(data[4:])
+        kept, q = b'', 0
+        while q < len(data):
+            tag = data[q:q + 4]
+            size = struct.unpack_from('<H', data, q + 4)[0]
+            if tag not in dropped:
+                kept += data[q:q + 6 + size]
+            q += 6 + size
+        return record[:4] + struct.pack('<II', len(kept), flags & ~self.FLAG_COMPRESSED) + record[12:24] + kept
+
+    def marker(self):
+        """The map marker: persistent, initially disabled, visible once enabled, no fast travel."""
+        sub, z = self.sub, self.zstring
+        return self.record('REFR', self.MARKER, [
+            sub('NAME', self.u32(self.MAP_MARKER)),
+            sub('XMRK', b''),
+            sub('FNAM', bytes([self.MARKER_VISIBLE])),
+            sub('FULL', z("Raven's Checkpoint")),
+            sub('TNAM', bytes([self.MARKER_TYPE_CAMP, 0])),
+            sub('DATA', struct.pack('<6f', 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)),
+        ], flags=self.FLAG_PERSISTENT | self.FLAG_INITIALLY_DISABLED)
+
+    def build(self):
+        """The whole patch."""
+        sub, z = self.sub, self.zstring
+        header = self.record('TES4', 0, [
+            sub('HEDR', struct.pack('<fII', 1.71, 3, 0x801)),
+            sub('CNAM', z('Mognatti')),
+            sub('SNAM', z("Raven - A Death Overhaul: the checkpoint on the map with CoMAP's campfire icon")),
+            sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
+            sub('MAST', z('Update.esm')), sub('DATA', struct.pack('<Q', 0)),
+        ], flags=0x200)
+        world = self.without(self.find_record(self.update, 'WRLD', self.TAMRIEL), self.DROPPED)
+        cell = self.find_record(self.update, 'CELL', self.TAMRIEL_PERSISTENT_CELL)
+        persistent = self.child_group(self.TAMRIEL_PERSISTENT_CELL, 8, [self.marker()])
+        cell_children = self.child_group(self.TAMRIEL_PERSISTENT_CELL, 6, [persistent])
+        world_children = self.child_group(self.TAMRIEL, 1, [cell + cell_children])
+        return header + self.group('WRLD', [world + world_children])
+
+
 if __name__ == '__main__':
     root = pathlib.Path(__file__).resolve().parent.parent
-    for plugin, out in ((RavenPlugin(), root / 'data' / 'Raven.esp'),
-                        (CampfirePatch(), root / 'optional' / 'Campfire patch' / 'Raven - Campfire.esp')):
+    plugins = [(RavenPlugin(), root / 'data' / 'Raven.esp'),
+               (CampfirePatch(), root / 'optional' / 'Campfire patch' / 'Raven - Campfire.esp')]
+    if '--data' in sys.argv:
+        plugins.append((CoMAPPatch(sys.argv[sys.argv.index('--data') + 1]),
+                        root / 'optional' / 'CoMAP patch' / 'Raven - CoMAP.esp'))
+    for plugin, out in plugins:
         out.parent.mkdir(parents=True, exist_ok=True)
         data = plugin.build()
         out.write_bytes(data)

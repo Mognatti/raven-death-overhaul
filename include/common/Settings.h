@@ -68,6 +68,7 @@ namespace Raven
 		static constexpr const char* iCheckpointParticles = "iCheckpointParticles";
 		static constexpr const char* iCheckpointStyle = "iCheckpointStyle";
 		static constexpr const char* iCheckpointQuest = "iCheckpointQuest";
+		static constexpr const char* bCheckpointMapIcon = "bCheckpointMapIcon";
 		static constexpr const char* iBonfireRest = "iBonfireRest";
 		static constexpr const char* fBonfireRestGoldPerLevel = "fBonfireRestGoldPerLevel";
 		static constexpr const char* iBonfireToll = "iBonfireToll";
