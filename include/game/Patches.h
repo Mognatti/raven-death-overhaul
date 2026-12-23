@@ -49,7 +49,7 @@ namespace Raven
 		static constexpr std::array<Patch, 5> kPatches{ {
 			{ kSmi, "Survival Mode Improved", "Scripts/RavenPatchSMI.pex", "SurvivalModeImproved.esp" },
 			{ kBnb, "Blade and Blunt", "Scripts/RavenPatchBnB.pex", "BladeAndBlunt.esp" },
-			{ kCampfire, "Campfire", "", "Raven - Campfire.esp" },
+			{ kCampfire, "Campfire", "Scripts/RavenPatchCampfire.pex", "Raven - Campfire.esp" },
 			{ kMyPrecious, "My Precious...es - Multiple Rings", "SKSE/Plugins/Raven/Patches/MyPreciouses.ini", "MyPreciouses.dll" },
 			{ kComap, "CoMAP", "Scripts/RavenPatchCoMAP.pex", "Raven - CoMAP.esp" },
 		} };

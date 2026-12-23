@@ -58,7 +58,7 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/34549</description
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Survival Mode Improved">
-							<description>Resets hunger, cold and fatigue on respawn. Also covers Starfrost.
+							<description>Resets hunger, cold and fatigue on respawn; Raven's Fire warms you. Also covers Starfrost.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/78244</description>
 							<files>
@@ -85,7 +85,7 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/78244</description
 							</typeDescriptor>
 						</plugin>
 						<plugin name="Campfire">
-							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint; Raven's Fire counts as a Campfire fire. Adds Raven - Campfire.esp.
+							<description>Forgotten Death and Raven Retreat recipes in Campfire crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint; cook at Raven's Fire, which counts as a Campfire fire. Adds Raven - Campfire.esp.
 
 Requires: https://www.nexusmods.com/skyrimspecialedition/mods/667</description>
 							<files>

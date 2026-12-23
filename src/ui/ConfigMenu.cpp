@@ -577,17 +577,9 @@ namespace Raven
 			CheckboxSetting("Free checkpoints", Key::bCheckpointFree, "The key needs no Raven Retreat.");
 			PatchSetting(Patches::kCampfire, "Resting at a fire sets a checkpoint", Key::bCampfireCheckpoint,
 				"Sit or wait next to any fire. Not beds, workbenches or tasks like digging. Free.");
-			CheckboxSetting("Mark the checkpoint", Key::bCheckpointMarker, "");
-			if (Settings::GetBool(Key::bCheckpointMarker)) {
-				static const char* kStyles[] = { "Raven's Fire", "Skull and feather" };
-				ComboSetting("Look", Key::iCheckpointStyle, kStyles, 2,
-					"Raven's Fire: a green fire you can rest at. With Campfire it counts as a Campfire fire.");
-				if (Settings::GetInt(Key::iCheckpointStyle) == 1) {
-					static const char* kParticles[] = { "None", "Green flame", "Dark mist" };
-					CheckboxSetting("Glow", Key::bCheckpointGlow, "The skull glows.");
-					ComboSetting("Particles", Key::iCheckpointParticles, kParticles, 3, "");
-				}
-			}
+			CheckboxSetting("Raven's Fire at the checkpoint", Key::bCheckpointMarker,
+				Patches::Has(Patches::kCampfire) ? "A green fire you can rest at. Campfire patch: cook there; it warms you."
+				                                 : "A green fire you can rest at.");
 
 			static const char* kQuestModes[] = { "Off", "In the journal", "Tracked" };
 			ComboSetting("Map marker", Key::iCheckpointQuest, kQuestModes, 3,

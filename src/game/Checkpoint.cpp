@@ -20,27 +20,35 @@ namespace Raven
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(&sink);
 		}
-		AddFireToCampfire();
+		AddFireToHeatSources();
 	}
 
-	void Checkpoint::AddFireToCampfire()
+	void Checkpoint::AddFireToHeatSources()
 	{
-		if (!Patches::Has(Patches::kCampfire)) {
-			return;
-		}
 		auto* data = RE::TESDataHandler::GetSingleton();
 		auto* fire = data ? data->LookupForm(0x83B, "Raven.esp") : nullptr;  ///< RavenBonfire
 		if (!fire) {
 			return;
 		}
-		// _Camp_HeatSources_Fire, _Camp_HeatSources_Fire_Medium and _Camp_HeatSources_All, read from Campfire.esm
-		for (const RE::FormID id : { 0x02899Fu, 0x028F03u, 0x028F06u }) {
-			auto* list = data->LookupForm<RE::BGSListForm>(id, "Campfire.esm");
+		const auto add = [&](RE::FormID a_list, std::string_view a_plugin) {
+			auto* list = data->LookupForm<RE::BGSListForm>(a_list, a_plugin);
 			if (list && !list->HasForm(fire)) {
 				list->AddForm(fire);
 			}
+		};
+		if (Patches::Has(Patches::kCampfire)) {
+			// _Camp_HeatSources_Fire, _Camp_HeatSources_Fire_Medium and _Camp_HeatSources_All, read from Campfire.esm
+			for (const RE::FormID id : { 0x02899Fu, 0x028F03u, 0x028F06u }) {
+				add(id, "Campfire.esm");
+			}
+			Log::Info("Raven's Fire counts as a fire for Campfire");
 		}
-		Log::Info("Raven's Fire counts as a fire for Campfire");
+		if (Patches::Has(Patches::kSmi)) {
+			// Survival_WarmUpObjectsList: SMI warms you within 580 units of a loaded reference whose base is in it
+			// (NeedCold::HeatSourceCheck in github.com/colinswrath/Survival-Mode-Improved-SKSE).
+			add(0x8AA, "ccQDRSSE001-SurvivalMode.esl");
+			Log::Info("Raven's Fire warms you for Survival Mode");
+		}
 	}
 
 	bool Checkpoint::CanUseKey()

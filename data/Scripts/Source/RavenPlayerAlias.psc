@@ -94,7 +94,6 @@ ObjectReference[] kCheckpointParts
 ; What marks the checkpoint in the world: skull, feather, light, particles. See PlaceCheckpointMarker.
 Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
-Bool bCheckpointGlowOn = False
 Bool bBonfireRested = False
 Int iCheckpointQuestMode = 0
 Int iMapIconSynced = -1
@@ -370,20 +369,13 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set")
 EndFunction
 
 Int Function CheckpointLook()
-{The marker settings as one number: bCheckpointMarker, iCheckpointStyle (with the fire's rested state), bCheckpointGlow and iCheckpointParticles.}
-	Int look = 0
-	If RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetInt("iCheckpointStyle") == 0
-		look = 100
-		If bBonfireRested
-			look = 101
-		EndIf
-	ElseIf RavenNative.GetBool("bCheckpointMarker")
-		look = 1 + RavenNative.GetInt("iCheckpointParticles") * 4
-		If RavenNative.GetBool("bCheckpointGlow")
-			look += 2
-		EndIf
+{The marker as one number: 0 none (bCheckpointMarker off or no checkpoint), 100 Raven's Fire, 101 after resting there.}
+	If !RavenNative.GetBool("bCheckpointMarker")
+		Return 0
+	ElseIf bBonfireRested
+		Return 101
 	EndIf
-	Return look
+	Return 100
 EndFunction
 
 ObjectReference Function PlacePart(ObjectReference akSpot, Form akBase, Float afX, Float afY, Float afZ, Float afTurn, Float afScale)
@@ -411,55 +403,31 @@ Function RemoveCheckpointMarker()
 		EndIf
 		i += 1
 	EndWhile
-	bCheckpointGlowOn = False
 EndFunction
 
 Function PlaceCheckpointMarker()
-{Marks the checkpoint with vanilla pieces. iCheckpointStyle 0: Raven's Fire, the unlit campfire logs (RavenBonfire, which you activate to rest) with a green Dwemer flame, low once you rested, and a dim green light. 1: a skull and a hagraven feather with a dim green light (bCheckpointMarker), particles (iCheckpointParticles: 0 none, 1 green flame, 2 dark mist) and the satchel's glow on the skull (bCheckpointGlow, see CheckCheckpointMarker). Replaces the old marker.}
+{Raven's Fire on the checkpoint (bCheckpointMarker), vanilla pieces: the unlit campfire logs (RavenBonfire, which you activate for its menu), a green Dwemer flame, low once you rested, and a dim green light. Replaces the old one.}
 	RemoveCheckpointMarker()
 	iCheckpointLook = CheckpointLook()
 	If !HasMarker[kDestCheckpoint] || iCheckpointLook == 0
 		Return
 	EndIf
 	ObjectReference spot = Markers[kDestCheckpoint]
-	kCheckpointParts = new ObjectReference[4]
-	If iCheckpointLook >= 100
-		kCheckpointParts[0] = PlacePart(spot, Game.GetFormFromFile(0x0000083B, "Raven.esp"), 0.0, 0.0, 0.0, 0.0, 1.0) ; RavenBonfire
-		If bBonfireRested
-			kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E7AFB, "Skyrim.esm"), 0.0, 0.0, 6.0, 0.0, 0.5) ; FXDweGreenFlameSputter
-		Else
-			kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E76A2, "Skyrim.esm"), 0.0, 0.0, 10.0, 0.0, 1.0) ; FXDweGreenFlameCalm
-		EndIf
-		kCheckpointParts[2] = PlacePart(spot, Game.GetFormFromFile(0x000F7CC2, "Skyrim.esm"), 0.0, 0.0, 60.0, 0.0, 1.0) ; DefaultGreen01NS light
-		RavenNative.Log("Checkpoint fire placed (rested " + bBonfireRested + ")", 1)
-		Return
+	kCheckpointParts = new ObjectReference[3]
+	kCheckpointParts[0] = PlacePart(spot, Game.GetFormFromFile(0x0000083B, "Raven.esp"), 0.0, 0.0, 0.0, 0.0, 1.0) ; RavenBonfire
+	If bBonfireRested
+		kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E7AFB, "Skyrim.esm"), 0.0, 0.0, 6.0, 0.0, 0.5) ; FXDweGreenFlameSputter
+	Else
+		kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x000E76A2, "Skyrim.esm"), 0.0, 0.0, 10.0, 0.0, 1.0) ; FXDweGreenFlameCalm
 	EndIf
-	kCheckpointParts[0] = PlacePart(spot, Game.GetFormFromFile(0x000C49EF, "Skyrim.esm"), 0.0, 0.0, 8.0, 0.0, 1.0) ; BoneHumanSkullFullStatic
-	kCheckpointParts[1] = PlacePart(spot, Game.GetFormFromFile(0x00000833, "Raven.esp"), 9.0, 7.0, 1.0, 35.0, 1.0) ; RavenCheckpointFeather
-	kCheckpointParts[2] = PlacePart(spot, Game.GetFormFromFile(0x000F7CC2, "Skyrim.esm"), 0.0, 0.0, 40.0, 0.0, 1.0) ; DefaultGreen01NS light
-	Int particles = RavenNative.GetInt("iCheckpointParticles")
-	If particles == 1
-		kCheckpointParts[3] = PlacePart(spot, Game.GetFormFromFile(0x000E76A2, "Skyrim.esm"), 0.0, 0.0, 18.0, 0.0, 0.25) ; FXDweGreenFlameCalm
-	ElseIf particles == 2
-		kCheckpointParts[3] = PlacePart(spot, Game.GetFormFromFile(0x000F2532, "Skyrim.esm"), 0.0, 0.0, 0.0, 0.0, 0.15) ; FXMistLowSwirls01Dark
-	EndIf
-	RavenNative.Log("Checkpoint marker placed (look " + iCheckpointLook + ")", 1)
+	kCheckpointParts[2] = PlacePart(spot, Game.GetFormFromFile(0x000F7CC2, "Skyrim.esm"), 0.0, 0.0, 60.0, 0.0, 1.0) ; DefaultGreen01NS light
+	RavenNative.Log("Checkpoint fire placed (rested " + bBonfireRested + ", flame " + kCheckpointParts[1] + ")", 1)
 EndFunction
 
 Function CheckCheckpointMarker()
-{Every tick: redoes the marker when its settings changed, and starts the glow once the skull is loaded (the glow ends when its cell unloads).}
+{Every tick: redoes the fire when its setting or rested state changed.}
 	If iCheckpointLook != CheckpointLook()
 		PlaceCheckpointMarker()
-	EndIf
-	If kCheckpointParts.Length == 0 || !kCheckpointParts[0] || iCheckpointLook >= 100
-		Return
-	EndIf
-	ObjectReference skull = kCheckpointParts[0]
-	If !skull.Is3DLoaded()
-		bCheckpointGlowOn = False
-	ElseIf !bCheckpointGlowOn && BackpackGlow && RavenNative.GetBool("bCheckpointGlow")
-		BackpackGlow.Play(skull, -1.0)
-		bCheckpointGlowOn = True
 	EndIf
 EndFunction
 
@@ -512,7 +480,7 @@ Function CheckCheckpointQuest()
 EndFunction
 
 Function OpenBonfire(ObjectReference akFire)
-{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Not in combat or while down.}
+{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Cook (Campfire patch) opens Campfire's cooking menu. Not in combat or while down.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut()
 		Return
@@ -525,9 +493,11 @@ Function OpenBonfire(ObjectReference akFire)
 	GlobalVariable restCost = Game.GetFormFromFile(0x0000083D, "Raven.esp") as GlobalVariable
 	GlobalVariable tollCost = Game.GetFormFromFile(0x0000083E, "Raven.esp") as GlobalVariable
 	GlobalVariable rested = Game.GetFormFromFile(0x0000083F, "Raven.esp") as GlobalVariable
-	If !menu || !restCost || !tollCost || !rested
+	GlobalVariable cook = Game.GetFormFromFile(0x00000841, "Raven.esp") as GlobalVariable
+	If !menu || !restCost || !tollCost || !rested || !cook
 		Return
 	EndIf
+	cook.SetValue(RavenNative.HasPatch("campfire") as Int)
 	Int restMode = RavenNative.GetInt("iBonfireRest")
 	Int tollMode = RavenNative.GetInt("iBonfireToll")
 	restCost.SetValue(restMode)
@@ -554,6 +524,8 @@ Function OpenBonfire(ObjectReference akFire)
 		BonfireRest(choice, restGold)
 	ElseIf choice == 4 || choice == 5
 		BonfireEaseToll(choice == 5, tollGold)
+	ElseIf choice == 6 && RavenNative.HasPatch("campfire")
+		RavenPatchCampfire.Cook(akFire)
 	EndIf
 EndFunction
 

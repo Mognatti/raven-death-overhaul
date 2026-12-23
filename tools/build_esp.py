@@ -86,8 +86,7 @@ class FormIds:
     """RavenRetreat: a hagraven feather that marks a checkpoint when used."""
     RECIPE_RETREAT = 0x01000832
     """Raven Retreat at the cooking pot, beside the Forgotten Death."""
-    CHECKPOINT_FEATHER = 0x01000833
-    """RavenCheckpointFeather: the Hagraven Feathers model as a static, laid at the checkpoint by the alias script."""
+    # 0x01000833 was RavenCheckpointFeather (the old skull and feather marker): free, not reused.
     LOOT_RETREAT_CORPSE = 0x01000834
     """RavenLootRetreatCorpse: one Raven Retreat, added by the plugin to the draugr and warlock death items."""
     LOOT_RETREAT_BOSS_CHEST = 0x01000835
@@ -115,6 +114,8 @@ class FormIds:
     """RavenBonfireRested: 1 once you rested at this checkpoint's fire, which hides the rest buttons."""
     CHECKPOINT_QUEST = 0x01000840
     """RavenCheckpointQuest: Misc quest whose objective points at the checkpoint, to find it on the map."""
+    BONFIRE_COOK = 0x01000841
+    """RavenBonfireCook: 1 while the Campfire patch is installed, which shows the fire menu's Cook button."""
     CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
     """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
 
@@ -252,7 +253,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 81, 0x841)),
+            sub('HEDR', struct.pack('<fII', 1.71, 81, 0x842)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -716,16 +717,6 @@ class RavenPlugin(Writer):
             sub('DATA', struct.pack('<Bf', 0, 0.0)),
         ])
 
-    def checkpoint_feather(self):
-        """A static with the vanilla Hagraven Feathers model, so the one at the checkpoint cannot be picked up."""
-        sub, z = self.sub, self.zstring
-        return self.record('STAT', FormIds.CHECKPOINT_FEATHER, [
-            sub('EDID', z('RavenCheckpointFeather')),
-            sub('OBND', struct.pack('<6h', -9, -11, -1, 9, 11, 1)),
-            sub('MODL', z(FormIds.HAGRAVEN_FEATHERS_MODEL)),
-            sub('DNAM', struct.pack('<fI', 45.0, 0)),
-        ])
-
     def backpack_quest(self):
         """RavenBackpackQuest: Misc quest, started by the alias script, objective 10 on the Backpack alias."""
         sub, z, u32 = self.sub, self.zstring, self.u32
@@ -788,8 +779,8 @@ class RavenPlugin(Writer):
         ('Ease the Toll (gold)', FormIds.BONFIRE_TOLL_COST, 1.0),
         ('Ease the Toll (1 dragon soul)', FormIds.BONFIRE_TOLL_COST, 2.0),
     ]
-    """Menu buttons 0 to 5 with the cost global and value that shows each; button 6 is Leave. Show() returns the
-    button's own index even when others are hidden."""
+    """Menu buttons 0 to 5 with the cost global and value that shows each; button 6 is Cook (Campfire patch), 7 Leave.
+    Show() returns the button's own index even when others are hidden."""
 
     def bonfire_menu(self):
         """RavenBonfireMenu: a message box. Rest buttons hide once rested, Toll buttons while the Toll is 0."""
@@ -808,6 +799,8 @@ class RavenPlugin(Writer):
                 subs.append(self.global_is(self.OPERATOR_EQUAL, FormIds.BONFIRE_RESTED, 0.0))
             else:
                 subs.append(self.global_is(self.OPERATOR_GREATER, FormIds.TOLL, 0.0))
+        subs.append(sub('ITXT', z('Cook')))
+        subs.append(self.global_is(self.OPERATOR_EQUAL, FormIds.BONFIRE_COOK, 1.0))
         subs.append(sub('ITXT', z('Leave')))
         return self.record('MESG', FormIds.BONFIRE_MENU, subs)
 
@@ -842,13 +835,13 @@ class RavenPlugin(Writer):
                                self.global_short(FormIds.TOLL_PRICE, 'RavenTollPrice', 0, b'l'),
                                self.global_short(FormIds.BONFIRE_REST_COST, 'RavenBonfireRestCost', 2),
                                self.global_short(FormIds.BONFIRE_TOLL_COST, 'RavenBonfireTollCost', 1),
-                               self.global_short(FormIds.BONFIRE_RESTED, 'RavenBonfireRested', 0)])
+                               self.global_short(FormIds.BONFIRE_RESTED, 'RavenBonfireRested', 0),
+                               self.global_short(FormIds.BONFIRE_COOK, 'RavenBonfireCook', 0)])
         body += group('MGEF', [self.forgotten_death_effect()] + self.shaken_effects() + [self.price_effect()]
                       + self.vengeance_effects() + self.wound_effects() + [self.retreat_effect()])
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('ACTI', [self.bonfire()])
         body += group('CONT', [self.backpack()])
-        body += group('STAT', [self.checkpoint_feather()])
         body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),
                                self.recipe(FormIds.RECIPE_RETREAT, 'RavenRecipeRavenRetreatCookpot', FormIds.CRAFTING_COOKPOT,
@@ -865,27 +858,59 @@ class RavenPlugin(Writer):
 
 
 class CampfirePatch(Writer):
-    """Raven - Campfire.esp (ESL): the Forgotten Death and Raven Retreat recipes in Campfire's "Create Item" menu.
+    """Raven - Campfire.esp (ESL): the Forgotten Death and Raven Retreat recipes in Campfire's "Create Item" menu, and
+    the furniture RavenPatchCampfire.Cook opens at Raven's Fire.
 
-    Masters: Skyrim.esm (00), Raven.esp (01), Campfire.esm (02). _Camp_CraftingSurvival is Campfire.esm's own
-    KYWD 0x019831 (read from github.com/chesko256/Campfire); the recipe needs no other Campfire record.
+    Masters: Skyrim.esm (00), Raven.esp (01), Campfire.esm (02), Update.esm (03). _Camp_CraftingSurvival and
+    _Camp_CraftingCampfire are Campfire.esm's own KYWDs; CraftingCampfire is a KYWD Campfire.esm injects into
+    Update.esm (0xCCA003). Campfire's own campfire furniture (_Camp_Campfire) carries those two crafting keywords,
+    so the cook furniture shows the same cooking menu.
     """
 
     RAVEN = 0x01000000
     CAMP_CRAFTING_SURVIVAL = 0x02019831
-    RECIPE = 0x03000800
-    RETREAT_RECIPE = 0x03000801
+    CAMP_CRAFTING_CAMPFIRE = 0x02031DB0
+    CRAFTING_CAMPFIRE = 0x03CCA003
+    FURNITURE_SPECIAL = 0x0006E9C7
+    IS_KNEELING = 0x000E8E4F
+    ACTOR_TYPE_NPC = 0x00013794
+    INVISIBLE_POT_MODEL = 'Furniture\\SmallCookingPotNoHandleInv.nif'
+    """Model of the vanilla CraftingCookingPotInvisible (FURN 0x10BFE3): invisible, with one kneeling marker."""
+    RECIPE = 0x04000800
+    RETREAT_RECIPE = 0x04000801
+    COOK = 0x04000802
+
+    def cook(self):
+        """RavenBonfireCook: an invisible kneeling furniture with Campfire's campfire crafting keywords, placed at
+        Raven's Fire while you cook (the furniture data of CraftingCookingPotInvisible)."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        keywords = (self.FURNITURE_SPECIAL, self.IS_KNEELING, self.CRAFTING_CAMPFIRE, self.CAMP_CRAFTING_CAMPFIRE)
+        return self.record('FURN', self.COOK, [
+            sub('EDID', z('RavenBonfireCook')),
+            sub('OBND', struct.pack('<6h', -32, -10, -34, 32, 64, 64)),
+            sub('FULL', z("Raven's Fire")),
+            sub('MODL', z(self.INVISIBLE_POT_MODEL)),
+            sub('KSIZ', u32(len(keywords))),
+            sub('KWDA', struct.pack(f'<{len(keywords)}I', *keywords)),
+            sub('PNAM', u32(0)),
+            sub('FNAM', struct.pack('<H', 2)),
+            sub('KNAM', u32(self.ACTOR_TYPE_NPC)),
+            sub('MNAM', u32(0x40000001)),
+            sub('WBDT', bytes([1, 0xFF])),
+            sub('FNPR', struct.pack('<HH', 1, 2)),
+        ])
 
     def build(self):
         """The whole patch."""
         sub, z, u32 = self.sub, self.zstring, self.u32
         header = self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 2, 0x802)),
+            sub('HEDR', struct.pack('<fII', 1.71, 3, 0x803)),
             sub('CNAM', z('Mognatti')),
-            sub('SNAM', z('Raven - A Death Overhaul: Forgotten Death and Raven Retreat recipes for Campfire')),
+            sub('SNAM', z('Raven - A Death Overhaul: recipes for Campfire, and cooking at the Raven\'s Fire')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
             sub('MAST', z('Raven.esp')), sub('DATA', struct.pack('<Q', 0)),
             sub('MAST', z('Campfire.esm')), sub('DATA', struct.pack('<Q', 0)),
+            sub('MAST', z('Update.esm')), sub('DATA', struct.pack('<Q', 0)),
         ], flags=0x200)
         raven = RavenPlugin()
         recipes = [
@@ -893,7 +918,7 @@ class CampfirePatch(Writer):
             raven.recipe(self.RETREAT_RECIPE, 'RavenRecipeRavenRetreatCampfire', self.CAMP_CRAFTING_SURVIVAL,
                          RavenPlugin.RETREAT_RECIPE_ITEMS, FormIds.RAVEN_RETREAT),
         ]
-        return header + self.group('COBJ', recipes)
+        return header + self.group('FURN', [self.cook()]) + self.group('COBJ', recipes)
 
 
 class CoMAPPatch(Writer):
