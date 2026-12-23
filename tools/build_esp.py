@@ -117,6 +117,8 @@ class FormIds:
     BONFIRE_COOK = 0x01000841
     """RavenBonfireCook: 1 while the Campfire patch is installed, which shows the fire menu's Cook button."""
     BONFIRE_LIGHT = 0x01000842
+    BONFIRE_BED = 0x01000843
+    """RavenBonfireBed: an invisible bedroll the fire menu's Sleep places, so you sleep there (and level up in Survival Mode)."""
     """RavenBonfireLight: the fire's green light, brighter and wider than the vanilla DefaultGreen01NS, flickering."""
     CAMPFIRE_LOGS_MODEL = 'Clutter\\WoodFires\\Campfire01Off.nif'
     """Model of the vanilla Campfire01Off static, read from Skyrim.esm (STAT 0x35F4C, OBND -104 -102 -2 92 93 60)."""
@@ -256,7 +258,7 @@ class RavenPlugin(Writer):
         """TES4: ESL flag, one master."""
         sub, z = self.sub, self.zstring
         return self.record('TES4', 0, [
-            sub('HEDR', struct.pack('<fII', 1.71, 82, 0x843)),
+            sub('HEDR', struct.pack('<fII', 1.71, 83, 0x844)),
             sub('CNAM', z('Mognatti')),
             sub('SNAM', z('Raven - A Death Overhaul')),
             sub('MAST', z('Skyrim.esm')), sub('DATA', struct.pack('<Q', 0)),
@@ -787,6 +789,27 @@ class RavenPlugin(Writer):
             sub('FNAM', struct.pack('<f', 2.0)),
         ])
 
+    def bonfire_bed(self):
+        """RavenBonfireBed: the furniture data of the vanilla DA11AltarInvisibleBed (Skyrim.esm FURN 0xE605D: the
+        invisible lay down marker, sleep flags) with the FurnitureBedRoll keyword of BedrollGround (0xB8371)."""
+        sub, z, u32 = self.sub, self.zstring, self.u32
+        return self.record('FURN', FormIds.BONFIRE_BED, [
+            sub('EDID', z('RavenBonfireBed')),
+            sub('OBND', struct.pack('<6h', -84, -86, -10, 87, 86, 24)),
+            sub('FULL', z("Raven's Fire")),
+            sub('MODL', z('Furniture\\Invisible\\LayDownMarker01.nif')),
+            sub('KSIZ', u32(1)),
+            sub('KWDA', u32(self.FURNITURE_BEDROLL)),
+            sub('PNAM', u32(0)),
+            sub('FNAM', struct.pack('<H', 0)),
+            sub('KNAM', u32(0x00013794)),
+            sub('MNAM', u32(0x88000001)),
+            sub('WBDT', bytes([0, 0xFF])),
+            sub('FNPR', struct.pack('<HH', 2, 0x0C)),
+        ])
+
+    FURNITURE_BEDROLL = 0x000E4AD6
+
     BONFIRE_BUTTONS = [
         ('Rest', FormIds.BONFIRE_REST_COST, 1.0),
         ('Rest (1 Raven Retreat)', FormIds.BONFIRE_REST_COST, 2.0),
@@ -795,7 +818,8 @@ class RavenPlugin(Writer):
         ('Ease the Toll (gold)', FormIds.BONFIRE_TOLL_COST, 1.0),
         ('Ease the Toll (1 dragon soul)', FormIds.BONFIRE_TOLL_COST, 2.0),
     ]
-    """Menu buttons 0 to 5 with the cost global and value that shows each; button 6 is Cook (Campfire patch), 7 Leave.
+    """Menu buttons 0 to 5 with the cost global and value that shows each; button 6 is Cook (Campfire patch), 7 Sleep,
+    8 Leave.
     Show() returns the button's own index even when others are hidden."""
 
     def bonfire_menu(self):
@@ -817,6 +841,7 @@ class RavenPlugin(Writer):
                 subs.append(self.global_is(self.OPERATOR_GREATER, FormIds.TOLL, 0.0))
         subs.append(sub('ITXT', z('Cook')))
         subs.append(self.global_is(self.OPERATOR_EQUAL, FormIds.BONFIRE_COOK, 1.0))
+        subs.append(sub('ITXT', z('Sleep')))
         subs.append(sub('ITXT', z('Leave')))
         return self.record('MESG', FormIds.BONFIRE_MENU, subs)
 
@@ -858,6 +883,7 @@ class RavenPlugin(Writer):
         body += group('SPEL', [self.shaken(), self.price(), self.vengeance()] + self.wounds())
         body += group('ACTI', [self.bonfire()])
         body += group('LIGH', [self.bonfire_light()])
+        body += group('FURN', [self.bonfire_bed()])
         body += group('CONT', [self.backpack()])
         body += group('ALCH', [self.forgotten_death(), self.raven_retreat()])
         body += group('COBJ', [self.recipe(FormIds.RECIPE_COOKPOT, 'RavenRecipeForgottenDeathCookpot', FormIds.CRAFTING_COOKPOT),

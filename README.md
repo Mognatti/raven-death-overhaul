@@ -42,7 +42,7 @@ debug log in SKSE Menu Framework).
 - **Raven's Fire**: activate it to **rest** (fills Health, Magicka and Stamina, clears injuries and needs with
   those patches; once per checkpoint, then the flame burns low) or **ease the Toll** to 0. Costs in the menu: rest
   is free, a Raven Retreat (default), gold or a dragon soul; the Toll costs the temple's price in gold (default) or
-  a dragon soul. Not in combat. With Campfire you can also **cook** there and it counts as a Campfire fire; with
+  a dragon soul. Not in combat. **Sleep** there like in a bed (in Survival Mode, that is where you level up). With Campfire you can also **cook** there and it counts as a Campfire fire; with
   Survival Mode Improved it warms you.
 - Respawn choices: **Last bed** (bed or Raven Retreat), **Checkpoint** (fire or Raven Retreat) and
   **Checkpoint or last bed** (any of them); the newest wins.
