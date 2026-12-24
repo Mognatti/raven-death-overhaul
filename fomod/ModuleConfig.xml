@@ -132,6 +132,27 @@ Requires: https://www.nexusmods.com/skyrimspecialedition/mods/56123</description
 								</dependencyType>
 							</typeDescriptor>
 						</plugin>
+						<plugin name="SVG and PNG Icon Injector">
+							<description>A campfire icon for Raven Retreat in the inventory.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/196710</description>
+							<files>
+								<folder source="icon" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SKSE\Plugins\PNGIconInjector.dll" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
 						<plugin name="⚠ My Precious...es - Multiple Rings SKSE">
 							<description>All your rings count as worn when you fall, spare ones included (My Precious can't tell Raven which are worn). ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
 

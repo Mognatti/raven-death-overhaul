@@ -33,7 +33,7 @@ debug log in SKSE Menu Framework).
 - **Last location**: where you stood before entering the place you are in now, such as the door of a
   dungeon or the edge of a town. A new place counts after 5 seconds in it. Fast travel or carriage saves
   the arrival point.
-- **Checkpoint**: use a **Raven Retreat** (firewood; 1 Firewood, 1 Hagraven Feathers and 1 Charcoal at a
+- **Checkpoint**: use a **Raven Retreat** (an unlit campfire; 1 Firewood, 1 Hagraven Feathers and 1 Charcoal at a
   cooking pot, or Campfire crafting with its patch; found like Forgotten Death; recipe and chances on the Loot page) or press the checkpoint key (unbound by default) to mark where you stand. The key uses up
   a Raven Retreat too, unless free checkpoints are on in the menu. Not while in combat or on a horse.
   **Raven's Fire**, a green fire, marks the spot (you kneel to lay it; off in the menu). The key does nothing in
@@ -100,6 +100,7 @@ Raven works alone. FOMOD patches:
 - **[Survival Mode Improved](https://www.nexusmods.com/skyrimspecialedition/mods/78244)** (and Starfrost): resets hunger, cold and fatigue on respawn; Raven's Fire warms you.
 - **[Campfire](https://www.nexusmods.com/skyrimspecialedition/mods/667)**: Forgotten Death and Raven Retreat recipes in its crafting; sitting or waiting at any fire (not in a bed) sets your checkpoint; cooking at Raven's Fire, which counts as a Campfire fire.
 - **[CoMAP](https://www.nexusmods.com/skyrimspecialedition/mods/56123)**: the checkpoint on the world map with its campfire icon (Skyrim's own map, not interiors or Solstheim).
+- **[SVG and PNG Icon Injector](https://www.nexusmods.com/skyrimspecialedition/mods/196710)**: a campfire icon for Raven Retreat in the inventory.
 - **[My Precious...es](https://www.nexusmods.com/skyrimspecialedition/mods/180015)**: all rings count as worn when you fall (it can't tell Raven which are worn).
 - **[Dynamic Bottle Liquids SE](https://www.nexusmods.com/skyrimspecialedition/mods/199666)**: moving liquid with glowing green streaks in the Raven vial.
 - **[Ultimate Animated Potions NG](https://www.nexusmods.com/skyrimspecialedition/mods/97674)**: the bottle in your hand while drinking.

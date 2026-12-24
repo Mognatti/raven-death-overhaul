@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "rules": [
+    { "match": { "form": ["Raven.esp|0x831"] }, "icon": "raven/retreat.svg", "priority": 150 }
+  ]
+}

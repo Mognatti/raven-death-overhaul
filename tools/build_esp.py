@@ -83,7 +83,7 @@ class FormIds:
     RETREAT_EFFECT = 0x01000830
     """Raven Retreat's effect: shows the description and the sound, the alias script saves the checkpoint."""
     RAVEN_RETREAT = 0x01000831
-    """RavenRetreat: a bundle of firewood that lays Raven's Fire and marks a checkpoint when used."""
+    """RavenRetreat: the unlit campfire that lays Raven's Fire and marks a checkpoint when used."""
     RECIPE_RETREAT = 0x01000832
     """Raven Retreat at the cooking pot, beside the Forgotten Death."""
     # 0x01000833 was RavenCheckpointFeather (the old skull and feather marker): free, not reused.
@@ -147,8 +147,6 @@ class FormIds:
     HAGRAVEN_FEATHERS = 0x0003AD66
     CHARCOAL = 0x00033760
     FIREWOOD = 0x0006F993
-    FIREWOOD_MODEL = 'Clutter\\Firewood\\Firewood01.nif'
-    """Model of the vanilla Firewood, read from Skyrim.esm (MISC 0x6F993 Firewood01, OBND -11 -32 0 10 32 15)."""
     LOC_TYPE_INN = 0x0001CB87
     XMARKER = 0x0000003B
     PLAYER_REF = 0x00000014
@@ -528,13 +526,13 @@ class RavenPlugin(Writer):
         ])
 
     def raven_retreat(self):
-        """The checkpoint item, laid as Raven's Fire: the vanilla Firewood model, no new textures. Used like a potion."""
+        """The checkpoint item, laid as Raven's Fire: the unlit vanilla campfire model it becomes, no new textures. Used like a potion."""
         sub, z, u32 = self.sub, self.zstring, self.u32
         return self.record('ALCH', FormIds.RAVEN_RETREAT, [
             sub('EDID', z('RavenRetreat')),
-            sub('OBND', struct.pack('<6h', -11, -32, 0, 10, 32, 15)),
+            sub('OBND', struct.pack('<6h', -104, -102, -2, 92, 93, 60)),
             sub('FULL', z('Raven Retreat')),
-            sub('MODL', z(FormIds.FIREWOOD_MODEL)),
+            sub('MODL', z(FormIds.CAMPFIRE_LOGS_MODEL)),
             sub('YNAM', u32(FormIds.ITM_POTION_UP)),
             sub('ZNAM', u32(FormIds.ITM_POTION_DOWN)),
             sub('DATA', struct.pack('<f', 0.1)),

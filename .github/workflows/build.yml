@@ -150,6 +150,7 @@ jobs:
           Copy-Item -Recurse "optional/Survival Mode Improved patch" "$out/smi"
           Copy-Item -Recurse "optional/My Precious patch" "$out/myprecious"
           Copy-Item -Recurse "optional/CoMAP patch" "$out/comap"
+          Copy-Item -Recurse "optional/Inventory icon patch" "$out/icon"
           foreach ($pair in @(@("core", "uap"), @("dbl", "uap-dbl"))) {
             New-Item -ItemType Directory -Force -Path "$out/$($pair[1])/meshes" | Out-Null
             Move-Item "$out/$($pair[0])/meshes/AnimObjects" "$out/$($pair[1])/meshes/AnimObjects"
