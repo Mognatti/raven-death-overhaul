@@ -8,6 +8,7 @@
 #include "game/Backpack.h"
 #include "game/Effects.h"
 #include "game/Foes.h"
+#include "game/FireCleanup.h"
 #include "game/Followers.h"
 #include "game/Hands.h"
 #include "game/LevelUp.h"
@@ -102,6 +103,8 @@ namespace Raven
 			}
 		}
 
+		void CleanStrayFires(RE::StaticFunctionTag*, RE::TESObjectREFR* a_checkpoint) { FireCleanup::Run(a_checkpoint); }
+
 		bool CanLevelUp(RE::StaticFunctionTag*) { return LevelUp::Available(); }
 		void OpenLevelUp(RE::StaticFunctionTag*) { LevelUp::Open(); }
 
@@ -166,6 +169,7 @@ namespace Raven
 		a_vm->RegisterFunction("IsFirstPerson"sv, kClass, IsFirstPerson);
 		a_vm->RegisterFunction("SheatheWeapon"sv, kClass, SheatheWeapon);
 		a_vm->RegisterFunction("CanLevelUp"sv, kClass, CanLevelUp);
+		a_vm->RegisterFunction("CleanStrayFires"sv, kClass, CleanStrayFires);
 		a_vm->RegisterFunction("OpenLevelUp"sv, kClass, OpenLevelUp);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);

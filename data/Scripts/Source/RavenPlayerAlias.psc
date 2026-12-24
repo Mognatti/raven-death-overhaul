@@ -91,7 +91,11 @@ Bool bWasInterior = False
 Bool bRecentSpotSet = False
 Bool bRespawning = False
 ObjectReference[] kCheckpointParts
-; What marks the checkpoint in the world: skull, feather, light, particles. See PlaceCheckpointMarker.
+; What marks the checkpoint in the world: Raven's Fire's logs, flames and light. See PlaceCheckpointMarker.
+Bool bPlacingMarker = False
+; True while PlaceCheckpointMarker runs, so a second call (the tick, a rest, a new checkpoint) waits instead of losing pieces.
+Cell kCleanedCell = None
+; The player's cell when stray fire pieces were last removed (CheckStrayFires).
 Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
 Bool bBonfireRested = False
@@ -132,6 +136,9 @@ EndEvent
 
 Event OnPlayerLoadGame()
 	bSettingUp = False
+	bPlacingMarker = False
+	bSettingCheckpoint = False
+	kCleanedCell = None
 	Setup()
 EndEvent
 
@@ -445,10 +452,17 @@ Function RemoveCheckpointMarker()
 EndFunction
 
 Function PlaceCheckpointMarker()
-{Raven's Fire on the checkpoint (bCheckpointMarker), vanilla pieces: the unlit campfire logs (RavenBonfire, which you activate for its menu), three green Dwemer flames (one low flame once you rested) and RavenBonfireLight. Replaces the old one.}
+{Raven's Fire on the checkpoint (bCheckpointMarker), vanilla pieces: the unlit campfire logs (RavenBonfire, which you activate for its menu), three green Dwemer flames (one low flame once you rested) and RavenBonfireLight. Replaces the old one. One call at a time: another waits for it to finish.}
+	Int waited = 0
+	While bPlacingMarker && waited < 100
+		Utility.Wait(0.1)
+		waited += 1
+	EndWhile
+	bPlacingMarker = True
 	RemoveCheckpointMarker()
 	iCheckpointLook = CheckpointLook()
 	If !HasMarker[kDestCheckpoint] || iCheckpointLook == 0
+		bPlacingMarker = False
 		Return
 	EndIf
 	ObjectReference spot = Markers[kDestCheckpoint]
@@ -463,7 +477,22 @@ Function PlaceCheckpointMarker()
 		kCheckpointParts[3] = PlacePart(spot, flame, -8.0, -6.0, 6.0, 240.0, 1.5)
 	EndIf
 	kCheckpointParts[4] = PlacePart(spot, Game.GetFormFromFile(0x00000842, "Raven.esp"), 0.0, 0.0, 60.0, 0.0, 1.0) ; RavenBonfireLight
+	bPlacingMarker = False
 	RavenNative.Log("Checkpoint fire placed (rested " + bBonfireRested + ")", 1)
+EndFunction
+
+Function CheckStrayFires(Actor akPlayer)
+{Every tick, when the player is in a new cell: removes pieces of Raven's Fire that an older checkpoint left behind (RavenNative.CleanStrayFires), keeping the current fire. Not while a fire is being placed.}
+	Cell here = akPlayer.GetParentCell()
+	If here == kCleanedCell || bPlacingMarker || bSettingCheckpoint
+		Return
+	EndIf
+	kCleanedCell = here
+	If HasMarker[kDestCheckpoint]
+		RavenNative.CleanStrayFires(Markers[kDestCheckpoint])
+	Else
+		RavenNative.CleanStrayFires(None)
+	EndIf
 EndFunction
 
 Function CheckCheckpointMarker()
@@ -739,6 +768,7 @@ Event OnUpdate()
 	CheckVengeance()
 	CheckWounds()
 	CheckCheckpointMarker()
+	CheckStrayFires(player)
 	CheckCheckpointQuest()
 	CheckMapIcon()
 

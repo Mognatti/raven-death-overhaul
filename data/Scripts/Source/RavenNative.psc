@@ -84,6 +84,9 @@ Bool Function IsFirstPerson() global native
 Function SheatheWeapon(Actor akActor) global native
 {Puts away akActor's weapons or spells, if drawn.}
 
+Function CleanStrayFires(ObjectReference akCheckpoint) global native
+{Removes pieces of Raven's Fire left in the loaded cells by an older checkpoint, keeping those next to akCheckpoint (all of them when None).}
+
 Bool Function CanLevelUp() global native
 {Whether the player has enough experience for a new level.}
 
