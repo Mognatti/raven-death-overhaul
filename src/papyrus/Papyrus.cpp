@@ -10,6 +10,7 @@
 #include "game/Foes.h"
 #include "game/Followers.h"
 #include "game/Hands.h"
+#include "game/LevelUp.h"
 #include "game/Patches.h"
 #include "game/Toll.h"
 #include "ui/DownedMenu.h"
@@ -101,6 +102,9 @@ namespace Raven
 			}
 		}
 
+		bool CanLevelUp(RE::StaticFunctionTag*) { return LevelUp::Available(); }
+		void OpenLevelUp(RE::StaticFunctionTag*) { LevelUp::Open(); }
+
 		bool IsFirstPerson(RE::StaticFunctionTag*)
 		{
 			const auto* camera = RE::PlayerCamera::GetSingleton();
@@ -161,6 +165,8 @@ namespace Raven
 		a_vm->RegisterFunction("HealFoes"sv, kClass, HealFoes);
 		a_vm->RegisterFunction("IsFirstPerson"sv, kClass, IsFirstPerson);
 		a_vm->RegisterFunction("SheatheWeapon"sv, kClass, SheatheWeapon);
+		a_vm->RegisterFunction("CanLevelUp"sv, kClass, CanLevelUp);
+		a_vm->RegisterFunction("OpenLevelUp"sv, kClass, OpenLevelUp);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);

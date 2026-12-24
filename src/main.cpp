@@ -12,6 +12,7 @@
 #include "ui/ConfigMenu.h"
 #include "ui/DownedMenu.h"
 #include "ui/Hud.h"
+#include "game/LevelUp.h"
 #include "ui/Notify.h"
 
 namespace
@@ -30,6 +31,7 @@ namespace
 			Raven::Checkpoint::Register();
 			Raven::Followers::Register();
 			Raven::Hands::Register();
+			Raven::LevelUp::Register();
 			Raven::Log::Info("Data loaded");
 		} else if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) {
 			Raven::Toll::SyncLimit();

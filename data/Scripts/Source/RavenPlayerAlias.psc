@@ -522,7 +522,7 @@ Function CheckCheckpointQuest()
 EndFunction
 
 Function OpenBonfire(ObjectReference akFire)
-{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Cook (Campfire patch) opens Campfire's cooking menu. Sleep lays a bedroll beside the fire (BonfireSleep). Not in combat or while down.}
+{Activating Raven's Fire (RavenBonfire): the RavenBonfireMenu message box. Rest (iBonfireRest: 0 off, 1 free, 2 a Raven Retreat, 3 level x fBonfireRestGoldPerLevel gold, 4 a dragon soul) fills Health, Magicka and Stamina, clears injuries and restores needs with those patches, once per checkpoint. Ease the Toll (iBonfireToll: 0 off, 1 the temple's price in gold, 2 a dragon soul) sets the Toll to 0. Cook (Campfire patch) opens Campfire's cooking menu. Level up (when a level is due) opens the skills menu without sleeping, also in Survival Mode. Not in combat or while down.}
 	Actor player = Game.GetPlayer()
 	If bDowned || player.IsBleedingOut()
 		Return
@@ -536,10 +536,12 @@ Function OpenBonfire(ObjectReference akFire)
 	GlobalVariable tollCost = Game.GetFormFromFile(0x0000083E, "Raven.esp") as GlobalVariable
 	GlobalVariable rested = Game.GetFormFromFile(0x0000083F, "Raven.esp") as GlobalVariable
 	GlobalVariable cook = Game.GetFormFromFile(0x00000841, "Raven.esp") as GlobalVariable
-	If !menu || !restCost || !tollCost || !rested || !cook
+	GlobalVariable levelUp = Game.GetFormFromFile(0x00000844, "Raven.esp") as GlobalVariable
+	If !menu || !restCost || !tollCost || !rested || !cook || !levelUp
 		Return
 	EndIf
 	cook.SetValue(RavenNative.HasPatch("campfire") as Int)
+	levelUp.SetValue(RavenNative.CanLevelUp() as Int)
 	Int restMode = RavenNative.GetInt("iBonfireRest")
 	Int tollMode = RavenNative.GetInt("iBonfireToll")
 	restCost.SetValue(restMode)
@@ -569,34 +571,9 @@ Function OpenBonfire(ObjectReference akFire)
 	ElseIf choice == 6 && RavenNative.HasPatch("campfire")
 		RavenPatchCampfire.Cook(akFire)
 	ElseIf choice == 7
-		BonfireSleep(akFire)
+		RavenNative.Log("Level up at Raven's Fire", 1)
+		RavenNative.OpenLevelUp()
 	EndIf
-EndFunction
-
-Function BonfireSleep(ObjectReference akFire)
-{Sleep at the fire: lays a vanilla bedroll (RavenBonfireBed) beside it and lies down, which opens the sleep menu like any bed (in Survival Mode you level up there). The bedroll goes once you get up.}
-	Actor player = Game.GetPlayer()
-	Furniture bed = Game.GetFormFromFile(0x00000843, "Raven.esp") as Furniture
-	If !bed || !akFire
-		Return
-	EndIf
-	ObjectReference spot = akFire.PlaceAtMe(bed, 1, False, True)
-	Float angle = akFire.GetAngleZ()
-	spot.MoveTo(akFire, 130.0 * Math.Sin(angle), 130.0 * Math.Cos(angle), 0.0)
-	spot.SetAngle(0.0, 0.0, angle + 90.0)
-	spot.Enable()
-	Utility.Wait(0.2)
-	spot.Activate(player)
-	Utility.Wait(1.0)
-	Int waited = 0
-	While spot.IsFurnitureInUse() || (waited < 10 && player.GetSitState() != 0)
-		Utility.Wait(0.5)
-		waited += 1
-	EndWhile
-	Utility.Wait(0.5)
-	spot.Disable()
-	spot.Delete()
-	RavenNative.Log("Slept at Raven's Fire", 1)
 EndFunction
 
 Bool Function PayAtFire(Int aiKind, Int aiGold)

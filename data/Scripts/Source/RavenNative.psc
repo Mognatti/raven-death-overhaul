@@ -84,6 +84,12 @@ Bool Function IsFirstPerson() global native
 Function SheatheWeapon(Actor akActor) global native
 {Puts away akActor's weapons or spells, if drawn.}
 
+Bool Function CanLevelUp() global native
+{Whether the player has enough experience for a new level.}
+
+Function OpenLevelUp() global native
+{Opens the skills menu with Survival Mode's sleep rule lifted until it closes, so the player can level up there.}
+
 Function SetBackpack(ObjectReference akBackpack) global native
 {Tells the plugin which satchel holds the items left on the last respawn (None when there is none), for the cheats menu.}
 
