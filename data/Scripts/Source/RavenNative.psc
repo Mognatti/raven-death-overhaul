@@ -81,6 +81,9 @@ Int Function HealFoes(Float afPercent) global native
 Bool Function IsFirstPerson() global native
 {Whether the camera is in first person.}
 
+Function SheatheWeapon(Actor akActor) global native
+{Puts away akActor's weapons or spells, if drawn.}
+
 Function SetBackpack(ObjectReference akBackpack) global native
 {Tells the plugin which satchel holds the items left on the last respawn (None when there is none), for the cheats menu.}
 

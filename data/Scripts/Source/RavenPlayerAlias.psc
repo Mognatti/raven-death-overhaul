@@ -96,6 +96,8 @@ Int iCheckpointLook = -1
 ; The marker settings the parts were placed with (CheckpointLook), to redo them when the menu changes them.
 Bool bBonfireRested = False
 Bool bCheckpointAtWorldFire = False
+Bool bSettingCheckpoint = False
+; True while SetCheckpoint runs (it waits for the kneel), so a second key press or Raven Retreat does nothing.
 ; The checkpoint was set by resting at a fire already there (Campfire patch): no Raven's Fire is laid on top of it.
 Int iCheckpointQuestMode = 0
 Int iMapIconSynced = -1
@@ -357,6 +359,10 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 		RavenNative.Notify("Not now", "Get off your horse first", "checkpoint")
 		Return False
 	EndIf
+	If bSettingCheckpoint
+		Return False
+	EndIf
+	bSettingCheckpoint = True
 	Bool firstPerson = False
 	Idle kneel = Game.GetFormFromFile(0x000EFC64, "Skyrim.esm") as Idle ; IdleSearchBody: kneels (event IdleKneeling), no conditions
 	Bool kneeling = abKneel && !abAtWorldFire && kneel && RavenNative.GetBool("bCheckpointMarker") && RavenNative.GetBool("bCheckpointKneel") && player.GetSitState() == 0
@@ -364,6 +370,15 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 		firstPerson = RavenNative.IsFirstPerson()
 		If firstPerson
 			Game.ForceThirdPerson()
+		EndIf
+		If player.IsWeaponDrawn()
+			RavenNative.SheatheWeapon(player)
+			Int tries = 0
+			While player.IsWeaponDrawn() && tries < 30
+				Utility.Wait(0.1)
+				tries += 1
+			EndWhile
+			Utility.Wait(0.3)
 		EndIf
 		Bool played = player.PlayIdle(kneel)
 		RavenNative.Log("Kneeling to lay the fire: " + played, 1)
@@ -388,6 +403,7 @@ Bool Function SetCheckpoint(String asTitle = "Checkpoint set", Bool abKneel = Fa
 	EndIf
 	RavenNative.Log("Checkpoint set: " + LabelFor(kDestCheckpoint), 1)
 	RavenNative.Notify(asTitle, LabelFor(kDestCheckpoint), "checkpoint")
+	bSettingCheckpoint = False
 	Return True
 EndFunction
 

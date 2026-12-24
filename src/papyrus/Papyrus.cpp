@@ -94,6 +94,13 @@ namespace Raven
 
 		std::int32_t HealFoes(RE::StaticFunctionTag*, float a_percent) { return Foes::Heal(a_percent); }
 
+		void SheatheWeapon(RE::StaticFunctionTag*, RE::Actor* a_actor)
+		{
+			if (a_actor && a_actor->AsActorState()->IsWeaponDrawn()) {
+				a_actor->DrawWeaponMagicHands(false);
+			}
+		}
+
 		bool IsFirstPerson(RE::StaticFunctionTag*)
 		{
 			const auto* camera = RE::PlayerCamera::GetSingleton();
@@ -153,6 +160,7 @@ namespace Raven
 		a_vm->RegisterFunction("GetMaxHealth"sv, kClass, GetMaxHealth);
 		a_vm->RegisterFunction("HealFoes"sv, kClass, HealFoes);
 		a_vm->RegisterFunction("IsFirstPerson"sv, kClass, IsFirstPerson);
+		a_vm->RegisterFunction("SheatheWeapon"sv, kClass, SheatheWeapon);
 		a_vm->RegisterFunction("SetBackpack"sv, kClass, SetBackpack, true);
 		a_vm->RegisterFunction("HasPatch"sv, kClass, HasPatch, true);
 		a_vm->RegisterFunction("IsPluginLoaded"sv, kClass, IsPluginLoaded, true);
